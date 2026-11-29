@@ -58,10 +58,18 @@ Ao fim da etapa 0 o desenho da etapa 1 é confirmado ou ajustado (por exemplo, s
    - abas Faturas do mês (situação, baixar PDF, reenviar), Clientes e UCs, Histórico e Ajustes (dia do aviso, texto do e-mail);
    - registrado no Hub, no menu Sistemas, no login e no "Como usar".
 
-## Atualização de 29/11/2026: serviço pago
-O pós-venda vira um serviço com mensalidade para qualquer venda. O que o cliente paga é o **resumo mensal e os alertas**, por isso a etapa 2 abaixo passa a ser **obrigatória antes de cobrar**. A mensalidade será cobrada pelo Solar Organization (novo tipo de cliente "pós-venda", fatura com Pix). O plano de negócio (preços, contrato, LGPD, nota fiscal) fica num documento interno fora deste repositório, que é público.
+## Atualização de 29/11/2026: ordem das entregas
+Decisão do usuário: o plano principal é o **texto original** (receber, ler, encaminhar, confrontar com o inversor e mandar o resumo). A cobrança de mensalidade fica para depois e **não é o plano principal**.
 
-Também ficou pronto: acesso só da IG Solar, com administrador (1.10.61), que resolve a pendência 0.1.
+Entrega nova, a primeira: **enviar ao cliente, por e-mail, a fatura feita no Solar Organization**, depois de conferida. Ela usa o mesmo serviço de envio da etapa 1.
+- Cadastro do cliente ganha o campo de e-mail (hoje não existe).
+- Botão "Enviar ao cliente" depois da prévia: o PDF do cliente (`criarPdfClienteUmaPagina`) vai anexado.
+- Uma Edge Function `enviar-fatura` envia o e-mail. A chave do serviço fica nos segredos do Supabase, nunca no site.
+- O envio fica registrado na fatura do histórico (data e destinatário).
+
+Ordem: A) envio do Organization → B) etapa 1 (receber, ler e encaminhar) → C) confronto com o inversor e resumo por e-mail → D) WhatsApp.
+
+A pendência 0.1 está resolvida: acesso só da IG Solar, com administrador (1.10.61).
 
 ## Etapas seguintes (planejar depois da 1ª entrega)
 - **Etapa 2:** resumo mensal por e-mail (consumo, créditos, economia), com a geração digitada a partir do monitoramento. Liga as faturas recebidas ao Organization e ao Distribution, sem importar o PDF à mão.
