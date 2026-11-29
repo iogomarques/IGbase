@@ -23,6 +23,7 @@ async function boot(){
  }catch(e){$('loading').hidden=true;$('auth').hidden=false;$('retry').hidden=false;notify(e.message,'error');}
 }
 async function activate(next){
+ if(next&&window.IGAccount&&IGAccount.bloquearSemAcesso&&await IGAccount.bloquearSemAcesso(db,next))return;
  const generation=++sessionGeneration;documentSnapshot=null;for(const id of ['preview-dialog','review-dialog','settings-page'])if($(id).open)$(id).close();$('document').innerHTML='';$('history').innerHTML='';$('quote-detail').innerHTML='';$('sources').innerHTML='';$('preview-company').innerHTML='';$('company-settings').innerHTML='';$('company-quote').innerHTML='';user=next;review=null;history=[];data=E.fresh();cloud=false;cloudVersions={};dirty=false;
  setAccount(user?.user_metadata?.username);$('account-menu').hidden=!user;$('budget-navigation').hidden=!user;$('account-menu').open=false;companyService=null;archiveService=null;$('archive-page').hidden=true;$('logout').hidden=!user;$('loading').hidden=true;$('auth').hidden=!!user;$('workspace').hidden=!user;
  document.body.classList.toggle('signed-in',!!user);renderSidebar();

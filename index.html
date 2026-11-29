@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.60">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.61">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
 <style>
   :root{
@@ -166,9 +166,10 @@ main{padding-top:18px}
 .sis-icon{width:auto;height:auto;background:none;border-radius:0}
 .sistemas .sis .igi{--igi-line:var(--c);--igi-body:color-mix(in srgb,var(--c) 20%,#fff);display:block;width:42px;height:42px}
 #topbar-right .top-link .igi{--igi-line:var(--green-deep);--igi-body:#D3E6CC;width:22px;height:22px}
+.acessos-form{margin-bottom:12px}.acessos-lista{list-style:none;margin:0;padding:0}.acesso-item{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--panel-border)}.acesso-item.bloqueado .acesso-info{opacity:.6}.acesso-info{min-width:0;display:flex;flex-direction:column;gap:2px}.acesso-info span{font-size:12.5px;color:var(--ink-soft);overflow-wrap:anywhere}.acesso-situacao{font-weight:600}.acesso-botoes .modal-btn{margin:0 0 0 6px}
 #hub-login{width:min(420px,calc(100vw - 32px));box-sizing:border-box;border:1px solid #dbe7d8;border-radius:20px;padding:28px;color:#203b29;background:#fff;box-shadow:0 24px 80px #16351f30}#hub-login::backdrop{background:#16351f66;backdrop-filter:blur(4px)}#hub-login h2{font:600 23px Poppins,"Segoe UI",sans-serif;margin:0 0 12px}#hub-login p{font-size:14px;line-height:1.6;color:#5b6c60}#hub-login label{display:grid;gap:8px;font-size:13px;margin:18px 0}#hub-login input{box-sizing:border-box;width:100%;min-height:46px;border:1px solid #dbe7d8;border-radius:10px;padding:10px 12px;font:14px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif}#hub-login .login-close{float:right;border:0;background:transparent;font-size:24px;cursor:pointer;color:#5b6c60}#hub-login button[type=submit]{width:100%;margin-top:8px}#hub-login-message{color:#963c2d!important}#hub-login-message:empty{display:none}
 </style>
-<script defer src="/shared/companies.js?v=1.10.60"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.60"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.60"><script src="/shared/account.js?v=1.10.60"></script><script src="/shared/login.js?v=1.10.60"></script><script src="/shared/falta.js?v=1.10.60"></script><script src="/shared/navegacao.js?v=1.10.60"></script><script src="/shared/version.js?v=1.10.60"></script></head>
+<script defer src="/shared/companies.js?v=1.10.61"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.61"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.61"><script src="/shared/account.js?v=1.10.61"></script><script src="/shared/login.js?v=1.10.61"></script><script src="/shared/falta.js?v=1.10.61"></script><script src="/shared/navegacao.js?v=1.10.61"></script><script src="/shared/version.js?v=1.10.61"></script></head>
 <body>
   <nav class="topbar">
     <div class="topbar-right" id="topbar-right">
@@ -187,22 +188,22 @@ main{padding-top:18px}
 
     <section class="sistemas" aria-label="Sistemas do IG Base">
       <a class="sis sis-org" href="/solar-organization/">
-        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#fatura"/></svg></span>
+        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#fatura"/></svg></span>
         <span class="sis-body"><span class="sis-area">Faturamento</span><h2>Solar Organization</h2><p>Aluguel de usinas: clientes, faturas em PDF com Pix e histórico.</p></span>
         <span class="sis-side"><span class="sis-tag">Disponível</span><span class="sis-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></span>
       </a>
       <a class="sis sis-bud" href="/solar-budget/">
-        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#cotacao"/></svg></span>
+        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#cotacao"/></svg></span>
         <span class="sis-body"><span class="sis-area">Orçamentos</span><h2>Solar Budget</h2><p>Cotação e comparação de materiais e fornecedores para montar usinas.</p></span>
         <span class="sis-side"><span class="sis-tag">Disponível</span><span class="sis-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></span>
       </a>
       <a class="sis sis-dis" href="/solar-distribution/">
-        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#rateio"/></svg></span>
+        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#rateio"/></svg></span>
         <span class="sis-body"><span class="sis-area">Rateio de créditos</span><h2>Solar Distribution</h2><p>Porcentagem de cada unidade em cada usina, fechando 100%, com os formulários da Equatorial.</p></span>
         <span class="sis-side"><span class="sis-tag">Disponível</span><span class="sis-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></span>
       </a>
       <a class="sis sis-rep" href="/solar-replacement/">
-        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#troca"/></svg></span>
+        <span class="sis-icon" aria-hidden="true"><svg class="igi" width="34" height="34" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#troca"/></svg></span>
         <span class="sis-body"><span class="sis-area">Garantias e trocas</span><h2>Solar Replacement</h2><p>Chamados com fotos, estoque de backup e cálculo do ressarcimento.</p></span>
         <span class="sis-side"><span class="sis-tag teste">Em teste</span><span class="sis-go" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></span></span>
       </a>
@@ -212,7 +213,7 @@ main{padding-top:18px}
   <footer class="ig-footer">
     <div class="footer-links"><a href="/" aria-current="page">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
     <div class="status"><span class="dot"></span>Todos os sistemas operacionais</div>
-    <div class="version" data-ig-version>IG Base v1.10.60</div>
+    <div class="version" data-ig-version>IG Base v1.10.61</div>
   </footer>
 
   <div class="modal-overlay" id="settings-overlay">
@@ -238,6 +239,12 @@ main{padding-top:18px}
         </div>
       </section>
 
+      <section class="cfg-card" id="cfg-acessos" hidden>
+        <div class="cfg-head"><span class="cfg-icon" data-cfg-icon="user"></span><div><h3 class="cfg-title">Acessos da IG Solar</h3><p class="cfg-sub">Só você vê esta parte. Libere o e-mail; a pessoa cria a conta com ele. Retirar o acesso não apaga a conta nem os dados dela.</p></div></div>
+        <div id="acessos-msg" role="status"></div>
+        <form id="acessos-form" class="acessos-form"><label for="acesso-email">E-mail da pessoa</label><input type="email" id="acesso-email" autocomplete="off" required placeholder="pessoa@igsolar.com.br"><label for="acesso-nome">Nome (opcional)</label><input type="text" id="acesso-nome" autocomplete="off" maxlength="80"><div class="cfg-actions"><button class="modal-btn primary" type="submit">Liberar e-mail</button></div></form>
+        <ul class="acessos-lista" id="acessos-lista"></ul>
+      </section>
       <section class="cfg-card"><div class="cfg-head"><span class="cfg-icon" data-cfg-icon="file"></span><div><h3 class="cfg-title">Empresa emissora dos documentos</h3><p class="cfg-sub">Cadastro compartilhado em todo o IG Base.</p></div></div><p class="cfg-text">Cadastre suas empresas no Hub. Escolha a emissora padrão nas configurações do Solar Organization ou Solar Budget, ou antes de gerar o PDF.</p><div class="cfg-actions"><a href="/empresas/" class="ig-settings-button">Cadastrar ou editar empresas no IG Base</a></div></section>
       <section class="cfg-card"><div class="cfg-head"><span class="cfg-icon" data-cfg-icon="data"></span><div><h3 class="cfg-title">Dados</h3><p class="cfg-sub">Arquivos organizados por ferramenta.</p></div></div><p class="cfg-text">Clientes e faturas ficam no Solar Organization; cotações e PDFs, no Solar Budget. Cada ferramenta mantém seu histórico.</p><div class="cfg-actions"><a href="/solar-organization/" class="ig-settings-button">Clientes e faturas</a><a href="/solar-budget/#arquivos" class="ig-settings-button">Orçamentos e PDFs salvos</a></div></section>
       <section class="cfg-card">
@@ -275,6 +282,7 @@ async function initAuth(){
   if(!supabaseClient){renderLoggedOut();return;}var generation=++authGeneration;
   try{var resp=await supabaseClient.auth.getSession();if(resp.error)throw resp.error;if(generation!==authGeneration)return;var user=resp.data.session?.user;
     if(!user){sessionUser=null;currentUsername='';renderLoggedOut();return;}
+    if(window.IGAccount&&IGAccount.bloquearSemAcesso&&await IGAccount.bloquearSemAcesso(supabaseClient,user))return;
     sessionUser=user;var username='';try{var r=await supabaseClient.from('perfis_usuario').select('username').eq('user_id',user.id).maybeSingle();if(!r.error)username=r.data?.username||'';}catch(e){}
     if(generation!==authGeneration||sessionUser?.id!==user.id)return;currentUsername=username;renderLoggedIn();closeLogin();
   }catch(e){if(generation===authGeneration){sessionUser=null;currentUsername='';renderLoggedOut();}}
@@ -283,15 +291,16 @@ async function initAuth(){
 function renderLoggedIn(){
   if(window.IGCompanies&&sessionUser&&supabaseClient){var central=IGCompanies.service(supabaseClient,sessionUser);central.load().catch(function(e){console.warn('Cadastro central: confira Empresas no IG Base.',e.message);});}
   var nome = IGAccount.name(currentUsername || sessionUser?.user_metadata?.username);
-  document.getElementById('topbar-right').innerHTML = '<a class="top-link" href="/empresas/" aria-label="Empresas"><svg class="igi" width="19" height="19" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#empresa"/></svg><span>Empresas</span></a><a class="top-link" href="/suporte/" aria-label="Suporte"><svg class="igi" width="19" height="19" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#suporte"/></svg><span>Suporte</span></a>' + IGAccount.html(nome,'<button id="settings-btn" type="button">Configurações</button><a href="/#configuracoes">Configurações da conta no IG Base</a><button id="account-signout" type="button">Sair da conta</button>');
+  document.getElementById('topbar-right').innerHTML = '<a class="top-link" href="/empresas/" aria-label="Empresas"><svg class="igi" width="19" height="19" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#empresa"/></svg><span>Empresas</span></a><a class="top-link" href="/suporte/" aria-label="Suporte"><svg class="igi" width="19" height="19" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#suporte"/></svg><span>Suporte</span></a>' + IGAccount.html(nome,'<button id="settings-btn" type="button">Configurações</button><a href="/#configuracoes">Configurações da conta no IG Base</a><button id="account-signout" type="button">Sair da conta</button>');
   document.getElementById('settings-btn').addEventListener('click',openSettings);
   document.getElementById('account-signout').addEventListener('click',sairDaConta);
   if(location.hash==='#configuracoes')openSettings();
 }
 function renderLoggedOut(){
-  document.getElementById('topbar-right').innerHTML='<a class="top-link" href="/suporte/" aria-label="Suporte"><svg class="igi" width="19" height="19" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#suporte"/></svg><span>Suporte</span></a><button type="button" class="enter-link" id="hub-open-login">Entrar</button>';
+  document.getElementById('topbar-right').innerHTML='<a class="top-link" href="/suporte/" aria-label="Suporte"><svg class="igi" width="19" height="19" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#suporte"/></svg><span>Suporte</span></a><button type="button" class="enter-link" id="hub-open-login">Entrar</button>';
   document.getElementById('hub-open-login').onclick=openLogin;
   if(location.hash==='#entrar'||location.hash==='#configuracoes')openLogin();
+  if(new URLSearchParams(location.search).get('acesso')==='bloqueado'){openLogin();document.getElementById('hub-login-message').textContent='Seu acesso ao IG Base não está liberado. Fale com o administrador da IG Solar.';}
 }
 function openLogin(){if(sessionUser){var voltar=destinoDepoisDoLogin();if(voltar)location.href=voltar;return;}var dialog=document.getElementById('hub-login');document.getElementById('hub-login-message').textContent='';if(!dialog.open)dialog.showModal();document.getElementById('hub-login-identifier').focus();}
 function closeLogin(){var dialog=document.getElementById('hub-login');document.getElementById('hub-login-password').value='';if(dialog.open){dialog.close();setTimeout(igbNovidadesSePuder,0);}if(location.hash==='#entrar')history.replaceState(null,'',location.pathname+location.search);}
@@ -306,8 +315,23 @@ function openSettings(){
   document.getElementById('settings-email').textContent = IGAccount.name(currentUsername || sessionUser?.user_metadata?.username);
   document.getElementById('settings-username').value = currentUsername;
   document.getElementById('settings-msg').innerHTML = '';
-  IGAccount.prepareSettings(document.getElementById('settings-overlay'));document.getElementById('settings-overlay').classList.add('open');document.getElementById('settings-close').focus();
+  IGAccount.prepareSettings(document.getElementById('settings-overlay'));carregarAcessos();document.getElementById('settings-overlay').classList.add('open');document.getElementById('settings-close').focus();
 }
+
+/* 1.10.61 (pedido do usuário): o administrador (conta principal da IG Solar) libera e retira o acesso de outras pessoas. */
+async function carregarAcessos(){var box=document.getElementById('cfg-acessos');if(!box||!supabaseClient||!sessionUser)return;var r;try{r=await supabaseClient.from('igbase_acessos').select('email,nome,admin,ativo').order('admin',{ascending:false}).order('email');}catch(e){box.hidden=true;return;}
+  if(r.error){box.hidden=true;return;}var eu=String(sessionUser.email||'').toLowerCase(),lista=r.data||[],admin=lista.some(function(x){return x.email===eu&&x.admin&&x.ativo;});box.hidden=!admin;if(!admin)return;
+  document.getElementById('acessos-lista').innerHTML=lista.map(function(x){var travado=x.email===eu||x.admin;return '<li class="acesso-item'+(x.ativo?'':' bloqueado')+'"><div class="acesso-info"><strong>'+escapeHtml(x.nome||x.email)+'</strong>'+(x.nome?'<span>'+escapeHtml(x.email)+'</span>':'')+'<span class="acesso-situacao">'+(x.admin?'Administrador':x.ativo?'Liberado':'Bloqueado')+'</span></div>'+(travado?'':'<div class="acesso-botoes"><button type="button" class="modal-btn ghost" data-acesso-alternar="'+escapeHtml(x.email)+'" data-ativo="'+(x.ativo?'1':'0')+'">'+(x.ativo?'Bloquear':'Liberar de novo')+'</button><button type="button" class="modal-btn ghost" data-acesso-remover="'+escapeHtml(x.email)+'">Remover</button></div>')+'</li>';}).join('');}
+function avisoAcessos(texto,erro){var m=document.getElementById('acessos-msg');m.className='msg '+(erro?'error':'ok');m.textContent=texto;}
+document.getElementById('acessos-form').addEventListener('submit',async function(e){e.preventDefault();var em=document.getElementById('acesso-email'),nm=document.getElementById('acesso-nome'),email=em.value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){avisoAcessos('Informe um e-mail válido.',true);return;}
+  var r=await supabaseClient.from('igbase_acessos').upsert({email:email,nome:nm.value.trim()||null,ativo:true,admin:false});
+  if(r.error){avisoAcessos('Não foi possível liberar: '+r.error.message,true);return;}
+  avisoAcessos(email+' liberado. A pessoa abre igbase.com.br/solar-organization/, clica em Criar conta e usa este e-mail.');em.value='';nm.value='';carregarAcessos();});
+document.getElementById('cfg-acessos').addEventListener('click',async function(e){var b=e.target.closest('[data-acesso-alternar],[data-acesso-remover]');if(!b)return;var r;
+  if(b.dataset.acessoRemover){if(!confirm('Remover o acesso de '+b.dataset.acessoRemover+'?\n\nA pessoa não consegue mais entrar no IG Base. A conta e os dados dela não são apagados.'))return;r=await supabaseClient.from('igbase_acessos').delete().eq('email',b.dataset.acessoRemover);}
+  else r=await supabaseClient.from('igbase_acessos').update({ativo:b.dataset.ativo!=='1'}).eq('email',b.dataset.acessoAlternar);
+  if(r.error){avisoAcessos('Não foi possível alterar: '+r.error.message,true);return;}avisoAcessos('Acesso atualizado.');carregarAcessos();});
 function closeSettings(){ document.getElementById('settings-overlay').classList.remove('open'); if(location.hash==='#configuracoes')history.replaceState(null,'',location.pathname+location.search); }
 window.addEventListener('hashchange',function(){if(location.hash==='#configuracoes'&&sessionUser)openSettings();});
 
@@ -350,14 +374,14 @@ document.getElementById('settings-signout').addEventListener('click', sairDaCont
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.60';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.60-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.61';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.61-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "Acesso ao IG Base liberado pelo administrador da IG Solar: ele cadastra o e-mail, a pessoa cria a conta e o acesso pode ser retirado.",
   "O IG Base passou a ser de acesso restrito à IG Solar: contas novas não são mais criadas pelo site.",
   "Textos mais confortáveis de ler: parágrafos e campos maiores, rótulos sem maiúsculas forçadas.",
   "Tamanhos mais equilibrados: logo maior na lateral, ícones no tamanho do texto e tela de carregamento mais legível.",
   "Painéis que dizem o que fazer: no Replacement, quanto há a receber, a perda por dia sem backup e a lista O que fazer agora; no Distribution, Comece por aqui com o cliente mais urgente.",
-  "Ícones próprios do IG Base, desenhados para o site: sistemas, Empresas, Suporte, usina, unidade e editar.",
 ];
 function igbMostrarChangelog(){
   var KEY = 'igbase_changelog_visto';

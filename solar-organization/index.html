@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.60">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.61">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -468,7 +468,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.60"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.60"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.60"><script src="/shared/account.js?v=1.10.60"></script><script src="/shared/login.js?v=1.10.60"></script><script src="/shared/falta.js?v=1.10.60"></script><script src="/shared/navegacao.js?v=1.10.60"></script><script src="/shared/version.js?v=1.10.60"></script></head>
+<script src="/shared/companies.js?v=1.10.61"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.61"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.61"><script src="/shared/account.js?v=1.10.61"></script><script src="/shared/login.js?v=1.10.61"></script><script src="/shared/falta.js?v=1.10.61"></script><script src="/shared/navegacao.js?v=1.10.61"></script><script src="/shared/version.js?v=1.10.61"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -483,7 +483,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.60</div>
+  <div class="version" data-ig-version>IG Base v1.10.61</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1256,7 +1256,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1639,7 +1639,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.60#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -4602,8 +4602,12 @@ function renderAuthScreen(){
     '<div class="auth-screen"><div class="auth-card">' +
       '<div class="brand" style="flex-direction:column;text-align:center;margin-bottom:18px">' + sunIconSvg('clamp(90px,22vw,130px)') + '<span style="color:var(--ink-soft);font-size:12.5px;margin-top:6px">orçamentos de aluguel de usinas</span></div>' +
       '<p class="hint"><a href="/#entrar">Entrar pelo IG Base e acessar todos os subsites</a></p>' +
-      /* 1.10.60 (pedido do usuário): o IG Base é só da IG Solar; contas novas não são criadas pelo site. */
-      '<p class="hint">Acesso restrito à IG Solar. Para uma conta nova, fale com o administrador.</p>' +
+      /* 1.10.61 (pedido do usuário): só cria conta quem teve o e-mail liberado pelo administrador da IG Solar. */
+      '<div class="auth-tabs">' +
+        '<button class="auth-tab-btn' + (authMode==='signin'?' active':'') + '" data-action="auth-set-mode" data-mode="signin">Entrar</button>' +
+        '<button class="auth-tab-btn' + (authMode==='signup'?' active':'') + '" data-action="auth-set-mode" data-mode="signup">Criar conta</button>' +
+      '</div>' +
+      (authMode==='signup'?'<p class="hint">Só para e-mails liberados pela IG Solar. Use o mesmo e-mail que o administrador cadastrou.</p>':'') +
       msgHtml +
       usernameFieldHtml +
       '<div class="field"><label>' + loginLabel + '</label><input type="text" id="auth-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + loginPlaceholder + '"></div>' +
@@ -4633,7 +4637,7 @@ function renderAuthVerifyScreen(){
   document.getElementById('app-footer').style.display = 'none';
 }
 
-function setAuthMode(mode){ authMode = 'signin'; authStep = 'form'; authMsg = null; pendingSignup = null; renderAuthScreen(); }
+function setAuthMode(mode){ authMode = mode === 'signup' ? 'signup' : 'signin'; authStep = 'form'; authMsg = null; pendingSignup = null; renderAuthScreen(); }
 
 var signInBusy=false;
 async function onSignIn(){
@@ -4673,7 +4677,7 @@ async function onSignUp(){
   /* 2) Cria a conta no Supabase Auth (o username fica também salvo nos metadados do
         usuário, como referência extra, além da tabela perfis_usuario). */
   var resp = await supabaseClient.auth.signUp({ email: email, password: senha, options: { data: { username: username } } });
-  if(resp.error){ authMsg = {tipo:'error', texto: resp.error.message}; renderAuthScreen(); return; }
+  if(resp.error){ authMsg = {tipo:'error', texto: /IGBASE_EMAIL_NAO_LIBERADO|Database error saving new user/i.test(resp.error.message||'') ? 'Este e-mail não foi liberado pela IG Solar. Peça a liberação ao administrador e use exatamente o e-mail cadastrado.' : resp.error.message}; renderAuthScreen(); return; }
 
   var user = resp.data && resp.data.user;
 
@@ -4759,14 +4763,14 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.60';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.60-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.61';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.61-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "Acesso ao IG Base liberado pelo administrador da IG Solar: ele cadastra o e-mail, a pessoa cria a conta e o acesso pode ser retirado.",
   "O IG Base passou a ser de acesso restrito à IG Solar: contas novas não são mais criadas pelo site.",
   "Textos mais confortáveis de ler: parágrafos e campos maiores, rótulos sem maiúsculas forçadas.",
   "Tamanhos mais equilibrados: logo maior na lateral, ícones no tamanho do texto e tela de carregamento mais legível.",
   "Painéis que dizem o que fazer: no Replacement, quanto há a receber, a perda por dia sem backup e a lista O que fazer agora; no Distribution, Comece por aqui com o cliente mais urgente.",
-  "Ícones próprios do IG Base, desenhados para o site: sistemas, Empresas, Suporte, usina, unidade e editar.",
 ];
 function igbMostrarChangelog(){
   var KEY = 'igbase_changelog_visto';
@@ -4847,6 +4851,7 @@ async function carregarSdkSupabase(){
   return false;
 }
 function aoLogar(user){
+  if(window.IGAccount && IGAccount.bloquearSemAcesso) IGAccount.bloquearSemAcesso(supabaseClient, user);
   if(cargaUsuario && currentUser && currentUser.id === user.id) return cargaUsuario;
   if(usuarioProntoId === user.id && currentUser && currentUser.id === user.id) return Promise.resolve(true);
   currentUser = user; var geracao = ++geracaoInicio;
@@ -4989,7 +4994,7 @@ document.addEventListener('click', function(e){
     case 'auth-set-mode': setAuthMode(el.dataset.mode); break;
     case 'retry-startup': tentarInicioNovamente(); break;
     case 'sign-in': onSignIn(); break;
-    case 'sign-up': break; /* cadastro fechado (1.10.60) */
+    case 'sign-up': onSignUp(); break;
     case 'sign-out': onSignOut(); break;
     case 'confirm-code': onConfirmarCodigo(); break;
     case 'resend-code': onReenviarCodigo(); break;
