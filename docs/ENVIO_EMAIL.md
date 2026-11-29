@@ -30,3 +30,8 @@ Antes de o domínio ser verificado, o Resend só deixa enviar para o e-mail do d
 - "…faltam os segredos RESEND_API_KEY e EMAIL_REMETENTE": falta o passo 4.
 - "O serviço de e-mail recusou o envio: …": domínio não verificado (passo 2) ou chave errada (passo 3).
 - "Seu acesso ao IG Base não está liberado.": a conta não está liberada em Acessos da IG Solar.
+
+## Situação (29/11/2026)
+- Configurado e testado: o domínio **igbase.com.br** já estava verificado no Resend. Remetente `IG Solar <faturas@igbase.com.br>`; segredos salvos no Supabase; função `enviar-fatura` publicada (verificação de JWT ligada). O primeiro envio real de teste, para o e-mail da conta principal, foi aceito pelo Resend.
+- Enquanto o envio estiver em teste, `EMAIL_RESPOSTA` fica com o e-mail pessoal do usuário. **Antes de usar com clientes:** trocar `EMAIL_RESPOSTA` pelo e-mail profissional da IG Solar.
+- A função tolera espaços e aspas sobrando no `EMAIL_REMETENTE` e avisa quando o formato é inválido.

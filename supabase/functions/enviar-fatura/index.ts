@@ -33,8 +33,12 @@ Deno.serve(async (req) => {
     const { data: liberado, error: erroAcesso } = await sb.rpc("igbase_acesso_ativo");
     if (erroAcesso || liberado !== true) return resposta({ erro: "Seu acesso ao IG Base não está liberado." }, 403);
 
-    const chave = Deno.env.get("RESEND_API_KEY"), remetente = Deno.env.get("EMAIL_REMETENTE");
+    const chave = Deno.env.get("RESEND_API_KEY")?.trim();
+    // Aceita o remetente com espaços ou aspas sobrando (erro comum ao colar no painel).
+    const remetente = (Deno.env.get("EMAIL_REMETENTE") ?? "").trim().replace(/^["'`]+|["'`]+$/g, "").trim();
     if (!chave || !remetente) return resposta({ erro: "O envio por e-mail ainda não foi configurado (faltam os segredos RESEND_API_KEY e EMAIL_REMETENTE)." }, 500);
+    if (!/^([^<>]+<[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+>|[^<>@\s]+@[^<>@\s]+\.[^<>@\s]+)$/.test(remetente))
+      return resposta({ erro: "O segredo EMAIL_REMETENTE está num formato inválido. Use exatamente: IG Solar <faturas@igbase.com.br>" }, 500);
 
     const b = await req.json().catch(() => ({}));
     const para = String(b.para ?? "").trim().toLowerCase();
