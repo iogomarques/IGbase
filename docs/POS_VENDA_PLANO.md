@@ -58,6 +58,11 @@ Ao fim da etapa 0 o desenho da etapa 1 é confirmado ou ajustado (por exemplo, s
    - abas Faturas do mês (situação, baixar PDF, reenviar), Clientes e UCs, Histórico e Ajustes (dia do aviso, texto do e-mail);
    - registrado no Hub, no menu Sistemas, no login e no "Como usar".
 
+## Atualização de 29/11/2026: serviço pago
+O pós-venda vira um serviço com mensalidade para qualquer venda. O que o cliente paga é o **resumo mensal e os alertas**, por isso a etapa 2 abaixo passa a ser **obrigatória antes de cobrar**. A mensalidade será cobrada pelo Solar Organization (novo tipo de cliente "pós-venda", fatura com Pix). O plano de negócio (preços, contrato, LGPD, nota fiscal) fica num documento interno fora deste repositório, que é público.
+
+Também ficou pronto: acesso só da IG Solar, com administrador (1.10.61), que resolve a pendência 0.1.
+
 ## Etapas seguintes (planejar depois da 1ª entrega)
 - **Etapa 2:** resumo mensal por e-mail (consumo, créditos, economia), com a geração digitada a partir do monitoramento. Liga as faturas recebidas ao Organization e ao Distribution, sem importar o PDF à mão.
 - **Etapa 3:** APIs dos inversores (APsystems, Growatt, Deye/Solarman) para comparar a geração sozinho.
