@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.61">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.62">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -308,6 +308,7 @@
   .history-item .info{ min-width:0;flex:1 1 240px;display:flex;flex-direction:column;gap:5px;overflow-wrap:anywhere; }
   .history-item .info > span{ display:block;white-space:normal; }
   .history-item .btn-row{ flex-wrap:wrap; }
+.history-item .envio-historico{ color:var(--accent); }
 .hist-acoes{ display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px; }
 .history-item .hist-marcar{ display:flex;align-items:flex-start;padding-top:2px;flex:none; }
 .history-item .hist-marcar input{ width:18px;height:18px; }
@@ -468,7 +469,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.61"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.61"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.61"><script src="/shared/account.js?v=1.10.61"></script><script src="/shared/login.js?v=1.10.61"></script><script src="/shared/falta.js?v=1.10.61"></script><script src="/shared/navegacao.js?v=1.10.61"></script><script src="/shared/version.js?v=1.10.61"></script></head>
+<script src="/shared/companies.js?v=1.10.62"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.62"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.62"><script src="/shared/account.js?v=1.10.62"></script><script src="/shared/login.js?v=1.10.62"></script><script src="/shared/falta.js?v=1.10.62"></script><script src="/shared/navegacao.js?v=1.10.62"></script><script src="/shared/version.js?v=1.10.62"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -483,7 +484,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.61</div>
+  <div class="version" data-ig-version>IG Base v1.10.62</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1256,7 +1257,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.62#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1639,7 +1640,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.61#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.62#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -2959,7 +2960,7 @@ function renderPreview(){
     escapeHtml(profile.rotuloTotalCliente || 'Total final') + '</span><span class="val tabular">' +
     fmtBRL(d.scope[profile.chaveTotalFinal]) + '</span></div></div>';
 
-  var botoesHtml = '<div class="emissao-toolbar"><button class="btn btn-primary" data-action="baixar-pdf">Baixar fatura PDF · 1 página</button><button class="btn" data-action="salvar-historico">Salvar no histórico</button></div>'+
+  var botoesHtml = '<div class="emissao-toolbar"><button class="btn btn-primary" data-action="baixar-pdf">Baixar fatura PDF · 1 página</button><button class="btn" data-action="enviar-fatura-email">Enviar ao cliente por e-mail</button><button class="btn" data-action="salvar-historico">Salvar no histórico</button></div>'+
     '<p class="hint" id="emissao-status" role="status">Confira a prévia abaixo.</p>';
   var secundariosHtml='<details class="panel exportacoes-secundarias"><summary>Outros formatos e conferência interna</summary><p class="hint">Para envio e impressão em uma folha, use o PDF do cliente. O documento interno mantém a conferência completa.</p><div class="btn-row"><button class="btn" data-action="baixar-png">PNG</button><button class="btn" data-action="baixar-doc">Word</button><button class="btn" data-action="baixar-pdf-interno">PDF interno</button></div></details>';
 
@@ -3104,7 +3105,7 @@ function historicoItemHtml(q){
   return '<div class="history-item"><label class="hist-marcar"><input type="checkbox" data-hist-sel="' + escapeHtml(q.id) + '" aria-label="Marcar a fatura ' + escapeHtml(textoExibicao(q.referencia)) + '"></label><div class="info"><b>' + textoExibicao(cliente.nome) + ' — ' + textoExibicao(q.referencia) + ' — ' + totalStr + '</b> ' +
     '<span>' + (tipoGDDoPerfil(p) || 'Perfil personalizado') + (cliente.uc ? ' · UC: '+textoExibicao(cliente.uc) : '') + (local ? ' · Local: '+textoExibicao(local) : '') + '</span> ' +
     '<span>Salvo em ' + dataStr + '</span> ' +
-    '<span><strong>Saldo disponível após a fatura:</strong> ' + escapeHtml(energiaTexto(saldo)) + '</span></div>' + avisoSaldoHistorico(q) +
+    '<span><strong>Saldo disponível após a fatura:</strong> ' + escapeHtml(energiaTexto(saldo)) + '</span>' + envioHistoricoHtml(q) + '</div>' + avisoSaldoHistorico(q) +
     '<div class="btn-row"><button class="btn" data-action="abrir-quote" data-id="' + escapeHtml(q.id) + '">Abrir fatura</button>' +
     '<button class="btn" data-action="corrigir-quote" data-id="' + escapeHtml(q.id) + '">Corrigir</button>' +
     '<button class="btn" data-action="duplicar-quote" data-id="' + escapeHtml(q.id) + '">Usar como base</button>' +
@@ -3701,6 +3702,82 @@ function baixarBlobNaMesmaTela(blob,filename,urlExistente){
 
 
 var baixandoPdf=false;
+/* 1.10.62 (pedido do usuário): depois de conferir a fatura, enviar o PDF do cliente por e-mail, direto do site.
+   O envio passa pela função "enviar-fatura" do Supabase (supabase/functions/enviar-fatura), que guarda a chave do serviço
+   de e-mail. O site nunca vê essa chave. Cada envio fica registrado na fatura do histórico. */
+function emailValidoEnvio(v){ return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(v||'').trim()); }
+function envioHistoricoHtml(q){
+  var envios=(q && q.envios) || []; if(!envios.length) return '';
+  var u=envios[envios.length-1], dt=new Date(u.em);
+  return ' <span class="envio-historico"><strong>Enviada por e-mail</strong> em ' + (isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR'):'—') + ' para ' + escapeHtml(u.para) + (envios.length>1?' ('+envios.length+' envios)':'') + '</span>';
+}
+var envioEmailAberto=null;
+function abrirEnvioEmail(){
+  var d=state.lastDraft;
+  if(!d){ faltaCampo('[data-action="calcular"]','Calcule a fatura antes de enviar.'); return; }
+  if(state.faturaDesatualizada){ faltaCampo('[data-action="calcular"]','Os dados mudaram. Calcule novamente antes de enviar.'); return; }
+  var client=clienteDoDocumento(d)||{}, emp=configDoDocumento(d)||{}, profile=perfilDoDocumento(d), emailCadastro=((state.clients.find(function(c){return c.id===d.clientId;})||{}).email)||client.email||"";
+  var total=profile && d.scope ? fmtBRL(d.scope[profile.chaveTotalFinal]) : '';
+  var empresa=emp.nomeEmpresa || 'IG Solar';
+  var assunto='Fatura ' + (d.referencia||'') + ' — ' + empresa;
+  var mensagem='Olá, ' + (client.nome||'') + '!\n\nSegue em anexo a fatura de ' + (d.referencia||'') + (total?', no valor de '+total:'') + '.' + (client.gerarQrCodePix?'\nO QR Code do Pix está na própria fatura.':'') + '\n\nQualquer dúvida, é só responder este e-mail.\n\n' + empresa;
+  envioEmailAberto={draft:d};
+  document.getElementById('modal-root').innerHTML =
+    '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal" data-stop-close style="max-width:560px">' +
+    '<button class="modal-close" data-action="close-modal" aria-label="Fechar">✕</button>' +
+    '<h2>Enviar a fatura ao cliente</h2>' +
+    '<p class="hint">Confira antes de enviar. O PDF de uma página da prévia vai anexado.</p>' +
+    '<div class="field"><label for="env-para">Para</label><input type="email" id="env-para" value="' + escapeHtml(emailCadastro) + '" placeholder="cliente@exemplo.com" autocomplete="off">' + (emailCadastro?'':'<span class="hint">Este cliente ainda não tem e-mail no cadastro. Ao enviar, ele fica salvo.</span>') + '</div>' +
+    '<div class="field"><label for="env-assunto">Assunto</label><input type="text" id="env-assunto" value="' + escapeHtml(assunto) + '" maxlength="150"></div>' +
+    '<div class="field"><label for="env-mensagem">Mensagem</label><textarea id="env-mensagem" rows="7" maxlength="3000">' + escapeHtml(mensagem) + '</textarea></div>' +
+    '<p class="hint" id="env-status" role="status"></p>' +
+    '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-ghost" data-action="close-modal">Cancelar</button><button class="btn btn-primary" data-action="confirmar-envio-email">Enviar fatura</button></div>' +
+    '</div></div>';
+  var campo=document.getElementById(emailCadastro?'env-assunto':'env-para'); if(campo) campo.focus();
+}
+function blobParaBase64(blob){ return new Promise(function(ok,no){ var r=new FileReader(); r.onload=function(){ ok(String(r.result).split(',')[1]||''); }; r.onerror=function(){ no(new Error('Não foi possível preparar o PDF.')); }; r.readAsDataURL(blob); }); }
+var enviandoEmail=false;
+async function confirmarEnvioEmail(){
+  if(enviandoEmail || !envioEmailAberto) return;
+  var d=envioEmailAberto.draft, st=document.getElementById('env-status'), botao=document.querySelector('[data-action="confirmar-envio-email"]');
+  var para=txt('env-para').toLowerCase(), assunto=txt('env-assunto'), mensagem=(document.getElementById('env-mensagem')||{}).value||'';
+  if(!emailValidoEnvio(para)){ faltaCampo('#env-para','Informe o e-mail do cliente.'); return; }
+  if(!assunto){ faltaCampo('#env-assunto','Informe o assunto.'); return; }
+  if(state.lastDraft!==d || state.faturaDesatualizada){ st.textContent='Os dados mudaram. Feche, calcule novamente e envie.'; return; }
+  enviandoEmail=true; if(botao){ botao.disabled=true; botao.textContent='Enviando…'; } st.textContent='Gerando o PDF…';
+  try{
+    if(!await carregarJsPdf() || !window.jspdf) throw new Error('Não foi possível carregar o gerador de PDF. Tente de novo em instantes.');
+    var client=clienteDoDocumento(d), profile=perfilDoDocumento(d);
+    if(!client || !profile) throw new Error('Os dados desta fatura não estão disponíveis. Calcule novamente.');
+    var dc=configDoDocumento(d), m=modeloDocumento(client,profile,d,dc,false);
+    var logoDim=dc.logoBase64 ? await carregarDimensoesImagem(dc.logoBase64) : null;
+    var qr=await gerarQrPixDataUrl(client,d.scope[profile.chaveTotalFinal]);
+    var pdf=criarPdfClienteUmaPagina(m,qr,logoDim), nomeArquivo=nomeArquivoDocumento(client,d.referencia,'FATURA')+'.pdf';
+    pdf.doc.setProperties({title:nomeArquivo});
+    var pdfBase64=await blobParaBase64(pdf.doc.output('blob'));
+    st.textContent='Enviando para ' + para + '…';
+    var resp=await supabaseClient.functions.invoke('enviar-fatura',{ body:{ para:para, assunto:assunto, mensagem:mensagem, nomeArquivo:nomeArquivo, pdfBase64:pdfBase64 } });
+    if(resp.error){
+      var detalhe=''; try{ var corpo=resp.error.context && await resp.error.context.json(); detalhe=corpo && corpo.erro || ''; }catch(e){}
+      var status=resp.error.context && resp.error.context.status;
+      if(status===404 || /not found|Failed to send a request/i.test(resp.error.message||'')) throw new Error('O envio por e-mail ainda não está configurado no Supabase (falta publicar a função "enviar-fatura").');
+      throw new Error(detalhe || resp.error.message || 'Não foi possível enviar.');
+    }
+    var registro={ para:para, em:new Date().toISOString(), id:(resp.data && resp.data.id) || null };
+    /* Guarda o e-mail no cadastro, se ainda não tinha, e registra o envio na fatura do histórico. */
+    var cadastro=state.clients.find(function(c){ return c.id===d.clientId; });
+    if(cadastro && !cadastro.email){ var clientes=state.clients.map(function(c){ return c.id===cadastro.id ? Object.assign({},c,{email:para}) : c; }); if(await saveClients(clientes)) state.clients=clientes; }
+    var alvo=state.quotes.find(function(x){ return (historicoAutomatico && x.id===historicoAutomatico.id) || (x.clientId===d.clientId && x.referencia===d.referencia); });
+    if(alvo){ var quotes=state.quotes.map(function(x){ return x.id===alvo.id ? Object.assign({},x,{envios:(x.envios||[]).concat([registro])}) : x; }); if(await saveQuotes(quotes)) state.quotes=quotes; }
+    closeModal(); envioEmailAberto=null;
+    var es=document.getElementById('emissao-status'); if(es) es.textContent='Fatura enviada por e-mail para ' + para + '.';
+    toast('Fatura enviada para ' + para + '.');
+  }catch(e){
+    st.textContent=(e && e.message) || 'Não foi possível enviar.';
+  }finally{
+    enviandoEmail=false; if(botao && document.body.contains(botao)){ botao.disabled=false; botao.textContent='Enviar fatura'; }
+  }
+}
 async function baixarPdf(modo){
   modo=modo || 'cliente';
   var d=state.lastDraft;
@@ -4465,6 +4542,7 @@ function openClientModal(id){
           '<div class="field"><label>Código da usina / UC (opcional)</label><input type="text" id="m-uc" value="' + (editing?escapeHtml(editing.uc):'') + '"></div>' +
         '</div>' +
         '<div class="field"><label>Documento do cliente (CPF/CNPJ, opcional)</label><input type="text" id="m-documento" value="' + (editing ? escapeHtml(editing.documento || editing.cpf || editing.cnpj || '') : '') + '" inputmode="numeric"></div>' +
+        '<div class="field"><label>E-mail do cliente (para enviar a fatura)</label><input type="email" id="m-email" value="' + (editing?escapeHtml(editing.email||''):'') + '" autocomplete="off" placeholder="cliente@exemplo.com"><span class="hint">Opcional. Com ele, a fatura conferida pode ser enviada ao cliente direto do site.</span></div>' +
         '<div class="field"><label>Local / endereço (opcional)</label><input type="text" id="m-local" value="' + (editing ? escapeHtml(localCliente(editing)) : '') + '" placeholder="Ex.: Unidade Centro — Rua das Flores, 120"></div>' +
         '<div class="field"><label>Projeto / unidade</label><input type="text" id="m-projeto" value="' + (editing?escapeHtml(editing.projeto||''):'') + '" maxlength="500"></div>' +
         '<div class="field"><label>Perfil de faturamento</label><select id="m-profile">' +
@@ -4510,6 +4588,7 @@ function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
 async function saveClientFromModal(existingId){
   var nome = limparTextoExibicao(txt('m-nome'));
   if(!nome){ faltaCampo('#m-nome','Informe o nome do cliente.'); return; }
+  if(txt('m-email') && !emailValidoEnvio(txt('m-email'))){ faltaCampo('#m-email','Confira o e-mail do cliente (ex.: cliente@exemplo.com).'); return; }
   var profileId = document.getElementById('m-profile').value;
   var programacao=lerVigenciasModal();if(programacao.erro){toast(programacao.erro);return;}
   var overridesFixos = {};
@@ -4524,7 +4603,7 @@ async function saveClientFromModal(existingId){
   var existente = existingId ? state.clients.find(function(c){ return c.id === existingId; }) : null;
   var data = Object.assign({}, existente || {}, {
     id: existingId || uid(), nome: nome, uc: limparTextoExibicao(txt('m-uc')), profileId: profileId,
-    documento:limparTextoExibicao(txt('m-documento')), local:limparTextoExibicao(txt('m-local')), projeto:txt('m-projeto'),
+    documento:limparTextoExibicao(txt('m-documento')), email:txt('m-email').toLowerCase(), local:limparTextoExibicao(txt('m-local')), projeto:txt('m-projeto'),
     overridesFixos: overridesFixos, pontosPadrao: pontosPadrao,
     vigenciasTarifarias: programacao.rows,
     chavePix: txt('m-pix'), banco: txt('m-banco'), beneficiario: txt('m-beneficiario'), condicaoPagamento: txt('m-condicao'),
@@ -4763,14 +4842,14 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.61';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.61-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.62';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.62-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "Solar Organization: enviar a fatura conferida ao cliente por e-mail, direto do site, com registro no histórico.",
   "Acesso ao IG Base liberado pelo administrador da IG Solar: ele cadastra o e-mail, a pessoa cria a conta e o acesso pode ser retirado.",
   "O IG Base passou a ser de acesso restrito à IG Solar: contas novas não são mais criadas pelo site.",
   "Textos mais confortáveis de ler: parágrafos e campos maiores, rótulos sem maiúsculas forçadas.",
   "Tamanhos mais equilibrados: logo maior na lateral, ícones no tamanho do texto e tela de carregamento mais legível.",
-  "Painéis que dizem o que fazer: no Replacement, quanto há a receber, a perda por dia sem backup e a lista O que fazer agora; no Distribution, Comece por aqui com o cliente mais urgente.",
 ];
 function igbMostrarChangelog(){
   var KEY = 'igbase_changelog_visto';
@@ -5026,6 +5105,8 @@ document.addEventListener('click', function(e){
     case 'baixar-doc': baixarDoc(); break;
     case 'baixar-png': baixarPng(); break;
     case 'baixar-pdf': baixarPdf('cliente'); break;
+    case 'enviar-fatura-email': abrirEnvioEmail(); break;
+    case 'confirmar-envio-email': confirmarEnvioEmail(); break;
     case 'baixar-pdf-interno': baixarPdf('interno'); break;
 
     case 'abrir-quote': abrirQuote(id); break;
