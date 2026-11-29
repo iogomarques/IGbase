@@ -1,8 +1,11 @@
 -- IG Base: acesso só para e-mails liberados pela IG Solar (pedido do usuário em 29/11/2026).
 -- Rodar uma vez no Supabase: projeto "IG Base" > SQL Editor > New query > colar > Run. Pode rodar de novo sem problema.
--- ANTES DE RODAR: troque EMAIL_DO_ADMINISTRADOR (2 lugares, na parte 4) pelo e-mail da conta principal da IG Solar.
--- O e-mail não fica gravado neste arquivo porque o repositório é público. Todas as contas que já existem entram liberadas.
+-- O e-mail do administrador não fica gravado neste arquivo porque o repositório é público. Todas as contas que já existem entram liberadas.
 -- Para desfazer tudo: docs/igbase-acessos-desfazer.sql.
+
+-- 0. ANTES DE RODAR: troque EMAIL_DO_ADMINISTRADOR, na linha abaixo, pelo e-mail da conta principal da IG Solar.
+--    Se esquecer, o script para com erro e nada é alterado.
+select set_config('igbase.admin', lower(btrim('EMAIL_DO_ADMINISTRADOR')), false);
 
 -- 1. Lista de e-mails liberados
 create table if not exists public.igbase_acessos (
@@ -45,10 +48,10 @@ create policy igbase_acessos_apagar on public.igbase_acessos for delete to authe
 
 -- 4. Liberar quem já tem conta; a conta principal vira administradora.
 insert into public.igbase_acessos (email, admin)
-select lower(btrim(u.email)), lower(btrim(u.email)) = 'EMAIL_DO_ADMINISTRADOR'
+select lower(btrim(u.email)), lower(btrim(u.email)) = current_setting('igbase.admin')
 from auth.users u where u.email is not null and position('@' in u.email) > 1
 on conflict (email) do nothing;
-insert into public.igbase_acessos (email, admin, ativo) values ('EMAIL_DO_ADMINISTRADOR', true, true)
+insert into public.igbase_acessos (email, admin, ativo) values (current_setting('igbase.admin'), true, true)
 on conflict (email) do update set admin = true, ativo = true;
 
 -- 5. Cadastro novo só com e-mail liberado (vale também fora do site).
