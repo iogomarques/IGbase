@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.63">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.64">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -469,7 +469,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.63"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.63"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.63"><script src="/shared/account.js?v=1.10.63"></script><script src="/shared/login.js?v=1.10.63"></script><script src="/shared/falta.js?v=1.10.63"></script><script src="/shared/navegacao.js?v=1.10.63"></script><script src="/shared/version.js?v=1.10.63"></script></head>
+<script src="/shared/companies.js?v=1.10.64"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.64"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.64"><script src="/shared/account.js?v=1.10.64"></script><script src="/shared/login.js?v=1.10.64"></script><script src="/shared/falta.js?v=1.10.64"></script><script src="/shared/navegacao.js?v=1.10.64"></script><script src="/shared/version.js?v=1.10.64"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -484,7 +484,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.63</div>
+  <div class="version" data-ig-version>IG Base v1.10.64</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1257,7 +1257,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.63#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.64#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1640,7 +1640,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.63#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.64#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -2898,7 +2898,7 @@ function construirHtmlFatura(client,profile,draft,dc,qrDataUrl){
   var estilo='<style>.fatura-cliente{font-family:Arial,Helvetica,sans-serif;max-width:698px;color:#16241d;font-size:12px;line-height:1.25;overflow-wrap:anywhere;box-sizing:border-box;background:#fff}.fatura-cliente *{box-sizing:border-box}.fatura-cliente .fatura-header{display:flex;justify-content:space-between;gap:18px;align-items:center;margin-bottom:8px}.fatura-cliente .fatura-header>div{flex:1;min-width:0}.fatura-cliente .fatura-logo{width:300px;max-width:44%;max-height:187px;object-fit:contain;flex-shrink:0}.fatura-cliente .fatura-tipo{font-size:12px;font-weight:700;color:'+escapeHtml(cor)+';letter-spacing:.6px}.fatura-cliente .fatura-muted{font-size:12px;color:#5c6f63}.fatura-cliente .fatura-cliente-id{margin:10px 0}.fatura-cliente .fatura-cliente-id strong{font-size:16px;display:block;margin-bottom:4px}.fatura-cliente .fatura-total{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:12px;border-top:1px solid #dde5da;border-bottom:1px solid #dde5da;padding:8px 0;font-weight:700}.fatura-cliente .fatura-total strong{margin-left:auto;font-size:17px;color:'+escapeHtml(cor)+'}.fatura-cliente .fatura-metricas{display:grid;grid-template-columns:1fr 1fr;background:#f4f7f3;border-radius:5px;padding:10px;gap:9px 14px;margin:8px 0}.fatura-cliente .fatura-metricas strong{display:block;font-size:15px;color:'+escapeHtml(cor)+';margin-top:2px}.fatura-cliente .fatura-nota{font-size:12px;color:#5c6f63;margin:8px 0}.fatura-cliente h3{font-size:12px;color:'+escapeHtml(cor)+';margin:10px 0 5px;font-weight:700}.fatura-cliente .fatura-tabela{width:100%;border-collapse:collapse}.fatura-cliente .fatura-tabela td{padding:4px 0;vertical-align:top}.fatura-cliente .fatura-tabela td:first-child{width:75%;color:#5c6f63;padding-right:12px}.fatura-cliente .fatura-tabela td:last-child{text-align:right;font-weight:600}.fatura-cliente .fatura-extras{display:grid;grid-template-columns:1fr 1fr;gap:5px 12px;color:#5c6f63}.fatura-cliente .fatura-observacoes{white-space:pre-wrap;margin:0;color:#5c6f63}.fatura-cliente .fatura-pagamento{display:flex;justify-content:space-between;align-items:center;gap:16px;border:2px solid '+escapeHtml(cor)+';border-radius:8px;background:#f7faf6;padding:14px 16px;margin-top:12px;break-inside:avoid}.fatura-cliente .fatura-pagar-rotulo{font-size:12px;font-weight:700;color:'+escapeHtml(cor)+';letter-spacing:.4px}.fatura-cliente .fatura-pagar-valor{font-size:34px;font-weight:700;color:'+escapeHtml(cor)+';line-height:1.15;margin:2px 0 4px}.fatura-cliente .fatura-pagar-aviso{font-size:12px;color:#5c6f63;margin:0 0 10px}.fatura-cliente .fatura-pagar-pix{font-size:11px;font-weight:700;color:#5c6f63;margin-bottom:2px}.fatura-cliente .fatura-total-linha{display:flex;justify-content:space-between;gap:12px;border-top:1px solid #dde5da;margin-top:4px;padding-top:6px;font-weight:700;font-size:13px}.fatura-cliente .fatura-total-linha strong{color:'+escapeHtml(cor)+'}.fatura-cliente .fatura-pagamento>div{flex:1;min-width:0}.fatura-cliente .fatura-pagamento img{width:173px;height:173px;flex:none}.fatura-cliente .fatura-contatos{border-top:1px solid #dde5da;margin-top:10px;padding-top:6px;break-inside:avoid}.fatura-cliente .fatura-contatos p{margin:3px 0}.fatura-cliente .fatura-rodape{font-size:12px;color:#859387;margin:8px 0 0}@page{size:A4;margin:12mm}@media print{.fatura-cliente{max-width:none;width:100%;font-size:9pt;line-height:1.2;print-color-adjust:exact;-webkit-print-color-adjust:exact}.fatura-cliente .fatura-logo{width:225pt;max-height:140pt}.fatura-cliente .fatura-pagamento img{width:130pt;height:130pt}.fatura-cliente .fatura-muted,.fatura-cliente .fatura-nota,.fatura-cliente h3,.fatura-cliente .fatura-rodape{font-size:9pt}.fatura-cliente .fatura-header,.fatura-cliente .fatura-metricas,.fatura-cliente .fatura-pagamento,.fatura-cliente tr{break-inside:avoid}.fatura-cliente .fatura-tabela td{padding:3pt 0}.fatura-cliente .fatura-header img{max-width:44%}}</style>';
   return estilo+'<article class="fatura-cliente" aria-label="Fatura do cliente">'+
     '<header class="fatura-header"><div>'+IGCompanies.lines(dc).map(function(l,i){return i?'<div class="fatura-muted">'+textoExibicao(l)+'</div>':'<strong>'+textoExibicao(l)+'</strong>';}).join('')+'</div>'+
-    (dc.logoBase64?'<img draggable="false" class="fatura-logo" style="max-height:'+Math.round(125*(IGCompanies.logoEscala?IGCompanies.logoEscala(dc):1))+'px;max-width:'+Math.round(333*(IGCompanies.logoEscala?IGCompanies.logoEscala(dc):1))+'px" src="'+escapeHtml(dc.logoBase64)+'" alt="Logo da empresa">':'')+'</header>'+
+    (dc.logoBase64?(setTimeout(function(){prepararLogoPdf(dc.logoBase64).then(function(r){if(!r||!r.data)return;document.querySelectorAll('img.fatura-logo').forEach(function(im){if(im.getAttribute('data-logo-original')===String(dc.logoBase64.length))im.src=r.data;});});},0),'<img draggable="false" class="fatura-logo" data-logo-original="'+dc.logoBase64.length+'" style="width:auto;height:auto;max-height:148px;max-width:270px;object-fit:contain" src="'+escapeHtml(dc.logoBase64)+'" alt="Logo da empresa">'):'')+'</header>'+
     '<section class="fatura-cliente-id"><h3>IDENTIFICAÇÃO DO CLIENTE</h3>'+linhasIdentificacaoCliente(client).map(function(l){return '<div class="fatura-muted">'+textoExibicao(l)+'</div>';}).join('')+'<div class="fatura-muted">Referência: '+textoExibicao(m.referencia)+'</div></section>'+
     '<div class="fatura-metricas">'+linhasResumoEnergia(m.energia).map(function(l){return '<div><span class="fatura-muted">'+escapeHtml(l.rotulo)+'</span><strong>'+escapeHtml(l.valor)+'</strong></div>';}).join('')+'</div>'+
     '<p class="fatura-nota">'+escapeHtml(notaResumoEnergia(m.energia))+'</p>'+
@@ -3594,6 +3594,33 @@ function formatoImagemBase64(base64){
    arquivo. Nunca truncar textos nem produzir uma segunda página silenciosa. */
 /* Tamanho máximo do logo da empresa nos PDFs (pt): a área à direita do cabeçalho, pedida pelo usuário em 05/11/2026. */
 var LOGO_PDF_MAX_W=250, LOGO_PDF_MAX_H=94;
+/* 1.10.64 (pedido do usuário): tamanho padrão da logo na fatura do cliente, igual para toda empresa, sem depender do
+   ajuste manual. A logo ocupa a área da direita do cabeçalho (caixa de 200 × 110 pt) e o site corta sozinho as bordas
+   vazias da imagem, para logos com muita margem não ficarem pequenas. */
+var LOGO_CAIXA_W=200, LOGO_CAIXA_H=110, logoPdfCache=new Map();
+function prepararLogoPdf(base64){
+  if(!base64)return Promise.resolve(null);
+  if(logoPdfCache.has(base64))return logoPdfCache.get(base64);
+  var p=new Promise(function(resolve){
+    try{
+      var img=new Image();
+      img.onload=function(){
+        try{
+          var w=img.naturalWidth||1,h=img.naturalHeight||1,k=Math.min(1,1600/Math.max(w,h)),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+          var c=document.createElement('canvas');c.width=cw;c.height=ch;var g=c.getContext('2d');g.drawImage(img,0,0,cw,ch);
+          var px=g.getImageData(0,0,cw,ch).data,x0=cw,y0=ch,x1=-1,y1=-1;
+          for(var y=0;y<ch;y++)for(var x=0;x<cw;x++){var i=(y*cw+x)*4;if(px[i+3]>16&&!(px[i]>244&&px[i+1]>244&&px[i+2]>244)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+          if(x1<0){resolve({w:w,h:h,data:base64});return;}
+          var folga=Math.round(Math.max(x1-x0,y1-y0)*0.02);x0=Math.max(0,x0-folga);y0=Math.max(0,y0-folga);x1=Math.min(cw-1,x1+folga);y1=Math.min(ch-1,y1+folga);
+          var tw=x1-x0+1,th=y1-y0+1,t=document.createElement('canvas');t.width=tw;t.height=th;t.getContext('2d').drawImage(c,x0,y0,tw,th,0,0,tw,th);
+          resolve({w:tw,h:th,data:t.toDataURL('image/png')});
+        }catch(e){resolve({w:img.naturalWidth||1,h:img.naturalHeight||1,data:base64});}
+      };
+      img.onerror=function(){resolve(null);};img.src=base64;
+    }catch(e){resolve(null);}
+  });
+  logoPdfCache.set(base64,p);return p;
+}
 function criarPdfClienteUmaPagina(m, qr, logoDim){
   var formatos=[{fonte:10,linha:13,espaco:5},{fonte:9.5,linha:12,espaco:4},{fonte:9,linha:11,espaco:3}];
   var cor=hexToRgb(m.dc.corPrimaria || '#1B4D3E');
@@ -3624,10 +3651,10 @@ function criarPdfClienteUmaPagina(m, qr, logoDim){
       });
     }
     try{
-      var escLogo=IGCompanies.logoEscala?IGCompanies.logoEscala(m.dc):1,inicio=y,logoW=logoDim?Math.min(LOGO_PDF_MAX_W*escLogo,LOGO_PDF_MAX_H*escLogo*logoDim.w/logoDim.h,largura*0.6):0,logoH=logoDim?logoW*logoDim.h/logoDim.w:0;
+      var escLogo=[1,0.85,0.72][tentativa]||0.72,inicio=y,logoW=logoDim?Math.min(LOGO_CAIXA_W*escLogo,LOGO_CAIXA_H*escLogo*logoDim.w/logoDim.h,largura*0.45):0,logoH=logoDim?logoW*logoDim.h/logoDim.w:0;
       var nomeW=largura-(logoW?logoW+18:0);
       IGCompanies.lines(m.dc).forEach(function(l,i){paragrafo(l,nomeW,margem,i?9:12,!i,cinza);});
-      if(logoDim)doc.addImage(m.dc.logoBase64,formatoImagemBase64(m.dc.logoBase64),pw-margem-logoW,inicio-8,logoW,logoH,undefined,'FAST');
+      if(logoDim){var logoImg=logoDim.data||m.dc.logoBase64;doc.addImage(logoImg,formatoImagemBase64(logoImg),pw-margem-logoW,inicio-8,logoW,logoH,undefined,'FAST');}
       y=Math.max(y,inicio+logoH)+f.espaco;
       titulo('IDENTIFICAÇÃO DO CLIENTE');
       linhasIdentificacaoCliente(m.client).forEach(function(l){paragrafo(l,largura,margem,9,false,cinza);});
@@ -3750,7 +3777,7 @@ async function confirmarEnvioEmail(){
     var client=clienteDoDocumento(d), profile=perfilDoDocumento(d);
     if(!client || !profile) throw new Error('Os dados desta fatura não estão disponíveis. Calcule novamente.');
     var dc=configDoDocumento(d), m=modeloDocumento(client,profile,d,dc,false);
-    var logoDim=dc.logoBase64 ? await carregarDimensoesImagem(dc.logoBase64) : null;
+    var logoDim=dc.logoBase64 ? await prepararLogoPdf(dc.logoBase64) : null;
     var qr=await gerarQrPixDataUrl(client,d.scope[profile.chaveTotalFinal]);
     var pdf=criarPdfClienteUmaPagina(m,qr,logoDim), nomeArquivo=nomeArquivoDocumento(client,d.referencia,'FATURA')+'.pdf';
     pdf.doc.setProperties({title:nomeArquivo});
@@ -3794,7 +3821,7 @@ async function baixarPdf(modo){
   if(!client || !profile){if(abaPreAberta)abaPreAberta.close();return;}
   var dc=configDoDocumento(d),interno=modo==='interno';
   var m=modeloDocumento(client,profile,d,dc,interno),rgb=hexToRgb(dc.corPrimaria || '#1B4D3E');
-  var logoDim=dc.logoBase64 ? await carregarDimensoesImagem(dc.logoBase64) : null;
+  var logoDim=dc.logoBase64 ? await prepararLogoPdf(dc.logoBase64) : null;
   var qr=interno ? null : await gerarQrPixDataUrl(client,d.scope[profile.chaveTotalFinal]);
   try{
     if(!interno){
@@ -3842,7 +3869,7 @@ async function baixarPdf(modo){
     }
     /* Cabeçalho compacto, para não empurrar o valor da cobrança para outra folha. */
     var logoW=0,logoH=0,cabecalhoY=y;
-    if(logoDim){logoW=Math.min(LOGO_PDF_MAX_W,LOGO_PDF_MAX_H*logoDim.w/logoDim.h);logoH=logoW*logoDim.h/logoDim.w;doc.addImage(dc.logoBase64,formatoImagemBase64(dc.logoBase64),pageW-margin-logoW,y-8,logoW,logoH,undefined,'FAST');}
+    if(logoDim){logoW=Math.min(LOGO_PDF_MAX_W,LOGO_PDF_MAX_H*logoDim.w/logoDim.h);logoH=logoW*logoDim.h/logoDim.w;doc.addImage(logoDim.data||dc.logoBase64,formatoImagemBase64(logoDim.data||dc.logoBase64),pageW-margin-logoW,y-8,logoW,logoH,undefined,'FAST');}
     var cabecalhoW=width-(logoW?logoW+20:0);
     IGCompanies.lines(dc).forEach(function(l,i){fonte(i?9:12,!i);doc.splitTextToSize(texto(l),cabecalhoW).forEach(function(t){checkBreak(15);escrever(t,margin,y);y+=15;});});
     y=Math.max(y,cabecalhoY+logoH)+12;
@@ -4842,14 +4869,14 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.63';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.63-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.64';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.64-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "Fatura do cliente: a logo da empresa ocupa a área da direita do cabeçalho em tamanho padrão, com as bordas vazias cortadas sozinhas.",
   "Envio por e-mail no Organization: opção de não salvar o e-mail no cadastro (para envios de teste).",
   "Solar Organization: enviar a fatura conferida ao cliente por e-mail, direto do site, com registro no histórico.",
   "Acesso ao IG Base liberado pelo administrador da IG Solar: ele cadastra o e-mail, a pessoa cria a conta e o acesso pode ser retirado.",
   "O IG Base passou a ser de acesso restrito à IG Solar: contas novas não são mais criadas pelo site.",
-  "Textos mais confortáveis de ler: parágrafos e campos maiores, rótulos sem maiúsculas forçadas.",
 ];
 function igbMostrarChangelog(){
   var KEY = 'igbase_changelog_visto';
