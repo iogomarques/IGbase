@@ -17,7 +17,7 @@ const formatoImg=s=>/^data:image\/png/i.test(s||'')?'PNG':'JPEG';
    linhas fica feia). Desenha no nível normal e, se passar da folha, tenta níveis mais compactos: logo menor, letra e
    espaçamentos menores. Só se nem o mais compacto couber (muitas usinas/unidades) sai em mais de uma folha, e o site avisa. */
 const NIVEIS=[{s:1,g:1,logo:40},{s:.94,g:.86,logo:30},{s:.88,g:.74,logo:24},{s:.82,g:.64,logo:18},{s:.78,g:.55,logo:15}];
-async function relatorio(model,empresa,opcoes={}){const dim=empresa?.logoBase64?await dimensoes(empresa.logoBase64):null;let doc=null;
+async function relatorio(model,empresa,opcoes={}){const pronta=empresa?.logoBase64&&root.IGCompanies?.logoAparada?await root.IGCompanies.logoAparada(empresa.logoBase64):null,dim=pronta||(empresa?.logoBase64?await dimensoes(empresa.logoBase64):null);let doc=null;
  for(let k=0;k<NIVEIS.length;k++){doc=desenharRelatorio(model,empresa,dim,NIVEIS[k]);if(doc.internal.getNumberOfPages()===1)break;}
  doc.__paginas=doc.internal.getNumberOfPages();return doc;}
 function desenharRelatorio(model,empresa,dim,N){const doc=new root.jspdf.jsPDF({unit:'mm',format:'a4'}),cor=rgb(empresa?.corPrimaria),cores=paleta(cor);let y=16;
@@ -32,12 +32,13 @@ function desenharRelatorio(model,empresa,dim,N){const doc=new root.jspdf.jsPDF({
  const paragrafo=(s,size=9,c=CINZA,gap=2)=>{fonte(size,false,c);for(const l of doc.splitTextToSize(texto(s),W-2*M)){espaco(linhaTxt(size));escrever(l,M,y);y+=linhaTxt(size);}y+=gp(gap);};
  /* Cabeçalho: dados da empresa à esquerda; logo à direita, centralizado (até 40 mm de altura no nível normal, menor nos compactos).
     Tamanho do logo (Empresas): acima de 100% a área do logo cresce para a esquerda (até 62% da largura). */
- const escL=root.IGCompanies&&root.IGCompanies.logoEscala?root.IGCompanies.logoEscala(empresa):1;
+ /* 1.10.65: tamanho padrão da logo (70 × 38 mm), igual em todos os PDFs; o ajuste manual deixou de valer. */
+ const escL=1,caixaLogo=root.IGCompanies&&root.IGCompanies.LOGO_PADRAO||{wMm:70,hMm:38};
  const topo=y-5,zonaW=Math.min((W-2*M)*0.62,((W-2*M)*0.5-6)*Math.max(1,escL)),colW=dim?W-2*M-zonaW-6:W-2*M;
  const linhasEmpresa=empresa&&root.IGCompanies?root.IGCompanies.lines(empresa):[];
  linhasEmpresa.forEach((l,i)=>{fonte(i?8.5:12,!i,i?CINZA:TINTA);for(const t of doc.splitTextToSize(texto(l),colW)){escrever(t,M,y);y+=i?dm(4):dm(5.5);}});
- if(dim){const zx=M+colW+6,zw=W-M-zx,altMax=Math.min(40*escL,N.logo*Math.max(1,escL)),lw=Math.min(zw,altMax*dim.w/dim.h),lh=lw*dim.h/dim.w,bloco=Math.max(y-topo,lh);
-  doc.addImage(empresa.logoBase64,formatoImg(empresa.logoBase64),zx+(zw-lw)/2,topo+(bloco-lh)/2,lw,lh,undefined,'FAST');y=topo+bloco+gp(5);}
+ if(dim){const zx=M+colW+6,zw=W-M-zx,altMax=Math.min(caixaLogo.hMm,N.logo),lw=Math.min(zw,caixaLogo.wMm,altMax*dim.w/dim.h),lh=lw*dim.h/dim.w,bloco=Math.max(y-topo,lh);
+  const logoSrc=dim.data||empresa.logoBase64;doc.addImage(logoSrc,formatoImg(logoSrc),zx+(zw-lw)/2,topo+(bloco-lh)/2,lw,lh,undefined,'FAST');y=topo+bloco+gp(5);}
  else y+=gp(4);
  doc.setFillColor(...cor);doc.rect(M,y,W-2*M,.8,'F');y+=gp(9);
  fonte(15,true,TINTA);escrever(model.titulo||'Relatório de rateio de créditos',M,y);fonte(9,false,CINZA);escrever('Emitido em '+new Date(model.data).toLocaleDateString('pt-BR'),W-M,y,{align:'right'});y+=gp(7);

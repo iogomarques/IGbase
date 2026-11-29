@@ -24,5 +24,23 @@ function service(db,user){
  return api;
 }
 function picker(service,selected,label='Empresa emissora'){return '<label>'+escape(label)+'<select class="ig-company-select"><option value="">Sem empresa selecionada</option>'+service.companies.map(c=>'<option value="'+escape(c.id)+'" '+(c.id===selected?'selected':'')+'>'+escape(c.nomeEmpresa)+'</option>').join('')+'</select></label><p class="hint"><a href="/empresas/">Cadastrar ou editar empresas no IG Base</a></p>';}
-root.IGCompanies={service,clean,logoEscala,escalaLogo,lines,clientLines,picker,escape,clone};
+/* 1.10.65 (pedido do usuário): a logo tem tamanho padrão em todos os PDFs do IG Base, igual para toda empresa, e o site
+   corta sozinho as bordas vazias (transparentes ou brancas) da imagem. Caixa padrão: 70 × 38 mm (cerca de 200 × 110 pt). */
+const LOGO_PADRAO={wMm:70,hMm:38},logoCache=new Map(),logoPronta=new Map();
+function logoAparada(base64){
+ if(!base64||typeof Image==='undefined')return Promise.resolve(null);
+ if(logoCache.has(base64))return logoCache.get(base64);
+ const p=new Promise(ok=>{try{const img=new Image();img.onload=()=>{try{
+   const w=img.naturalWidth||1,h=img.naturalHeight||1,k=Math.min(1,1600/Math.max(w,h)),cw=Math.max(1,Math.round(w*k)),ch=Math.max(1,Math.round(h*k));
+   const cv=document.createElement('canvas');cv.width=cw;cv.height=ch;const g=cv.getContext('2d');g.drawImage(img,0,0,cw,ch);
+   const px=g.getImageData(0,0,cw,ch).data;let x0=cw,y0=ch,x1=-1,y1=-1;
+   for(let y=0;y<ch;y++)for(let x=0;x<cw;x++){const i=(y*cw+x)*4;if(px[i+3]>16&&!(px[i]>244&&px[i+1]>244&&px[i+2]>244)){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;}}
+   if(x1<0)return ok({w,h,data:base64});
+   const folga=Math.round(Math.max(x1-x0,y1-y0)*0.02);x0=Math.max(0,x0-folga);y0=Math.max(0,y0-folga);x1=Math.min(cw-1,x1+folga);y1=Math.min(ch-1,y1+folga);
+   const tw=x1-x0+1,th=y1-y0+1,t=document.createElement('canvas');t.width=tw;t.height=th;t.getContext('2d').drawImage(cv,x0,y0,tw,th,0,0,tw,th);
+   ok({w:tw,h:th,data:t.toDataURL('image/png')});}catch(e){ok({w:img.naturalWidth||1,h:img.naturalHeight||1,data:base64});}};
+  img.onerror=()=>ok(null);img.src=base64;}catch(e){ok(null);}}).then(r=>{if(r)logoPronta.set(base64,r);return r;});
+ logoCache.set(base64,p);return p;}
+const logoAparadaSync=base64=>logoPronta.get(base64)||null;
+root.IGCompanies={service,clean,logoEscala,escalaLogo,lines,clientLines,picker,escape,clone,LOGO_PADRAO,logoAparada,logoAparadaSync};
 })(globalThis);

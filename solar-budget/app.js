@@ -274,6 +274,8 @@ async function pdf(all=false,saveOnly=false){
  if(busy||!documentSnapshot)return;busy=true;const snapshot=E.clone(documentSnapshot),options=E.clone(documentOptions),generation=previewGeneration,owner=user?.id,session=sessionGeneration;$('download-pdf').disabled=true;$('download-all').disabled=true;$('save-documents').disabled=true;$('report-kind').disabled=true;$('preview-company').querySelector('select')?.setAttribute('disabled','');$('report-scope').inert=true;
  try{
   await lib('gerador PDF',['https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js','https://unpkg.com/jspdf@2.5.1/dist/jspdf.umd.min.js'],()=>!!window.jspdf);
+  /* 1.10.65: prepara a logo (sem bordas vazias) antes de montar os PDFs. */
+  try{const lg=SolarBudgetDocument.model(snapshot,options).company?.logoBase64;if(lg&&window.IGCompanies?.logoAparada)await IGCompanies.logoAparada(lg);}catch(e){}
   const reports=all?SolarBudgetDocument.reportOptions(snapshot).map(x=>({...x,scopeIds:options.scopeIds})):[options],files=L.uniqueFiles(reports.map((opt,i)=>{const model=SolarBudgetDocument.model(snapshot,opt),doc=SolarBudgetDocument.pdf(snapshot,jspdf.jsPDF,opt);return {name:model.filename,kind:opt.kind,supplierId:opt.supplierId||null,bytes:new Uint8Array(doc.output('arraybuffer')),pages:doc.getNumberOfPages()};}));
   if(generation!==previewGeneration)throw Error('A prévia mudou. Confira o documento e emita novamente.');
   if(user?.id!==owner||session!==sessionGeneration)throw Error('A sessão mudou durante a emissão.');

@@ -74,3 +74,5 @@ a.button.primary{background:var(--green);color:#fff}
 .logo-previa .folha{position:relative;width:100%;background:#fff;border:1px solid var(--border);border-radius:6px;box-shadow:0 2px 6px #20351f12;overflow:hidden}
 .logo-previa .folha img{position:absolute;height:auto;max-width:none}
 .logo-previa .folha .linha{position:absolute;height:3%;min-height:3px;border-radius:2px;background:#dfe6dd}
+.logo-tamanho[hidden],.logo-previas[hidden]{display:none}
+.logo-padrao{flex:1 1 100%;margin:6px 0 0}
