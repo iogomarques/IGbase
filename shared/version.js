@@ -1,7 +1,7 @@
 /* Public release shared by the IG Base hub, subsites and new Budget documents. */
-/* Next updates increment the last counter: 1.10.65 -> 1.10.66; no maximum release. */
+/* Next updates increment the last counter: 1.10.66 -> 1.10.67; no maximum release. */
 (function(root){'use strict';
- const version='1.10.65';
+ const version='1.10.66';
  const release=Object.freeze({version,releaseId:version+'-2026-10-30',label:'IG Base v'+version});
  root.IGBaseRelease=release;
  if(typeof module!=='undefined'&&module.exports)module.exports=release;

@@ -42,11 +42,14 @@ Deno.serve(async (req) => {
 
     const b = await req.json().catch(() => ({}));
     const para = String(b.para ?? "").trim().toLowerCase();
+    // 1.10.66: cópia oculta opcional para o e-mail da empresa emissora (o cliente não vê).
+    const copia = String(b.copia ?? "").trim().toLowerCase();
     const assunto = String(b.assunto ?? "").trim().slice(0, 150);
     const mensagem = String(b.mensagem ?? "").slice(0, 3000);
     const nomeArquivo = String(b.nomeArquivo ?? "fatura.pdf").replace(/[^\w.\- ()À-ÿ]/g, "_").slice(0, 120);
     const pdf = String(b.pdfBase64 ?? "");
     if (!EMAIL.test(para)) return resposta({ erro: "E-mail do cliente inválido." }, 400);
+    if (copia && !EMAIL.test(copia)) return resposta({ erro: "E-mail da empresa (cópia) inválido." }, 400);
     if (!assunto) return resposta({ erro: "Informe o assunto." }, 400);
     if (!pdf || pdf.length > MAX_PDF_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(pdf)) return resposta({ erro: "PDF da fatura inválido." }, 400);
     if (!nomeArquivo.toLowerCase().endsWith(".pdf")) return resposta({ erro: "O anexo precisa ser PDF." }, 400);
@@ -57,6 +60,7 @@ Deno.serve(async (req) => {
       body: JSON.stringify({
         from: remetente,
         to: [para],
+        ...(copia && copia !== para ? { bcc: [copia] } : {}),
         ...(Deno.env.get("EMAIL_RESPOSTA") ? { reply_to: Deno.env.get("EMAIL_RESPOSTA") } : {}),
         subject: assunto,
         text: mensagem,

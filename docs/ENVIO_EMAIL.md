@@ -2,6 +2,8 @@
 
 Desde a versão 1.10.62, a fatura conferida no Solar Organization pode ser enviada ao cliente por e-mail: botão **"Enviar ao cliente por e-mail"** na emissão. O PDF de uma página vai anexado, e o envio fica registrado na fatura do Histórico.
 
+**Cópia para a empresa (1.10.66):** o e-mail cadastrado da empresa emissora (Empresas) recebe uma cópia oculta (bcc) de cada envio; o cliente não vê. A opção "Enviar cópia oculta para a empresa" vem marcada na janela de envio e pode ser desmarcada. Se a empresa não tiver e-mail cadastrado, a janela avisa e o envio segue só para o cliente. A cópia depende da função `enviar-fatura` publicada na versão 1.10.66 ou mais nova; a função antiga ignora a cópia.
+
 O envio passa pela função `enviar-fatura` do Supabase (`supabase/functions/enviar-fatura/index.ts`). A chave do serviço de e-mail fica nos segredos do Supabase e nunca no site, que é aberto. A função só aceita quem está logado e liberado em `igbase_acessos`.
 
 Serviço: **Resend**. O plano gratuito permite 3.000 e-mails por mês e 100 por dia, o suficiente para o uso da IG Solar, com custo zero.
