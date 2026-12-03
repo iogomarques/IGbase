@@ -1,5 +1,7 @@
 # IG Base — instruções para o Claude Code
 
+> **Trabalho conjunto entre IAs (Claude, Antigravity e outras):** antes de alterar, leia a pasta local fora do Git `..\00 - TRABALHO CONJUNTO (CLAUDE + ANTIGRAVITY)\` (`ESTADO-ATUAL.md`, `RECADOS.md`) e siga a habilidade `cerebro-conjunto`. Registre ali o que fez, com prova, ao terminar.
+
 ## Comece aqui
 
 Continue o projeto existente nesta pasta. Não crie outro projeto, não duplique o repositório e não reconstrua a aplicação. Faça as mudanças que o usuário pedir; não invente refatorações, troca de dependências ou funcionalidades não solicitadas. Publicação: ver regra 7 abaixo.

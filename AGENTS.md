@@ -1,5 +1,7 @@
 # Continuidade da IG Base
 
+> **Trabalho conjunto entre IAs (Claude, Antigravity e outras):** antes de alterar, leia a pasta local fora do Git `..\00 - TRABALHO CONJUNTO (CLAUDE + ANTIGRAVITY)\` (`ESTADO-ATUAL.md`, `RECADOS.md`) e siga a habilidade `cerebro-conjunto`. Registre ali o que fez, com prova, ao terminar.
+
 Leia `README.md` e `docs/CONTEXTO_IGBASE.md` antes de alterar o projeto. O inventário original está em `docs/INVENTARIO_INICIAL.md`.
 
 ## Contexto do usuário
