@@ -20,7 +20,7 @@ const resposta = (corpo: unknown, status = 200) =>
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
 const MAX_PDF_BASE64 = 6_000_000; // cerca de 4,5 MB por PDF; a fatura de uma página tem bem menos
 const MAX_TOTAL_BASE64 = 15_000_000; // cerca de 11 MB somando todos os anexos de um e-mail
-const MAX_ANEXOS = 4;
+const MAX_ANEXOS = 12; // 1.10.69: Distribution (relatório + formulários) e Budget (carrinho + fornecedores)
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });

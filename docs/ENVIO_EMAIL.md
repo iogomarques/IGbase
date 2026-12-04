@@ -8,6 +8,11 @@ Desde a versão 1.10.62, a fatura conferida no Solar Organization pode ser envia
 
 O PDF da Equatorial importado fica guardado numa pasta privada do Supabase (`solar-organization`, uma subpasta por conta) quando a fatura é salva no histórico, e vai junto também ao reenviar. Script único: `docs/solar-organization-faturas.sql` (já aplicado em 04/12/2026 pelo conector do Supabase; conferido: pasta privada, só PDF, 4 regras). Fatura antiga sem o PDF guardado: a janela de envio deixa escolher o arquivo, que passa a ficar guardado. Ao excluir a fatura, o PDF guardado também é apagado. Limites da função: até 4 PDFs por e-mail, cerca de 11 MB somados.
 
+**Distribution e Budget (1.10.69, pedido do usuário):**
+- **Solar Distribution:** no Histórico, cada rateio salvo tem **"Enviar e-mails"**. O cliente recebe só o relatório do cliente; a empresa recebe o relatório e os formulários da Equatorial (um por usina, mais o pedido de exclusão quando houver), para protocolar. O e-mail do cliente é o do próprio cliente do Distribution (cadastro separado do Organization); se faltar, digita-se na janela e dá para salvar no cadastro dele. O envio fica anotado no rateio.
+- **Solar Budget:** os PDFs são material interno (carrinho de compras e um por fornecedor). Em "Orçamentos e PDFs salvos", **"Enviar PDFs à empresa por e-mail"** manda os PDFs daquela versão só para a empresa da cotação.
+- A função aceita até 12 PDFs por e-mail (cerca de 11 MB somados).
+
 **Cópia para a empresa (1.10.66, substituída na 1.10.68 pelo e-mail separado):** o e-mail cadastrado da empresa emissora (Empresas) recebe uma cópia oculta (bcc) de cada envio; o cliente não vê. A opção "Enviar cópia oculta para a empresa" vem marcada na janela de envio e pode ser desmarcada. Se a empresa não tiver e-mail cadastrado, a janela avisa e o envio segue só para o cliente. Desde a 1.10.67 vale sempre o e-mail atual da empresa em Empresas, mesmo ao reenviar uma fatura antiga. A cópia depende da função `enviar-fatura` publicada na versão 1.10.66 ou mais nova; a função antiga ignora a cópia.
 
 O envio passa pela função `enviar-fatura` do Supabase (`supabase/functions/enviar-fatura/index.ts`). A chave do serviço de e-mail fica nos segredos do Supabase e nunca no site, que é aberto. A função só aceita quem está logado e liberado em `igbase_acessos`.
