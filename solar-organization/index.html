@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.67">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.68">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -470,7 +470,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.67"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.67"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.67"><script src="/shared/account.js?v=1.10.67"></script><script src="/shared/login.js?v=1.10.67"></script><script src="/shared/falta.js?v=1.10.67"></script><script src="/shared/navegacao.js?v=1.10.67"></script><script src="/shared/version.js?v=1.10.67"></script></head>
+<script src="/shared/companies.js?v=1.10.68"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.68"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.68"><script src="/shared/account.js?v=1.10.68"></script><script src="/shared/login.js?v=1.10.68"></script><script src="/shared/falta.js?v=1.10.68"></script><script src="/shared/navegacao.js?v=1.10.68"></script><script src="/shared/version.js?v=1.10.68"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -485,7 +485,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.67</div>
+  <div class="version" data-ig-version>IG Base v1.10.68</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1258,7 +1258,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.67#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.68#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1644,7 +1644,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.67#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.68#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -2017,10 +2017,11 @@ async function salvarHistoricoAutomatico(){
   if(q.saldoTransferencia && q.saldoTransferencia.modo === 'automatico' && verificarOrigemSaldo(q,[q].concat(outros),{})){statusHistorico('A origem do saldo mudou: calcule de novo com o saldo conferido para salvar no histórico.',true);return;}
   salvandoHistorico=true;
   try{
+    var avisoPdf=await guardarPdfEquatorialNaFatura(q);
     var quotes=[q].concat(outros);
     if(!await saveQuotes(quotes)){statusHistorico('Calculado, mas não foi possível salvar no histórico. Confira a conexão e clique em "Salvar no histórico".',true);return;}
     state.quotes=quotes;historicoAutomatico={id:q.id};limparRascunho(q.clientId);
-    statusHistorico(alvo?'Fatura atualizada no histórico.':'Calculado e salvo no histórico.',false);
+    statusHistorico((alvo?'Fatura atualizada no histórico.':'Calculado e salvo no histórico.')+(avisoPdf?' '+avisoPdf:''),false);
   }finally{salvandoHistorico=false;}
 }
 function statusHistorico(texto,erro){var b=document.querySelector('[data-action="salvar-historico"]');if(b){b.textContent=erro?'Salvar no histórico':'Salvo no histórico ✓';b.classList.toggle('btn-salvo',!erro);}var st=document.getElementById('emissao-status');if(st)st.textContent=texto;toast(texto);}
@@ -2219,6 +2220,7 @@ function avisoSaldoHistorico(q){
 }
 
 /* Importação local: dados extraídos só entram no formulário após conferência. */
+var pdfEquatorialPendente=null;
 var importacaoEquatorial=null, leituraEquatorial=null, importacaoSequencia=0, leituraPreparando=false;
 function normalizarTextoConta(t){return String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase();}
 function numeroConta(t){
@@ -2400,7 +2402,7 @@ async function lerContaEquatorial(ocr){
     }
     if(!atual())return;
     if(textos.join('').replace(/\s/g,'').length<80)throw new Error('Este PDF tem pouco texto legível. Use Ler PDF escaneado (OCR).');
-    var parsed=analisarContaEquatorial(textos.join('\n'),perfil);importacaoEquatorial={dados:parsed,nomeArquivo:file.name,metodo:usouOcr?'ocr':'texto-pdf',clientId:c.id,profileId:c.profileId,identity:leitura.identity,referencia:leitura.referencia};
+    var parsed=analisarContaEquatorial(textos.join('\n'),perfil);importacaoEquatorial={dados:parsed,nomeArquivo:file.name,arquivoPdf:file,metodo:usouOcr?'ocr':'texto-pdf',clientId:c.id,profileId:c.profileId,identity:leitura.identity,referencia:leitura.referencia};
     renderRevisaoConta();statusImportacaoConta('Leitura concluída. Confira os dados e selecione o que será preenchido.');
   }catch(e){if(seq===importacaoSequencia)statusImportacaoConta(e.name==='PasswordException'?'O PDF está protegido por senha. Abra uma cópia desbloqueada para importar.':(e.message || 'Falha ao ler a fatura. Tente novamente.'));}
   finally{if(leitura.worker)try{await leitura.worker.terminate();}catch(e){};if(leitura.task)try{await leitura.task.destroy();}catch(e){};if(leituraEquatorial===leitura)leituraEquatorial=null;}
@@ -2489,6 +2491,8 @@ function aplicarContaEquatorial(){
   if(imported.dados.gd2){var oldBruto=document.querySelector('.energia-documento-input[data-chave="consumoRealKwh"]');if(oldBruto)oldBruto.value='';}
   if(imported.dados.gd2 && chosen.injecaoCicloKwh!==undefined && chosen.compensadoKwh!==undefined)mensal('saldoDelta',p.possuiItensMultiplos?chosen.compensadoKwh-chosen.injecaoCicloKwh:chosen.injecaoCicloKwh-chosen.compensadoKwh);
   importacaoFormulario={schema:'importacao-equatorial-v1',metodo:imported.metodo,arquivo:imported.nomeArquivo,titular:imported.dados.titular || '',uc:chosen.uc,identidade:identidadeSaldoFormulario(),referencia:getReferenciaAtual(),leituraInicio:chosen.leituraInicio || '',leituraFim:chosen.leituraFim || '',usarGeracaoBase:true,vinculoUcPonto:vincular?{indice:dest.indice,uc:chosen.uc,nome:dest.nome}:null,camposConferidos:copiarDados(chosen),conferidoEm:new Date().toISOString()};
+  /* 1.10.68: o PDF original fica na memória até a fatura ser salva no histórico (aí vai para a pasta privada). */
+  pdfEquatorialPendente=imported.arquivoPdf?{arquivo:imported.arquivoPdf,nome:imported.nomeArquivo,clientId:imported.clientId,referencia:importacaoFormulario.referencia}:null;
   if(imported.dados.tributosConferencia && imported.dados.tributosConferencia.length)importacaoFormulario.tributosConferencia=copiarDados(imported.dados.tributosConferencia);
   if(!imported.dados.gd2 && (chosen.precoKwhFatura!==undefined || chosen.taxaBandeiraFatura!==undefined)){importacaoFormulario.tarifasFatura={};if(chosen.precoKwhFatura!==undefined)importacaoFormulario.tarifasFatura.precoBase=chosen.precoKwhFatura;if(chosen.taxaBandeiraFatura!==undefined)importacaoFormulario.tarifasFatura.taxaBandeira=chosen.taxaBandeiraFatura;}
   if(chosen.excedenteRecebidoKwh!==undefined){importacaoFormulario.excedenteRecebidoKwh=chosen.excedenteRecebidoKwh;importacaoFormulario.excedentesRecebidos=copiarDados(imported.dados.excedentesRecebidos || []);importacaoFormulario.exibirExcedenteResumo=true;importacaoFormulario.exibirExcedenteInterno=true;}
@@ -2976,7 +2980,7 @@ function renderPreview(){
     escapeHtml(profile.rotuloTotalCliente || 'Total final') + '</span><span class="val tabular">' +
     fmtBRL(d.scope[profile.chaveTotalFinal]) + '</span></div></div>';
 
-  var botoesHtml = '<div class="emissao-toolbar"><button class="btn btn-primary" data-action="baixar-pdf">Baixar fatura PDF · 1 página</button><button class="btn" data-action="enviar-fatura-email">Enviar ao cliente por e-mail</button><button class="btn" data-action="salvar-historico">Salvar no histórico</button></div>'+
+  var botoesHtml = '<div class="emissao-toolbar"><button class="btn btn-primary" data-action="baixar-pdf">Baixar fatura PDF · 1 página</button><button class="btn" data-action="enviar-fatura-email">Enviar e-mails</button><button class="btn" data-action="salvar-historico">Salvar no histórico</button></div>'+
     '<p class="hint" id="emissao-status" role="status">Confira a prévia abaixo.</p>';
   var secundariosHtml='<details class="panel exportacoes-secundarias"><summary>Outros formatos e conferência interna</summary><p class="hint">Para envio e impressão em uma folha, use o PDF do cliente. O documento interno mantém a conferência completa.</p><div class="btn-row"><button class="btn" data-action="baixar-png">PNG</button><button class="btn" data-action="baixar-doc">Word</button><button class="btn" data-action="baixar-pdf-interno">PDF interno</button></div></details>';
 
@@ -3294,7 +3298,8 @@ async function excluirMarcadas(){
   if(!confirm('Excluir '+ids.length+(ids.length>1?' faturas':' fatura')+' do histórico?\n\nIsso não pode ser desfeito.'))return;
   var quotes=state.quotes.filter(function(q){return ids.indexOf(q.id)<0;});
   if(!await saveQuotes(quotes)){toast('Não foi possível excluir. Confira a conexão e tente novamente.');return;}
-  state.quotes=quotes;renderHistorico();toast(ids.length>1?ids.length+' faturas excluídas do histórico.':'Fatura excluída do histórico.');
+  var removidas=state.quotes.filter(function(q){return ids.indexOf(q.id)>=0;});
+  state.quotes=quotes;apagarPdfsEquatorialSemUso(removidas);renderHistorico();toast(ids.length>1?ids.length+' faturas excluídas do histórico.':'Fatura excluída do histórico.');
 }
 document.addEventListener('change',function(e){var t=e.target;if(!t || !t.matches)return;
   if(t.id==='hist-todos')Array.from(document.querySelectorAll('[data-hist-sel]')).forEach(function(x){x.checked=t.checked;});
@@ -3303,7 +3308,8 @@ document.addEventListener('change',function(e){var t=e.target;if(!t || !t.matche
 async function deleteQuote(id){
   var quotes = state.quotes.filter(function(q){ return q.id !== id; });
   if(!await saveQuotes(quotes)){toast('Não foi possível excluir a fatura. Confira a conexão e tente novamente.');return;}
-  state.quotes = quotes;
+  var removidas = state.quotes.filter(function(q){ return q.id === id; });
+  state.quotes = quotes; apagarPdfsEquatorialSemUso(removidas);
   renderHistorico();
   toast('Orçamento excluído.');
 }
@@ -3804,10 +3810,56 @@ var baixandoPdf=false;
    O envio passa pela função "enviar-fatura" do Supabase (supabase/functions/enviar-fatura), que guarda a chave do serviço
    de e-mail. O site nunca vê essa chave. Cada envio fica registrado na fatura do histórico. */
 function emailValidoEnvio(v){ return /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(String(v||'').trim()); }
+/* 1.10.68 (pedido do usuário): "Enviar e-mails" manda DOIS e-mails de uma vez:
+   - cliente: a fatura (resumo de 1 página) + o PDF original da fatura da Equatorial, quando houver;
+   - empresa emissora (e-mail atual em Empresas): a fatura do cliente + a fatura completa de uso interno.
+   O PDF da Equatorial fica numa pasta privada do Supabase (docs/solar-organization-faturas.sql), guardado ao salvar
+   a fatura no histórico, para ir junto também ao reenviar. */
+var PASTA_FATURAS='solar-organization';
+function emailEmpresaDoDocumento(emp){
+  /* E-mail ATUAL da mesma empresa em Empresas; o da fatura salva só vale se a empresa não existir mais.
+     Fatura antiga sem a identificação da empresa usa a empresa padrão atual. */
+  var empAtual=null; try{ empAtual=(companyService && emp.id) ? companyService.get(emp.id) : null; }catch(e){ empAtual=null; }
+  var emailPadrao=(state.docConfig && state.docConfig.email) || '';
+  var email=String(empAtual ? (empAtual.email || '') : (emp.id ? (emp.email || '') : (emailPadrao || emp.email || ''))).trim().toLowerCase();
+  return emailValidoEnvio(email) ? email : '';
+}
+function pdfPendenteDaFatura(d){
+  var p=pdfEquatorialPendente;
+  return p && d && p.clientId===d.clientId && p.referencia===d.referencia ? p : null;
+}
+async function subirPdfEquatorial(arquivo){
+  if(!currentUser || !supabaseClient || !supabaseClient.storage) throw new Error('Entre na conta para guardar o PDF.');
+  var caminho=currentUser.id + '/equatorial/' + uid() + '.pdf';
+  var r=await supabaseClient.storage.from(PASTA_FATURAS).upload(caminho, arquivo, { contentType:'application/pdf', upsert:false });
+  if(r.error) throw r.error;
+  return caminho;
+}
+/* Chamada ao salvar no histórico: guarda o PDF importado e anota o caminho na fatura. Nunca impede o salvamento. */
+async function guardarPdfEquatorialNaFatura(q){
+  var imp=q && q.importacaoEquatorial, pend=pdfPendenteDaFatura(q);
+  if(!imp || imp.pdfCaminho || !pend) return '';
+  try{
+    imp.pdfCaminho=await subirPdfEquatorial(pend.arquivo); imp.pdfNome=pend.nome || imp.arquivo || 'fatura-equatorial.pdf';
+    var rascunho=state.lastDraft; if(rascunho && rascunho.clientId===q.clientId && rascunho.referencia===q.referencia && rascunho.importacaoEquatorial){ rascunho.importacaoEquatorial.pdfCaminho=imp.pdfCaminho; rascunho.importacaoEquatorial.pdfNome=imp.pdfNome; }
+    if(importacaoFormulario && importacaoFormulario.referencia===q.referencia){ importacaoFormulario.pdfCaminho=imp.pdfCaminho; importacaoFormulario.pdfNome=imp.pdfNome; }
+    return '';
+  }catch(e){
+    console.error('PDF da Equatorial não guardado',e);
+    return 'O PDF da Equatorial não foi guardado (' + ((e && e.message) || 'erro') + '); ao enviar, escolha o arquivo de novo.';
+  }
+}
+function apagarPdfsEquatorialSemUso(removidas){
+  try{
+    var emUso={}; state.quotes.forEach(function(q){ var c=q.importacaoEquatorial && q.importacaoEquatorial.pdfCaminho; if(c) emUso[c]=true; });
+    var apagar=(removidas||[]).map(function(q){ return q.importacaoEquatorial && q.importacaoEquatorial.pdfCaminho; }).filter(function(c){ return c && !emUso[c]; });
+    if(apagar.length && supabaseClient && supabaseClient.storage) supabaseClient.storage.from(PASTA_FATURAS).remove(apagar).catch(function(){});
+  }catch(e){}
+}
 function envioHistoricoHtml(q){
   var envios=(q && q.envios) || []; if(!envios.length) return '';
   var u=envios[envios.length-1], dt=new Date(u.em);
-  return ' <span class="envio-historico"><strong>Enviada por e-mail</strong> em ' + (isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR'):'—') + ' para ' + escapeHtml(u.para) + (envios.length>1?' ('+envios.length+' envios)':'') + '</span>';
+  return ' <span class="envio-historico"><strong>Enviada por e-mail</strong> em ' + (isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR'):'—') + ' para ' + escapeHtml(u.para) + (u.empresa?' e para a empresa':'') + (envios.length>1?' ('+envios.length+' envios)':'') + '</span>';
 }
 var envioEmailAberto=null;
 function abrirEnvioEmail(){
@@ -3818,91 +3870,148 @@ function abrirEnvioEmail(){
   var total=profile && d.scope ? fmtBRL(d.scope[profile.chaveTotalFinal]) : '';
   var empresa=emp.nomeEmpresa || 'IG Solar';
   var assunto='Fatura ' + (d.referencia||'') + ' — ' + empresa;
-  var mensagem='Olá, ' + (client.nome||'') + '!\n\nSegue em anexo a fatura de ' + (d.referencia||'') + (total?', no valor de '+total:'') + '.' + (client.gerarQrCodePix?'\nO QR Code do Pix está na própria fatura.':'') + '\n\nQualquer dúvida, é só responder este e-mail.\n\n' + empresa;
-  /* 1.10.66 (pedido do usuário): toda fatura enviada ao cliente vai também, em cópia oculta, para o e-mail da empresa
-     emissora (cadastro de Empresas). O cliente não vê esse endereço.
-     1.10.67: usa o e-mail ATUAL da mesma empresa em Empresas; a fatura salva guarda o e-mail da época, que só vale
-     se a empresa não existir mais no cadastro. Fatura antiga sem a identificação da empresa usa a empresa padrão atual. */
-  var empAtual=null; try{ empAtual=(companyService && emp.id) ? companyService.get(emp.id) : null; }catch(e){ empAtual=null; }
-  var emailPadrao=(state.docConfig && state.docConfig.email) || '';
-  var emailEmpresa=String(empAtual ? (empAtual.email || '') : (emp.id ? (emp.email || '') : (emailPadrao || emp.email || ''))).trim().toLowerCase();
-  if(!emailValidoEnvio(emailEmpresa)) emailEmpresa='';
-  envioEmailAberto={draft:d, copia:emailEmpresa};
+  var imp=d.importacaoEquatorial, pend=pdfPendenteDaFatura(d);
+  var mensagem='Olá, ' + (client.nome||'') + '!\n\nSegue em anexo a fatura de ' + (d.referencia||'') + (total?', no valor de '+total:'') + (imp?', junto com a fatura da Equatorial do mês':'') + '.' + (client.gerarQrCodePix?'\nO QR Code do Pix está na própria fatura.':'') + '\n\nQualquer dúvida, é só responder este e-mail.\n\n' + empresa;
+  var emailEmpresa=emailEmpresaDoDocumento(emp);
+  envioEmailAberto={draft:d, empresa:emailEmpresa, empresaNome:empresa, total:total};
+  var eqHtml;
+  if(pend) eqHtml='<li>Fatura da Equatorial: <strong>' + escapeHtml(pend.nome || 'PDF importado') + '</strong></li>';
+  else if(imp && imp.pdfCaminho) eqHtml='<li>Fatura da Equatorial: <strong>' + escapeHtml(imp.pdfNome || imp.arquivo || 'PDF guardado') + '</strong> (guardada com a fatura)</li>';
+  else eqHtml='<li>Fatura da Equatorial: ' + (imp?'o PDF não está guardado com esta fatura.':'lançamento manual, sem PDF da Equatorial.') + ' Se quiser anexar, escolha o arquivo: <input type="file" id="env-eq-arquivo" accept="application/pdf,.pdf" style="margin-top:4px"></li>';
   document.getElementById('modal-root').innerHTML =
-    '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal" data-stop-close style="max-width:560px">' +
+    '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal" data-stop-close style="max-width:600px">' +
     '<button class="modal-close" data-action="close-modal" aria-label="Fechar">✕</button>' +
-    '<h2>Enviar a fatura ao cliente</h2>' +
-    '<p class="hint">Confira antes de enviar. O PDF de uma página da prévia vai anexado.</p>' +
+    '<h2>Enviar e-mails</h2>' +
+    '<p class="hint">Confira antes de enviar. Saem dois e-mails: um para o cliente e outro para a empresa.</p>' +
+    '<h3 style="margin:14px 0 6px">1. E-mail para o cliente</h3>' +
     '<div class="field"><label for="env-para">Para</label><input type="email" id="env-para" value="' + escapeHtml(emailCadastro) + '" placeholder="cliente@exemplo.com" autocomplete="off">' + (emailCadastro?'':'<label class="checkbox-field" style="margin-top:6px"><input type="checkbox" id="env-salvar" checked> Salvar este e-mail no cadastro do cliente</label><span class="hint">Desmarque para um envio de teste (por exemplo, para o seu próprio e-mail).</span>') + '</div>' +
-    (emailEmpresa
-      ? '<div class="field"><label class="checkbox-field"><input type="checkbox" id="env-copia" checked> Enviar cópia oculta para a empresa (' + escapeHtml(emailEmpresa) + ')</label></div>'
-      : '<p class="hint">A empresa emissora não tem e-mail no cadastro, então não vai cópia para a empresa. Cadastre em Empresas.</p>') +
     '<div class="field"><label for="env-assunto">Assunto</label><input type="text" id="env-assunto" value="' + escapeHtml(assunto) + '" maxlength="150"></div>' +
-    '<div class="field"><label for="env-mensagem">Mensagem</label><textarea id="env-mensagem" rows="7" maxlength="3000">' + escapeHtml(mensagem) + '</textarea></div>' +
+    '<div class="field"><label for="env-mensagem">Mensagem</label><textarea id="env-mensagem" rows="6" maxlength="3000">' + escapeHtml(mensagem) + '</textarea></div>' +
+    '<p class="hint" style="margin:0">Anexos:</p><ul class="hint" style="margin:4px 0 0 18px"><li>Fatura (resumo de 1 página)</li>' + eqHtml + '</ul>' +
+    '<h3 style="margin:16px 0 6px">2. E-mail para a empresa</h3>' +
+    (emailEmpresa
+      ? '<label class="checkbox-field"><input type="checkbox" id="env-empresa" checked> Enviar para a empresa (' + escapeHtml(emailEmpresa) + ')</label><ul class="hint" style="margin:4px 0 0 18px"><li>Fatura do cliente (a mesma do e-mail acima)</li><li>Fatura completa (uso interno)</li></ul>'
+      : '<p class="hint">A empresa emissora não tem e-mail no cadastro, então só sai o e-mail do cliente. Cadastre o e-mail em Empresas.</p>') +
     '<p class="hint" id="env-status" role="status"></p>' +
-    '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-ghost" data-action="close-modal">Cancelar</button><button class="btn btn-primary" data-action="confirmar-envio-email">Enviar fatura</button></div>' +
+    '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-ghost" data-action="close-modal">Cancelar</button><button class="btn btn-primary" data-action="confirmar-envio-email">Enviar e-mails</button></div>' +
     '</div></div>';
   var campo=document.getElementById(emailCadastro?'env-assunto':'env-para'); if(campo) campo.focus();
 }
 function blobParaBase64(blob){ return new Promise(function(ok,no){ var r=new FileReader(); r.onload=function(){ ok(String(r.result).split(',')[1]||''); }; r.onerror=function(){ no(new Error('Não foi possível preparar o PDF.')); }; r.readAsDataURL(blob); }); }
+async function anexoDe(blob,nome){ return { nomeArquivo:nome, pdfBase64:await blobParaBase64(blob) }; }
+async function chamarEnvio(corpo){
+  var resp=await supabaseClient.functions.invoke('enviar-fatura',{ body:corpo });
+  if(resp.error){
+    var detalhe=''; try{ var c=resp.error.context && await resp.error.context.json(); detalhe=c && c.erro || ''; }catch(e){}
+    var status=resp.error.context && resp.error.context.status;
+    if(status===404 || /not found|Failed to send a request/i.test(resp.error.message||'')) throw new Error('O envio por e-mail ainda não está configurado no Supabase (falta publicar a função "enviar-fatura").');
+    throw new Error(detalhe || resp.error.message || 'Não foi possível enviar.');
+  }
+  return (resp.data && resp.data.id) || null;
+}
+/* PDF da Equatorial para o e-mail do cliente: o que acabou de ser importado, o guardado com a fatura ou o escolhido na janela. */
+async function pdfEquatorialParaEnvio(d){
+  var pend=pdfPendenteDaFatura(d); if(pend) return { blob:pend.arquivo, nome:pend.nome || 'fatura-equatorial.pdf' };
+  var imp=d.importacaoEquatorial;
+  if(imp && imp.pdfCaminho){
+    var r=await supabaseClient.storage.from(PASTA_FATURAS).download(imp.pdfCaminho);
+    if(r.error || !r.data) throw new Error('Não foi possível pegar o PDF da Equatorial guardado. Tente de novo ou escolha o arquivo.');
+    return { blob:r.data, nome:imp.pdfNome || imp.arquivo || 'fatura-equatorial.pdf' };
+  }
+  var el=document.getElementById('env-eq-arquivo'), f=el && el.files && el.files[0];
+  if(!f) return null;
+  if(!/\.pdf$/i.test(f.name) && f.type!=='application/pdf') throw new Error('A fatura da Equatorial precisa ser um PDF.');
+  if(f.size>4*1024*1024) throw new Error('O PDF da Equatorial passa de 4 MB, grande demais para o e-mail. Use o PDF original da Equatorial.');
+  return { blob:f, nome:f.name, escolhido:true };
+}
 var enviandoEmail=false;
 async function confirmarEnvioEmail(){
   if(enviandoEmail || !envioEmailAberto) return;
   var d=envioEmailAberto.draft, st=document.getElementById('env-status'), botao=document.querySelector('[data-action="confirmar-envio-email"]');
   var salvarNoCadastro=!document.getElementById('env-salvar') || document.getElementById('env-salvar').checked, para=txt('env-para').toLowerCase(), assunto=txt('env-assunto'), mensagem=(document.getElementById('env-mensagem')||{}).value||'';
+  var empEl=document.getElementById('env-empresa'), paraEmpresa=(envioEmailAberto.empresa && (!empEl || empEl.checked)) ? envioEmailAberto.empresa : '';
   if(!emailValidoEnvio(para)){ faltaCampo('#env-para','Informe o e-mail do cliente.'); return; }
   if(!assunto){ faltaCampo('#env-assunto','Informe o assunto.'); return; }
   if(state.lastDraft!==d || state.faturaDesatualizada){ st.textContent='Os dados mudaram. Feche, calcule novamente e envie.'; return; }
-  enviandoEmail=true; if(botao){ botao.disabled=true; botao.textContent='Enviando…'; } st.textContent='Gerando o PDF…';
+  enviandoEmail=true; if(botao){ botao.disabled=true; botao.textContent='Enviando…'; } st.textContent='Gerando os PDFs…';
+  var clienteOk=false, registro=null;
   try{
-    if(!await carregarJsPdf() || !window.jspdf) throw new Error('Não foi possível carregar o gerador de PDF. Tente de novo em instantes.');
-    var client=clienteDoDocumento(d), profile=perfilDoDocumento(d);
-    if(!client || !profile) throw new Error('Os dados desta fatura não estão disponíveis. Calcule novamente.');
-    var dc=configDoDocumento(d), m=modeloDocumento(client,profile,d,dc,false);
-    var logoDim=dc.logoBase64 ? await prepararLogoPdf(dc.logoBase64) : null;
-    var qr=await gerarQrPixDataUrl(client,d.scope[profile.chaveTotalFinal]);
-    var pdf=criarPdfClienteUmaPagina(m,qr,logoDim), nomeArquivo=nomeArquivoDocumento(client,d.referencia,'FATURA')+'.pdf';
-    pdf.doc.setProperties({title:nomeArquivo});
-    var pdfBase64=await blobParaBase64(pdf.doc.output('blob'));
-    st.textContent='Enviando para ' + para + '…';
-    var copiaEl=document.getElementById('env-copia'), copia=(envioEmailAberto.copia && (!copiaEl || copiaEl.checked) && envioEmailAberto.copia!==para) ? envioEmailAberto.copia : '';
-    var resp=await supabaseClient.functions.invoke('enviar-fatura',{ body:{ para:para, copia:copia, assunto:assunto, mensagem:mensagem, nomeArquivo:nomeArquivo, pdfBase64:pdfBase64 } });
-    if(resp.error){
-      var detalhe=''; try{ var corpo=resp.error.context && await resp.error.context.json(); detalhe=corpo && corpo.erro || ''; }catch(e){}
-      var status=resp.error.context && resp.error.context.status;
-      if(status===404 || /not found|Failed to send a request/i.test(resp.error.message||'')) throw new Error('O envio por e-mail ainda não está configurado no Supabase (falta publicar a função "enviar-fatura").');
-      throw new Error(detalhe || resp.error.message || 'Não foi possível enviar.');
+    var faturaCliente=await baixarPdf('cliente',{retornar:true});
+    if(!faturaCliente) throw new Error('Não foi possível gerar a fatura do cliente.');
+    var eq=await pdfEquatorialParaEnvio(d);
+    var anexosCliente=[await anexoDe(faturaCliente.blob,faturaCliente.nome)];
+    if(eq) anexosCliente.push(await anexoDe(eq.blob,eq.nome));
+    var anexosEmpresa=null, faturaInterna=null;
+    if(paraEmpresa){
+      faturaInterna=await baixarPdf('interno',{retornar:true});
+      if(!faturaInterna) throw new Error('Não foi possível gerar a fatura completa (uso interno).');
+      anexosEmpresa=[anexosCliente[0], await anexoDe(faturaInterna.blob,faturaInterna.nome)];
     }
-    var registro={ para:para, em:new Date().toISOString(), id:(resp.data && resp.data.id) || null };
-    if(copia) registro.copia=copia;
+    if(state.lastDraft!==d || state.faturaDesatualizada) throw new Error('Os dados mudaram durante a geração. Feche, calcule novamente e envie.');
+    st.textContent='Enviando para ' + para + '…';
+    var idCliente=await chamarEnvio({ para:para, assunto:assunto, mensagem:mensagem, anexos:anexosCliente });
+    clienteOk=true;
+    registro={ para:para, em:new Date().toISOString(), id:idCliente, anexos:anexosCliente.map(function(a){ return a.nomeArquivo; }) };
+    var avisoEmpresa='';
+    if(paraEmpresa){
+      st.textContent='Enviando para a empresa (' + paraEmpresa + ')…';
+      var client=clienteDoDocumento(d)||{};
+      var assuntoEmpresa='Fatura ' + (d.referencia||'') + ' — ' + (client.nome||'cliente') + ' (enviada ao cliente)';
+      var msgEmpresa='Fatura de ' + (client.nome||'cliente') + ' referente a ' + (d.referencia||'') + (envioEmailAberto.total?', no valor de '+envioEmailAberto.total:'') + ', enviada para ' + para + ' em ' + new Date().toLocaleString('pt-BR') + '.\n\nEm anexo:\n- a fatura do cliente (a mesma que ele recebeu);\n- a fatura completa, de uso interno.' + (eq?'\n\nO cliente também recebeu a fatura da Equatorial.':'') + '\n\nIG Base';
+      try{
+        registro.idEmpresa=await chamarEnvio({ para:paraEmpresa, assunto:assuntoEmpresa, mensagem:msgEmpresa, anexos:anexosEmpresa });
+        registro.empresa=paraEmpresa;
+      }catch(e){ avisoEmpresa=(e && e.message) || 'erro'; }
+    }
     /* Guarda o e-mail no cadastro, se ainda não tinha, e registra o envio na fatura do histórico. */
     var cadastro=state.clients.find(function(c){ return c.id===d.clientId; });
     if(cadastro && !cadastro.email && salvarNoCadastro){ var clientes=state.clients.map(function(c){ return c.id===cadastro.id ? Object.assign({},c,{email:para}) : c; }); if(await saveClients(clientes)) state.clients=clientes; }
     var alvo=state.quotes.find(function(x){ return (historicoAutomatico && x.id===historicoAutomatico.id) || (x.clientId===d.clientId && x.referencia===d.referencia); });
-    if(alvo){ var quotes=state.quotes.map(function(x){ return x.id===alvo.id ? Object.assign({},x,{envios:(x.envios||[]).concat([registro])}) : x; }); if(await saveQuotes(quotes)) state.quotes=quotes; }
+    if(alvo){
+      var extra={};
+      /* PDF da Equatorial escolhido agora numa fatura do histórico: fica guardado para os próximos envios. */
+      if(eq && eq.escolhido && alvo.importacaoEquatorial && !alvo.importacaoEquatorial.pdfCaminho){
+        try{ var cam=await subirPdfEquatorial(eq.blob); extra.importacaoEquatorial=Object.assign({},alvo.importacaoEquatorial,{pdfCaminho:cam,pdfNome:eq.nome}); }catch(e){ console.error('PDF da Equatorial não guardado',e); }
+      }
+      var quotes=state.quotes.map(function(x){ return x.id===alvo.id ? Object.assign({},x,extra,{envios:(x.envios||[]).concat([registro])}) : x; });
+      if(await saveQuotes(quotes)) state.quotes=quotes;
+    }
+    var es=document.getElementById('emissao-status');
+    if(avisoEmpresa){
+      st.textContent='O cliente recebeu. O e-mail da empresa falhou: ' + avisoEmpresa;
+      if(es) es.textContent='Fatura enviada para ' + para + '. O e-mail da empresa falhou.';
+      toast('Cliente recebeu; o e-mail da empresa falhou.');
+      envioEmailAberto=null; if(botao){ botao.disabled=true; botao.textContent='Enviado ao cliente'; }
+      return;
+    }
     closeModal(); envioEmailAberto=null;
-    var es=document.getElementById('emissao-status'); if(es) es.textContent='Fatura enviada por e-mail para ' + para + '.';
-    toast('Fatura enviada para ' + para + '.');
+    var texto='Fatura enviada para ' + para + (registro.empresa?' e para a empresa ('+registro.empresa+')':'') + '.';
+    if(es) es.textContent=texto;
+    toast(texto);
   }catch(e){
-    st.textContent=(e && e.message) || 'Não foi possível enviar.';
+    if(clienteOk){ envioEmailAberto=null; if(botao){ botao.disabled=true; botao.textContent='Enviado ao cliente'; } }
+    st.textContent=(clienteOk?'O cliente recebeu, mas houve um erro depois: ':'') + ((e && e.message) || 'Não foi possível enviar.');
   }finally{
-    enviandoEmail=false; if(botao && document.body.contains(botao)){ botao.disabled=false; botao.textContent='Enviar fatura'; }
+    enviandoEmail=false; if(botao && document.body.contains(botao) && envioEmailAberto){ botao.disabled=false; botao.textContent='Enviar e-mails'; }
   }
 }
-async function baixarPdf(modo){
+/* 1.10.68: com {retornar:true} não baixa: devolve {blob,nome} para anexar no e-mail (mesmo PDF do botão Baixar). */
+async function baixarPdf(modo,opcoes){
   modo=modo || 'cliente';
-  var d=state.lastDraft;
-  if(!iniciarExportacao(d,modo==='interno'?'PDF interno':'fatura PDF'))return;
-  baixandoPdf=true;
+  var d=state.lastDraft, retornar=!!(opcoes && opcoes.retornar);
+  if(retornar){ if(!d || state.faturaDesatualizada) throw new Error('Calcule a fatura novamente antes de enviar.'); }
+  else if(!iniciarExportacao(d,modo==='interno'?'PDF interno':'fatura PDF'))return;
+  if(!retornar)baixandoPdf=true;
   var emissaoStatus=document.getElementById('emissao-status');
   if(emissaoStatus)emissaoStatus.textContent='Gerando a fatura nesta tela…';
   try{
   var abaPreAberta=null;
   if(abaPreAberta){try{abaPreAberta.document.write('<title>Gerando PDF…</title><body style="font-family:sans-serif;padding:40px">Gerando o PDF, aguarde…</body>');}catch(e){}}
   var ok=await carregarJsPdf();
+  if(retornar && (!ok || !window.jspdf))throw new Error('Não foi possível carregar o gerador de PDF. Tente de novo em instantes.');
   if(!ok || !window.jspdf){if(emissaoStatus)emissaoStatus.textContent='Não foi possível carregar o PDF. Tente novamente nesta tela.';toast('Não deu para carregar o gerador de PDF agora. Tente de novo em instantes.');return;}
   var client=clienteDoDocumento(d),profile=perfilDoDocumento(d);
-  if(!client || !profile){if(abaPreAberta)abaPreAberta.close();return;}
+  if(!client || !profile){if(retornar)throw new Error('Os dados desta fatura não estão disponíveis. Calcule novamente.');if(abaPreAberta)abaPreAberta.close();return;}
   var dc=configDoDocumento(d),interno=modo==='interno';
   var m=modeloDocumento(client,profile,d,dc,interno),rgb=hexToRgb(dc.corPrimaria || '#1B4D3E');
   var logoDim=dc.logoBase64 ? await prepararLogoPdf(dc.logoBase64) : null;
@@ -3910,9 +4019,10 @@ async function baixarPdf(modo){
   try{
     if(!interno){
       var clientePdf=criarPdfClienteUmaPagina(m,qr,logoDim);
-      if(!conferirDraftExportacao(d))return;
       var nomeClientePdf=nomeArquivoDocumento(client,d.referencia,'FATURA')+'.pdf';
       clientePdf.doc.setProperties({title:nomeClientePdf});
+      if(retornar)return {blob:clientePdf.doc.output('blob'),nome:nomeClientePdf};
+      if(!conferirDraftExportacao(d))return;
       await compartilharOuBaixarBlob(clientePdf.doc.output('blob'),nomeClientePdf,'application/pdf');
       return;
     }
@@ -4034,18 +4144,21 @@ async function baixarPdf(modo){
       if(interno)escrever('Uso interno - não enviar ao cliente.',margin,pageH-24);
       escrever('Página '+i+' de '+paginas,pageW-margin,pageH-24,{align:'right'});
     }
-    var filename=nomeArquivoDocumento(client,d.referencia,interno?'RESUMO':'FATURA')+'.pdf';
+    var filename=nomeArquivoDocumento(client,d.referencia,interno?'FATURA COMPLETA':'FATURA')+'.pdf';
     doc.setProperties({title:filename});
+    if(retornar)return {blob:doc.output('blob'),nome:filename};
     if(!conferirDraftExportacao(d))return;
     await compartilharOuBaixarBlob(doc.output('blob'),filename,'application/pdf');
   }catch(e){
+    if(retornar)throw e;
     console.error(e);var mensagem=e && e.codigo==='FATURA_NAO_CABE'?e.message:'Erro ao gerar o PDF. Tente novamente em instantes.';
     if(emissaoStatus)emissaoStatus.textContent=mensagem;toast(mensagem);
   }
   }catch(e){
+    if(retornar)throw e;
     console.error(e);var erroEmissao='Não foi possível gerar o PDF. Tente novamente nesta tela.';
     if(emissaoStatus)emissaoStatus.textContent=erroEmissao;toast(erroEmissao);
-  }finally{baixandoPdf=false;finalizarExportacao();}
+  }finally{if(!retornar){baixandoPdf=false;finalizarExportacao();}}
 }
 
 
@@ -4953,14 +5066,14 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.67';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.67-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.68';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.68-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "Fatura do Organization: botão Enviar e-mails manda a fatura e o PDF da Equatorial ao cliente, e a fatura e a fatura completa à empresa",
   "Fatura por e-mail: a cópia oculta vai para o e-mail atual da empresa em Empresas, também nas faturas antigas",
   "Fatura do Organization: cópia oculta do e-mail para a empresa, botão Atualizar fatura e preço/bandeira propostos quando não vêm na fatura (GD1)",
   "Logo em tamanho padrão em todos os PDFs (Organization, Budget e Distribution), com as bordas vazias cortadas sozinhas.",
   "Fatura do cliente: a logo da empresa ocupa a área da direita do cabeçalho em tamanho padrão, com as bordas vazias cortadas sozinhas.",
-  "Envio por e-mail no Organization: opção de não salvar o e-mail no cadastro (para envios de teste).",
 ];
 function igbMostrarChangelog(){
   var KEY = 'igbase_changelog_visto';

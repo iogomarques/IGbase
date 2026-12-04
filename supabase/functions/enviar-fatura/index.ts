@@ -18,7 +18,9 @@ const CORS = {
 const resposta = (corpo: unknown, status = 200) =>
   new Response(JSON.stringify(corpo), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 const EMAIL = /^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/;
-const MAX_PDF_BASE64 = 6_000_000; // cerca de 4,5 MB de PDF; a fatura de uma página tem bem menos
+const MAX_PDF_BASE64 = 6_000_000; // cerca de 4,5 MB por PDF; a fatura de uma página tem bem menos
+const MAX_TOTAL_BASE64 = 15_000_000; // cerca de 11 MB somando todos os anexos de um e-mail
+const MAX_ANEXOS = 4;
 
 Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: CORS });
@@ -46,13 +48,26 @@ Deno.serve(async (req) => {
     const copia = String(b.copia ?? "").trim().toLowerCase();
     const assunto = String(b.assunto ?? "").trim().slice(0, 150);
     const mensagem = String(b.mensagem ?? "").slice(0, 3000);
-    const nomeArquivo = String(b.nomeArquivo ?? "fatura.pdf").replace(/[^\w.\- ()À-ÿ]/g, "_").slice(0, 120);
-    const pdf = String(b.pdfBase64 ?? "");
-    if (!EMAIL.test(para)) return resposta({ erro: "E-mail do cliente inválido." }, 400);
+    // 1.10.68: "anexos" = lista de PDFs [{ nomeArquivo, pdfBase64 }] (fatura, fatura da Equatorial, fatura interna).
+    // Continua aceitando o formato antigo de um PDF só (nomeArquivo + pdfBase64).
+    const brutos: Array<{ nomeArquivo?: unknown; pdfBase64?: unknown }> = Array.isArray(b.anexos)
+      ? b.anexos
+      : [{ nomeArquivo: b.nomeArquivo, pdfBase64: b.pdfBase64 }];
+    if (!EMAIL.test(para)) return resposta({ erro: "E-mail do destinatário inválido." }, 400);
     if (copia && !EMAIL.test(copia)) return resposta({ erro: "E-mail da empresa (cópia) inválido." }, 400);
     if (!assunto) return resposta({ erro: "Informe o assunto." }, 400);
-    if (!pdf || pdf.length > MAX_PDF_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(pdf)) return resposta({ erro: "PDF da fatura inválido." }, 400);
-    if (!nomeArquivo.toLowerCase().endsWith(".pdf")) return resposta({ erro: "O anexo precisa ser PDF." }, 400);
+    if (!brutos.length || brutos.length > MAX_ANEXOS) return resposta({ erro: `Envie de 1 a ${MAX_ANEXOS} PDFs.` }, 400);
+    const anexos: Array<{ filename: string; content: string }> = [];
+    let total = 0;
+    for (const a of brutos) {
+      const nomeArquivo = String(a?.nomeArquivo ?? "fatura.pdf").replace(/[^\w.\- ()À-ÿ]/g, "_").slice(0, 120);
+      const pdf = String(a?.pdfBase64 ?? "");
+      if (!pdf || pdf.length > MAX_PDF_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(pdf)) return resposta({ erro: `PDF inválido ou grande demais: ${nomeArquivo}` }, 400);
+      if (!nomeArquivo.toLowerCase().endsWith(".pdf")) return resposta({ erro: "Os anexos precisam ser PDF." }, 400);
+      total += pdf.length;
+      anexos.push({ filename: nomeArquivo, content: pdf });
+    }
+    if (total > MAX_TOTAL_BASE64) return resposta({ erro: "Os anexos somados passam do limite de cerca de 11 MB." }, 400);
 
     const envio = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -64,7 +79,7 @@ Deno.serve(async (req) => {
         ...(Deno.env.get("EMAIL_RESPOSTA") ? { reply_to: Deno.env.get("EMAIL_RESPOSTA") } : {}),
         subject: assunto,
         text: mensagem,
-        attachments: [{ filename: nomeArquivo, content: pdf }],
+        attachments: anexos,
       }),
     });
     const saida = await envio.json().catch(() => ({}));
