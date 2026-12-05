@@ -81,8 +81,8 @@ end $$;
 
 drop policy if exists igbase_so_liberados_fotos on storage.objects;
 create policy igbase_so_liberados_fotos on storage.objects as restrictive for all to authenticated
-  using (bucket_id <> 'solar-replacement' or public.igbase_acesso_ativo())
-  with check (bucket_id <> 'solar-replacement' or public.igbase_acesso_ativo());
+  using (bucket_id not in ('solar-replacement', 'solar-organization') or public.igbase_acesso_ativo())
+  with check (bucket_id not in ('solar-replacement', 'solar-organization') or public.igbase_acesso_ativo());
 
 -- Conferência: deve mostrar as contas liberadas e o administrador.
 select email, admin, ativo from public.igbase_acessos order by admin desc, email;

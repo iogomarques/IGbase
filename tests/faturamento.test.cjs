@@ -72,6 +72,8 @@ test('faturamento bloqueia total ausente e estouro após repasse da concessioná
       formulas: overflow ? ['total = 10 ^ 308', 'valorFaturaInfo = total'] : ['outro = 1'],
     };
     Object.assign(e, {
+      document: { querySelectorAll: () => [], getElementById: () => ({ checked: false }) },
+      window: {}, avisoVaziosCalculo: '',
       modoLancamentoFormulario: 'manual', state: { lastDraft: null },
       completarVariacaoContaGd2: () => true,
       selectedClient: () => ({ locadorPagaFatura: overflow }), getProfile: () => profile,
@@ -117,4 +119,43 @@ test('itens financeiros da conta: valor pela coluna, sem pegar o histórico de c
     it('VALOR CORREÇÃO IPCA.', 19, 720.5), it('40,00', 248, 718.7), it('0,86', 372, 718.7), it('792,00', 809, 719.6)];
   const linhas = ctx.f(items).trim().split('\n').map((l) => l.split(' | ')[2]);
   assert.deepEqual(linhas, ['2,12', '0,48', '3,18', '3,58', '14,71', '0,86']);
+});
+
+test('atualizar/recalcular fatura no histórico preserva registros anteriores de envios', async () => {
+  const e = engine();
+  const envioAnterior = [{ para: 'cliente@exemplo.com', em: '2026-12-03T12:00:00.000Z', id: 'em-1' }];
+  let salvos = null;
+  Object.assign(e, {
+    salvandoHistorico: false,
+    historicoAutomatico: { id: 'q-1' },
+    state: {
+      lastDraft: { clientId: 'c-1', referencia: '11/2026', total: 200 },
+      quotes: [{ id: 'q-1', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-01T10:00:00.000Z', envios: envioAnterior }],
+    },
+    guardarPdfEquatorialNaFatura: async () => '',
+    saveQuotes: async (qs) => { salvos = qs; return true; },
+    limparRascunho: () => {},
+    statusHistorico: () => {},
+  });
+  vm.runInContext(html.slice(html.indexOf('async function salvarHistoricoAutomatico(){'), html.indexOf('function statusHistorico(')), e);
+  await e.salvarHistoricoAutomatico();
+  assert.equal(salvos.length, 1);
+  assert.deepEqual(JSON.parse(JSON.stringify(salvos[0].envios)), envioAnterior);
+  assert.equal(salvos[0].id, 'q-1');
+  assert.equal(salvos[0].createdAt, '2026-12-01T10:00:00.000Z');
+});
+
+test('enviar-fatura preserva extensão .pdf ao truncar nomes com mais de 120 caracteres', () => {
+  const fnSrc = fs.readFileSync(path.join(root, 'supabase/functions/enviar-fatura/index.ts'), 'utf8');
+  assert.match(fnSrc, /if\s*\(!brutoNome\.toLowerCase\(\)\.endsWith\("\.pdf"\)\)/);
+  assert.match(fnSrc, /brutoNome\.slice\(0,\s*-4\)\.slice\(0,\s*116\)/);
+  const truncar = (n) => {
+    const brutoNome = String(n ?? 'fatura.pdf').trim().replace(/[^\w.\- ()À-ÿ]/g, '_');
+    if (!brutoNome.toLowerCase().endsWith('.pdf')) return null;
+    return brutoNome.length > 120 ? (brutoNome.slice(0, -4).slice(0, 116) || 'fatura') + '.pdf' : brutoNome;
+  };
+  const longo = 'FATURA_EQUATORIAL_ENERGIA_GOIAS_' + 'A'.repeat(130) + '.pdf';
+  const res = truncar(longo);
+  assert.ok(res && res.length === 120 && res.endsWith('.pdf'), 'nome longo deve ter 120 chars e terminar em .pdf');
+  assert.equal(truncar('arquivo.txt'), null, 'não-PDF deve ser rejeitado');
 });

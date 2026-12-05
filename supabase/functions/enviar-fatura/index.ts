@@ -60,10 +60,11 @@ Deno.serve(async (req) => {
     const anexos: Array<{ filename: string; content: string }> = [];
     let total = 0;
     for (const a of brutos) {
-      const nomeArquivo = String(a?.nomeArquivo ?? "fatura.pdf").replace(/[^\w.\- ()À-ÿ]/g, "_").slice(0, 120);
+      const brutoNome = String(a?.nomeArquivo ?? "fatura.pdf").trim().replace(/[^\w.\- ()À-ÿ]/g, "_");
+      if (!brutoNome.toLowerCase().endsWith(".pdf")) return resposta({ erro: "Os anexos precisam ser PDF." }, 400);
+      const nomeArquivo = brutoNome.length > 120 ? (brutoNome.slice(0, -4).slice(0, 116) || "fatura") + ".pdf" : brutoNome;
       const pdf = String(a?.pdfBase64 ?? "");
       if (!pdf || pdf.length > MAX_PDF_BASE64 || !/^[A-Za-z0-9+/=]+$/.test(pdf)) return resposta({ erro: `PDF inválido ou grande demais: ${nomeArquivo}` }, 400);
-      if (!nomeArquivo.toLowerCase().endsWith(".pdf")) return resposta({ erro: "Os anexos precisam ser PDF." }, 400);
       total += pdf.length;
       anexos.push({ filename: nomeArquivo, content: pdf });
     }

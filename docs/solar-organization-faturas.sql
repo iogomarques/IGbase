@@ -33,3 +33,14 @@ create policy "solar_organization_alterar_proprio" on storage.objects
 create policy "solar_organization_apagar_proprio" on storage.objects
   for delete to authenticated
   using (bucket_id = 'solar-organization' and (storage.foldername(name))[1] = (select auth.uid())::text);
+
+-- Trava restritiva alinhada a docs/igbase-acessos.sql: conta desativada em igbase_acessos não acessa este bucket.
+do $$
+begin
+  if to_regprocedure('public.igbase_acesso_ativo()') is not null then
+    drop policy if exists "igbase_so_liberados_faturas" on storage.objects;
+    create policy "igbase_so_liberados_faturas" on storage.objects as restrictive for all to authenticated
+      using (bucket_id <> 'solar-organization' or public.igbase_acesso_ativo())
+      with check (bucket_id <> 'solar-organization' or public.igbase_acesso_ativo());
+  end if;
+end $$;
