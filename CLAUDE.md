@@ -20,7 +20,7 @@ O levantamento detalhado anterior continua em [docs/CONTEXTO_IGBASE.md](docs/CON
 
 IG Base reúne ferramentas para a operação de energia solar: faturamento de aluguel de usinas (Solar Organization), comparação de materiais/fornecedores (Solar Budget), empresas emissoras, conta e suporte. Interface e comunicação com o usuário em português brasileiro.
 
-Última publicação confirmada nesta conversa: **1.10.05**, commit `99e09e9bb942d5fddc96426c5d579e9bdf8806f2`, GitHub Pages, em 23/10/2026. [Build e deploy bem-sucedidos](https://github.com/iogomarques/IGbase/actions/runs/39969075959). Essa evidência não é uma validação completa dos fluxos com conta real nem garante o estado futuro do domínio.
+Versão atual: a de `shared/version.js` (no ar em `https://igbase.com.br/shared/version.js`). O estado mais recente, o que aguarda revisão e as publicações com prova ficam na pasta conjunta (`ESTADO-ATUAL.md` e `03 - REGISTRO DE ACOES/LOG-PUBLICACOES.md`), não neste arquivo.
 
 Prioridade definida pelo usuário: **faturamento**; haverá ajustes visuais posteriores ainda sem especificação. Rascunhos podem continuar locais no navegador; não há requisito de sincronizá-los entre dispositivos.
 
@@ -57,7 +57,8 @@ Na raiz do projeto:
 
 ```sh
 git status --short
-node --test tests/faturamento.test.cjs tests/distribuicao.test.cjs tests/replacement.test.cjs
+node scripts/checar.cjs          # sintaxe de todos os JS/HTML + versão/?v=/novidades + testes
+node scripts/versao.cjs proxima  # nova release: troca a versão em todos os arquivos de uma vez
 git diff --check
 python3 -m http.server 8000 --bind 127.0.0.1
 ```
@@ -71,6 +72,6 @@ No Windows, se `python3` não existir, use `py -3 -m http.server 8000 --bind 127
 3. Não execute `setup-supabase[1].sql` como receita completa ou migração automática; faltam tabelas/RPCs e políticas reais não foram auditadas. Não recrie o banco para viabilizar a transferência.
 4. Não copie chaves, tokens, senhas, credenciais do Codex ou arquivos de autenticação para documentação. Não existe `.env` consumido pelo site atual; a configuração pública está no código cliente.
 5. Faça alterações pequenas no módulo solicitado. Execute os testes existentes e valide o fluxo afetado; teste mudanças compartilhadas nos cinco caminhos do site. Não descreva teste de cálculo como teste completo de login, banco ou PDFs.
-6. Para uma futura release funcional autorizada, confira `shared/version.js`, fallbacks, cache `?v=`, rodapés e changelogs das páginas. Esta migração documental não muda a versão.
+6. Release funcional: rode `node scripts/versao.cjs proxima` (troca `shared/version.js`, fallbacks, cache `?v=` e rodapés), escreva à mão a linha `"X.Y.Z: ..."` no `IG_BASE_CHANGELOG` de `index.html` e `solar-organization/index.html`, e só publique com `node scripts/checar.cjs` em OK. Mudança só de documentação não muda a versão.
 7. **Publicação automática autorizada (23/10/2026).** O usuário autorizou publicar na `main` as atualizações que ele pedir, sem nova confirmação: implementar de forma completa, testar, versionar, fazer push, acompanhar o Pages até o resultado final e conferir o site no ar. **Pergunte antes** quando houver dúvida sobre o pedido ou quando a mudança envolver banco/Supabase, cálculos ou regras de cobrança do faturamento, ou risco de apagar dados. Nunca use force push. Não publique mudanças que o usuário não pediu. O **Solar Distribution está em beta** (31/10/2026): mudanças de cálculo nele podem ser publicadas sem pedir antes, explicando o que mudou.
 8. Registre novos alinhamentos e evidências nos documentos pertinentes. Não presuma acesso às conversas de outro bot; todo o contexto recuperável está descrito nos arquivos de transferência.

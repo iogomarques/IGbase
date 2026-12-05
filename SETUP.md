@@ -62,18 +62,18 @@ git diff --check
 
 Os seis testes usam funções reais extraídas de `solar-organization/index.html`, em VM com dados fictícios. Cobrem condicionais, resultados não finitos, linha de erro, modelos GD1/GD2 e bloqueio de total inválido. Não fazem chamadas ao Supabase e não validam UI, banco, PDF/OCR ou compatibilidade integral entre dispositivos. A extração depende dos marcadores de funções no HTML; se uma alteração futura autorizada mover essas funções, ajuste o carregamento dos testes e confirme que eles continuam executando o código real.
 
-Para conferir um arquivo JS independente, use `node --check shared/version.js` (substitua pelo arquivo tocado). `node --check` não aceita um HTML inteiro: extraia os scripts inline para análise sintática sem executá-los. Não execute toda a página em Node como se fosse teste de navegador.
+Conferência completa antes de publicar: `node scripts/checar.cjs`. Compila, sem executar, todos os `.js` do site e os `<script>` internos dos `.html`; confere que todo `?v=`, rodapé e fallback bate com `shared/version.js` e que a primeira novidade do `IG_BASE_CHANGELOG` é a versão atual; e roda os testes. Sai com erro se algo falhar. Não execute toda a página em Node como se fosse teste de navegador.
 
 Validação manual futura, com dados de teste apropriados: login/saída e username, clientes e modelos GD1/GD2, tarifas por período, importação Equatorial e conferência de UC, saldo cronológico, histórico sem recálculo, PDF cliente/interno/Pix, empresas compartilhadas e fluxo Budget de importação até versão/PDF salvo. Para alterações visuais, conferir desktop/móvel e os cinco caminhos. Marcar como testado apenas o que realmente foi executado.
 
 ## Publicação existente e autorização
 
-Publicação anterior confirmada: `main`, commit `99e09e9`, [Pages build and deployment](https://github.com/iogomarques/IGbase/actions/runs/39969075959), com build Jekyll e deploy bem-sucedidos. O domínio personalizado está em `CNAME`. Não há workflow de publicação versionado. A seleção exata de fonte/pasta no painel Settings > Pages ainda precisa ser conferida antes de mudanças na hospedagem.
+Publicação pelo GitHub Pages a partir da `main` (build Jekyll). As publicações confirmadas, com hash e prova, ficam em `03 - REGISTRO DE ACOES/LOG-PUBLICACOES.md` da pasta conjunta (fora do Git). O domínio personalizado está em `CNAME`. Não há workflow de publicação versionado. A seleção exata de fonte/pasta no painel Settings > Pages ainda precisa ser conferida antes de mudanças na hospedagem.
 
-**Nenhum push, commit ou deploy foi solicitado para esta preparação.** Não os execute automaticamente. Para uma futura publicação autorizada:
+Quando publicar: regra 7 do `CLAUDE.md` (publicar o que o usuário pedir; perguntar antes em banco, cálculo de cobrança ou risco de apagar dados) e revisão pela outra IA, conforme a pasta conjunta. Passos:
 
 1. Consulte o remoto e a configuração real do Pages; preserve alterações concorrentes. Inspecione `git status`, diff e testes.
-2. Para release funcional, confira versão comum, cache `?v=`, rodapés/fallbacks e novidades. Documentação sozinha não exige mudar a versão do produto.
+2. Para release funcional, rode `node scripts/versao.cjs proxima`, escreva a novidade `"X.Y.Z: ..."` em `index.html` e `solar-organization/index.html` e confirme `node scripts/checar.cjs` em OK. Documentação sozinha não exige mudar a versão do produto.
 3. Prepare o commit com os arquivos pertinentes e publique na branch/fonte confirmada, respeitando proteções e o fluxo autorizado. Não use force push para contornar divergências.
 4. Acompanhe o workflow daquele commit até build e deploy concluírem. Só então declare o resultado da publicação.
 5. Confira o domínio/versão entregue quando houver acesso. Um deploy bem-sucedido não substitui teste ponta a ponta.
