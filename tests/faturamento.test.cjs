@@ -272,3 +272,13 @@ test('1.10.73 (M1): envios só para a empresa (sem id) não se perdem nem duplic
   await e.salvarHistoricoAutomatico();
   assert.deepEqual([...r.salvos[0].envios.map((x) => x.idEmpresa)], ['emp-1', 'emp-2']);
 });
+
+test('1.10.74: PDF de uso interno se chama "AAAA MM CLIENTE RESUMO", no mesmo padrão da fatura', () => {
+  const e = engine();
+  const ini = html.indexOf('function nomeArquivoDocumento(');
+  vm.runInContext(html.slice(ini, html.indexOf('function hexToRgb(', ini)), e);
+  assert.equal(e.nomeArquivoDocumento({ nome: 'Aurélio' }, 'Novembro/2026', 'RESUMO'), '2026 11 AURÉLIO RESUMO');
+  assert.equal(e.nomeArquivoDocumento({ nome: 'Aurélio' }, 'Novembro/2026', 'FATURA'), '2026 11 AURÉLIO FATURA');
+  assert.match(html, /interno\?'RESUMO':'FATURA'/);
+  assert.doesNotMatch(html, /'FATURA COMPLETA'/);
+});
