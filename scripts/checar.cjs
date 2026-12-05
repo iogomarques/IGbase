@@ -57,6 +57,7 @@ for (const arq of arquivos()) {
     ...[...texto.matchAll(/\?v=(\d+\.\d+\.\d+)/g)].map(x => x[1]),
     ...[...texto.matchAll(/\bv(\d+\.\d+\.\d+)(?=<)/g)].map(x => x[1]),
     ...[...texto.matchAll(/IGBaseRelease\?\.(?:version|releaseId)\s*\|\|\s*'(\d+\.\d+\.\d+)/g)].map(x => x[1]),
+    ...[...texto.matchAll(/\{\s*version\s*:\s*'(\d+\.\d+\.\d+)'\s*\}/g)].map(x => x[1]), // fallback do solar-budget/engine.js
   ];
   const outras = [...new Set(achados.filter(v => v !== versao))];
   if (outras.length) erros.push('Versão: ' + rel(arq) + ' ainda tem ' + outras.join(', ') + ' (esperado ' + versao + ')');

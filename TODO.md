@@ -1,6 +1,6 @@
 # Estado atual e próximos passos
 
-Referência: 23/10/2026, código 1.10.05 / commit `99e09e9`. Histórico em [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), instruções em [CLAUDE.md](CLAUDE.md).
+Este arquivo é o levantamento da transferência (23/10/2026, versão 1.10.05) e fica como referência das pendências técnicas de base. **O estado atual, a versão no ar e a fila de tarefas ficam na pasta conjunta fora do Git** (`..\00 - TRABALHO CONJUNTO (CLAUDE + ANTIGRAVITY)\ESTADO-ATUAL.md` e `FILA-DE-TAREFAS.md`). Histórico em [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md), instruções em [CLAUDE.md](CLAUDE.md).
 
 ## Concluído e confirmado
 
@@ -20,8 +20,8 @@ Não confundir implementação com validação ponta a ponta em produção:
 
 ## Em desenvolvimento
 
-- Nenhuma funcionalidade ou mudança visual está em execução nesta transferência.
-- Os documentos de transferência ainda não foram commitados ou enviados ao GitHub. Já havia três documentos localmente modificados antes desta tarefa; suas informações foram preservadas.
+- Ver `FILA-DE-TAREFAS.md` na pasta conjunta (a lista daqui não é mais atualizada a cada versão).
+- [ ] Segurança (05/12/2026): a trava `igbase_so_liberados` (só contas liberadas pelo administrador) cobre `configuracoes_documento` e o Storage, mas não `clientes`, `orcamentos` e `perfis_faturamento` do Organization. Cada conta continua vendo só os próprios dados (RLS por dono); o efeito é que uma conta desativada ainda acessa o próprio faturamento. Aplicar só com OK do usuário.
 
 ## Bugs ainda não resolvidos e divergências observadas
 
