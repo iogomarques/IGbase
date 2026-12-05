@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.71">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.72">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -471,7 +471,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.71"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.71"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.71"><script src="/shared/account.js?v=1.10.71"></script><script src="/shared/login.js?v=1.10.71"></script><script src="/shared/falta.js?v=1.10.71"></script><script src="/shared/navegacao.js?v=1.10.71"></script><script src="/shared/version.js?v=1.10.71"></script></head>
+<script src="/shared/companies.js?v=1.10.72"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.72"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.72"><script src="/shared/account.js?v=1.10.72"></script><script src="/shared/login.js?v=1.10.72"></script><script src="/shared/falta.js?v=1.10.72"></script><script src="/shared/navegacao.js?v=1.10.72"></script><script src="/shared/version.js?v=1.10.72"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -486,7 +486,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.71</div>
+  <div class="version" data-ig-version>IG Base v1.10.72</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1259,7 +1259,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.71#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.72#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1547,12 +1547,14 @@ function atualizarResumoLancamento(){
   atualizarPendenciasLancamento();
   var c=selectedClient(),p=c && getProfile(c.profileId),host=document.getElementById('lancamento-tarifas');if(!p || !host)return;
   var tarifasPeriodo=resolverTarifasPeriodo(c,p,getReferenciaAtual()),tf=tarifasDaFaturaAtivas(c,p,getReferenciaAtual());
-  var fixos=tf?Object.assign({},tarifasPeriodo.valores,tf):tarifasPeriodo.valores,preco=(fixos.precoBase || 0)*(1-(fixos.desconto || 0))+(fixos.taxaBandeira || 0);
-  host.textContent='Tarifas do cadastro: energia R$ '+Number(fixos.precoBase || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; bandeira R$ '+Number(fixos.taxaBandeira || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; desconto '+fmtNum((fixos.desconto || 0)*100,2)+'%. Valor com desconto R$ '+Number(preco).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh. Confira em Valores fixos ou Editar cliente.';
+  var fixos=tf?Object.assign({},tarifasPeriodo.valores,tf):Object.assign({},tarifasPeriodo.valores),dm=tarifasDoFormulario(),doMes=false;
+  Object.keys(dm).forEach(function(k){if(isFinite(dm[k]) && dm[k]>=0){fixos[k]=dm[k];doMes=true;}});
+  var preco=(fixos.precoBase || 0)*(1-(fixos.desconto || 0))+(fixos.taxaBandeira || 0);
+  host.textContent=(doMes?'Tarifas do mês (em Dados da conta): energia R$ ':'Tarifas do cadastro: energia R$ ')+Number(fixos.precoBase || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; bandeira R$ '+Number(fixos.taxaBandeira || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; desconto '+fmtNum((fixos.desconto || 0)*100,2)+'%. Valor com desconto R$ '+Number(preco).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh (a bandeira não recebe desconto). Preço e bandeira se ajustam em Dados da conta; o desconto, em Editar dados do cliente.';
   if(tarifasPeriodo.aplicadas.length)host.textContent+=' Programação conferida aplicada desde '+tarifasPeriodo.aplicadas[tarifasPeriodo.aplicadas.length-1].inicio+'.';
   if(!tarifasPeriodo.aplicadas.length && !tarifasPeriodo.erro)host.textContent+=' Nenhuma alteração de tarifa por período aplicada a este mês.';
   if(tarifasPeriodo.erro)host.textContent='Confira a programação de tarifas: '+tarifasPeriodo.erro;
-  if(tf)host.textContent='Tarifas da fatura de '+getReferenciaAtual()+' (lidas e conferidas na importação): energia R$ '+Number(fixos.precoBase || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; bandeira R$ '+Number(fixos.taxaBandeira || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; desconto '+fmtNum((fixos.desconto || 0)*100,2)+'%. Valem só para este mês; o cadastro do cliente não muda.';
+  if(tf && !doMes)host.textContent='Tarifas da fatura de '+getReferenciaAtual()+' (lidas e conferidas na importação): energia R$ '+Number(fixos.precoBase || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; bandeira R$ '+Number(fixos.taxaBandeira || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; desconto '+fmtNum((fixos.desconto || 0)*100,2)+'%. Valem só para este mês; o cadastro do cliente não muda.';
   var lista=document.getElementById('fixos-lancamento');if(lista)lista.innerHTML=Object.keys(fixos).map(function(k){var def=p.variaveis.find(function(v){return v.chave===k;});return '<div class="breakdown-row"><span class="lbl">'+escapeHtml(apresentacaoCampoFatura(def,p,null).rotulo)+'</span><span class="val tabular">'+formatarValorFatura(fixos[k],apresentacaoCampoFatura(def,p,null).formato,true)+'</span></div>';}).join('');
   var el=document.getElementById('lancamento-saldo-explicacao');if(!el)return;
   var v=readMensaisFromForm(),uso=p.distribuicaoAutomaticaPontos?Math.max(0,(v.energiaAtiva || 0)+(v.consumoTotal || 0)-(v.injecaoNaConta || 0)-(v.injecaoTotal || 0)):Math.max(0,-(v.saldoDelta || 0));
@@ -1590,7 +1592,7 @@ function renderNovoOrcamento(){
         '<div class="field"><label>Ajuste do mês (R$)</label><input type="text" inputmode="decimal" id="f-ajuste" value="" placeholder="0,00"><span class="hint">Reduz o valor final. Use negativo para acrescentar.</span></div>' +
       '</div>' +
     '</fieldset>' +
-    '<details class="panel" style="cursor:pointer"><summary style="font-weight:600;cursor:pointer">Valores fixos aplicados a este cliente (definidos no perfil, editáveis em "Editar dados do cliente")</summary>' +
+    '<details class="panel" style="cursor:pointer"><summary style="font-weight:600;cursor:pointer">Valores aplicados a este cliente (preço e bandeira do mês em "Dados da conta"; desconto em "Editar dados do cliente")</summary>' +
       '<div id="fixos-lancamento" style="margin-top:10px">' + (fixosHtml || '<span style="color:var(--ink-soft);font-size:13px">Este perfil não possui variáveis fixas.</span>') + '</div>' +
     '</details>';
 
@@ -1614,6 +1616,7 @@ function renderNovoOrcamento(){
   var geracaoVar=gd2 && mensalVars.find(function(v){return v.chave==='injecaoTotal';});
   var geracaoHtml=geracaoVar?'<fieldset id="gd2-geracao-dados"><legend>Geração da usina GD2</legend><p class="hint" id="gd2-periodo">Consulte a geração total no APsystems para as datas de leitura da fatura.</p><div class="field"><label for="gd2-geracao">Geração total no período (kWh) — informar do APsystems</label><input type="text" inputmode="decimal" class="in-mensal" data-chave="injecaoTotal" id="gd2-geracao" placeholder="Informe a geração, sem somar créditos antigos"><span class="hint">Este valor vem do monitor da usina. A energia compensada e a injeção na rede da fatura são dados diferentes.</span></div><a href="https://apsystemsema.com/ema/index.action" target="_blank" rel="noopener noreferrer">Consultar APsystems</a>'+(profile.possuiItensMultiplos?'<label class="checkbox-field"><input type="checkbox" id="gd2-geracao-base" checked> Usar essa geração também no campo Consumo total do modelo de rateio existente</label>':'')+'<button type="button" class="btn" data-action="variacao-conta-gd2">Aplicar geração ao modelo GD2</button><p class="hint" id="gd2-apuracao" role="status"></p></fieldset>':'';
   var saldoHtml = saldoDocumentoCamposHtml(profile, varsSaldo.map(mensalFieldHtml).join(''));
+  var tarifasHtml = tarifasDoMesCamposHtml(c, profile);
 
   var formHtml;
   if(!profile.possuiItensMultiplos){
@@ -1621,16 +1624,16 @@ function renderNovoOrcamento(){
     formHtml = camposComuns +
       '<fieldset><legend>Dados do mês</legend>' +
         '<p class="hint" style="margin:-4px 0 12px">Dica: em qualquer campo, pode digitar uma soma direto, ex.: <code class="mono">45,20+12,30+8</code></p>' +
-        camposMensaisHtml + '</fieldset>' +
+        tarifasHtml + camposMensaisHtml + '</fieldset>' +
       energiaDocumentoCamposHtml(profile) + camposAdendo + saldoHtml;
   } else {
     var pontosSeed = pontosPadraoDoCliente(c);
     var pontosHtml = pontosSeed.map(function(p){ return itemInputRowHtml(profile, p.nome, p.uc, null); }).join('');
     var camposCompartilhadosHtml = varsDados.map(mensalFieldHtml).join('');
     formHtml = camposComuns +
-      (camposCompartilhadosHtml ? '<fieldset><legend>Dados compartilhados do mês</legend>' +
+      ((camposCompartilhadosHtml || tarifasHtml) ? '<fieldset><legend>Dados compartilhados do mês</legend>' +
         '<p class="hint" style="margin:-4px 0 12px">Dica: em qualquer campo, pode digitar uma soma direto, ex.: <code class="mono">45,20+12,30+8</code></p>' +
-        camposCompartilhadosHtml + '</fieldset>' : '') +
+        tarifasHtml + camposCompartilhadosHtml + '</fieldset>' : '') +
       '<fieldset><legend>Pontos de consumo</legend>' +
         '<div id="pontos-container">' + pontosHtml + '</div>' +
         '<button type="button" class="add-ponto-btn" data-action="add-ponto">+ Adicionar ponto</button>' +
@@ -1645,7 +1648,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.71#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.72#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -1655,6 +1658,29 @@ function renderNovoOrcamento(){
   renderOrigemSaldo();renderPeriodoConta();organizarLancamento();
 }
 
+/* 1.10.72 (pedido do usuário): preço do kWh e bandeira do mês ficam em "Dados da conta — conferir ou ajustar" (GD1 e GD2).
+   Vêm preenchidos com os da última fatura salva deste cliente (ou do cadastro antigo, se ainda não houver fatura);
+   a fatura importada da Equatorial os substitui depois da conferência. O cálculo usa o que estiver nesses campos. */
+function perfilTemTarifasDoMes(p){var ks=(p && p.variaveis || []).filter(function(v){return v.categoria==='fixo';}).map(function(v){return v.chave;});return TARIFAS_DO_MES.filter(function(k){return ks.indexOf(k)>=0;});}
+function tarifaInicialDoMes(c,p,chave){
+  var ult=state.quotes.filter(function(q){return q.clientId===c.id && q.fixosEntrada && typeof q.fixosEntrada[chave]==='number' && isFinite(q.fixosEntrada[chave]);}).sort(function(a,b){
+    return chaveReferenciaOrdem(b.referencia)-chaveReferenciaOrdem(a.referencia) || String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''));})[0];
+  if(ult)return {valor:ult.fixosEntrada[chave],origem:'fatura de '+ult.referencia};
+  var v;try{v=resolverTarifasPeriodo(c,p,refPadrao()).valores[chave];}catch(e){}
+  return {valor:v,origem:'cadastro'};
+}
+function tarifasDoMesCamposHtml(c,p){
+  var chaves=perfilTemTarifasDoMes(p);if(!chaves.length)return '';
+  var rotulos={precoBase:'Preço do kWh cobrado do cliente (sem bandeira) — R$/kWh',taxaBandeira:'Bandeira cobrada do cliente — R$/kWh'},origem='';
+  var campos=chaves.map(function(k){var t=tarifaInicialDoMes(c,p,k);origem=t.origem;
+    return '<div class="field"><label for="tarifa-'+k+'">'+rotulos[k]+'</label><input type="text" inputmode="decimal" class="in-mensal in-tarifa" id="tarifa-'+k+'" data-chave="'+k+'" value="'+escapeHtml(numeroParaFormulario(t.valor))+'" placeholder="0,000000"></div>';}).join('');
+  return '<div class="field-row tarifas-mes">'+campos+'</div><p class="hint" id="tarifas-mes-origem" style="margin:-4px 0 12px">Cobrança: kWh × (preço × (1 − desconto) + bandeira). Preenchidos com '+(origem==='cadastro'?'os valores do cadastro':'os da '+escapeHtml(origem))+'; a fatura importada substitui pelos do mês. Confira todo mês.</p>';
+}
+function tarifasDoFormulario(){
+  var out={};if(typeof document==='undefined')return out;
+  document.querySelectorAll('.in-tarifa').forEach(function(inp){out[inp.dataset.chave]=inp.value.trim()===''?NaN:parseNumBR(inp.value);});
+  return out;
+}
 function readMensaisFromForm(){
   var out = {};
   document.querySelectorAll('.in-mensal').forEach(function(inp){
@@ -1890,6 +1916,20 @@ function onCalcular(){var opcoes=arguments[0];
   var tarifasFatura = typeof tarifasDaFaturaAtivas === "function" ? tarifasDaFaturaAtivas(c,profile,referencia) : null; /* o teste de regressão roda só este trecho */
   var fixos = tarifasFatura ? Object.assign({},tarifasPeriodo.valores,tarifasFatura) : tarifasPeriodo.valores;
   var mensais = readMensaisFromForm();
+  /* 1.10.72: preço do kWh e bandeira do mês (campos em Dados da conta) substituem os do cadastro e os da fatura. */
+  if(typeof TARIFAS_DO_MES !== 'undefined'){
+    var tarifasMes = {}, tarifaRuim = '';
+    var brutas = typeof tarifasDoFormulario === 'function' ? tarifasDoFormulario() : {};
+    TARIFAS_DO_MES.forEach(function(k){
+      if(!Object.prototype.hasOwnProperty.call(mensais,k)) return;
+      var n = Object.prototype.hasOwnProperty.call(brutas,k) ? brutas[k] : mensais[k];
+      if(typeof n !== 'number' || !isFinite(n) || n < 0) tarifaRuim = tarifaRuim || k;
+      else tarifasMes[k] = n;
+      delete mensais[k];
+    });
+    if(tarifaRuim){ faltaCampo('#tarifa-'+tarifaRuim, tarifaRuim==='precoBase' ? 'Informe o preço do kWh do mês em Dados da conta.' : 'Informe a bandeira do mês em Dados da conta (R$ por kWh; use 0 se não houver).'); return; }
+    fixos = Object.assign({}, fixos, tarifasMes);
+  }
   if(perfilConsumoGD1(profile) && (mensais.energiaAtiva < 0 || mensais.injecaoTotal < 0)){
     toast('No GD1, o consumo não compensado e a injeção precisam ser iguais ou maiores que zero. A variação de saldo pode ser negativa.'); return;
   }
@@ -2519,6 +2559,7 @@ function aplicarContaEquatorial(){
   function mensal(key,val){if(val===undefined)return;var el=document.querySelector('.in-mensal[data-chave="'+key+'"]');if(el)el.value=numeroParaFormulario(val);}
   ['energiaAtiva','injecaoTotal','gastoNaoCompensado','fioB','iluminacao','multas','adicionais'].forEach(function(k){if(k!=='energiaAtiva' || !p.possuiItensMultiplos)mensal(k,chosen[k]);});
   mensal('adicionalBandeira',chosen.bandeira);mensal('valorFaturaImpresso',chosen.valorFatura);mensal('valorFaturaInfo',chosen.valorFatura);
+  if(!imported.dados.gd2){mensal('precoBase',chosen.precoKwhFatura);mensal('taxaBandeira',chosen.taxaBandeiraFatura);var origemT=document.getElementById('tarifas-mes-origem');if(origemT && (chosen.precoKwhFatura!==undefined || chosen.taxaBandeiraFatura!==undefined))origemT.textContent='Cobrança: kWh × (preço × (1 − desconto) + bandeira). Preenchidos com os da fatura importada de '+getReferenciaAtual()+' (conferidos). Ajuste aqui se precisar.';}
   function energia(key,val){if(val===undefined)return;var el=document.querySelector('.energia-documento-input[data-chave="'+key+'"]');if(el)el.value=numeroParaFormulario(val);}
   energia('consumoCompensadoKwh',chosen.compensadoKwh);if(!imported.dados.gd2)energia('consumoRealKwh',chosen.consumoRealKwh);energia('saldoFinalContaKwh',chosen.saldoFinalContaKwh);
   if(chosen.saldoFinalContaKwh !== undefined){document.getElementById('confirmar-saldo-conta').checked=true;setIf('motivo-conciliacao-saldo','Saldo final conferido na fatura importada da Equatorial');}
@@ -3887,7 +3928,7 @@ function apagarPdfsEquatorialSemUso(removidas){
 function envioHistoricoHtml(q){
   var envios=(q && q.envios) || []; if(!envios.length) return '';
   var u=envios[envios.length-1], dt=new Date(u.em);
-  return ' <span class="envio-historico"><strong>Enviada por e-mail</strong> em ' + (isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR'):'—') + ' para ' + escapeHtml(u.para) + (u.empresa?' e para a empresa':'') + (envios.length>1?' ('+envios.length+' envios)':'') + '</span>';
+  return ' <span class="envio-historico"><strong>Enviada por e-mail</strong> em ' + (isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR'):'—') + (u.para ? ' para ' + escapeHtml(u.para) + (u.empresa?' e para a empresa':'') : ' só para a empresa (cliente sem e-mail)') + (envios.length>1?' ('+envios.length+' envios)':'') + '</span>';
 }
 var envioEmailAberto=null;
 function abrirEnvioEmail(){
@@ -3910,16 +3951,16 @@ function abrirEnvioEmail(){
     '<div class="modal-overlay" data-action="close-modal-bg"><div class="modal" data-stop-close style="max-width:600px">' +
     '<button class="modal-close" data-action="close-modal" aria-label="Fechar">✕</button>' +
     '<h2>Enviar e-mails</h2>' +
-    '<p class="hint">Confira antes de enviar. Saem dois e-mails: um para o cliente e outro para a empresa.</p>' +
-    '<h3 style="margin:14px 0 6px">1. E-mail para o cliente</h3>' +
-    '<div class="field"><label for="env-para">Para</label><input type="email" id="env-para" value="' + escapeHtml(emailCadastro) + '" placeholder="cliente@exemplo.com" autocomplete="off">' + (emailCadastro?'':'<label class="checkbox-field" style="margin-top:6px"><input type="checkbox" id="env-salvar" checked> Salvar este e-mail no cadastro do cliente</label><span class="hint">Desmarque para um envio de teste (por exemplo, para o seu próprio e-mail).</span>') + '</div>' +
+    '<p class="hint">Confira antes de enviar. Saem dois e-mails: um para o cliente e outro para a empresa. Se o cliente não tiver e-mail, deixe o campo em branco: a fatura vai só para a empresa.</p>' +
+    '<h3 style="margin:14px 0 6px">1. E-mail para o cliente <span class="hint" style="font-weight:400">(opcional)</span></h3>' +
+    '<div class="field"><label for="env-para">Para</label><input type="email" id="env-para" value="' + escapeHtml(emailCadastro) + '" placeholder="cliente@exemplo.com (em branco: só a empresa recebe)" autocomplete="off">' + (emailCadastro?'':'<span class="hint">Este cliente não tem e-mail no cadastro. Em branco, a fatura vai só para a empresa.</span><label class="checkbox-field" style="margin-top:6px"><input type="checkbox" id="env-salvar" checked> Se eu digitar um e-mail, salvar no cadastro do cliente</label><span class="hint">Desmarque para um envio de teste (por exemplo, para o seu próprio e-mail).</span>') + '</div>' +
     '<div class="field"><label for="env-assunto">Assunto</label><input type="text" id="env-assunto" value="' + escapeHtml(assunto) + '" maxlength="150"></div>' +
     '<div class="field"><label for="env-mensagem">Mensagem</label><textarea id="env-mensagem" rows="6" maxlength="3000">' + escapeHtml(mensagem) + '</textarea></div>' +
     '<p class="hint" style="margin:0">Anexos:</p><ul class="hint" style="margin:4px 0 0 18px"><li>Fatura (resumo de 1 página)</li>' + eqHtml + '</ul>' +
     '<h3 style="margin:16px 0 6px">2. E-mail para a empresa</h3>' +
     (emailEmpresa
-      ? '<label class="checkbox-field"><input type="checkbox" id="env-empresa" checked> Enviar para a empresa (' + escapeHtml(emailEmpresa) + ')</label><ul class="hint" style="margin:4px 0 0 18px"><li>Fatura do cliente (a mesma do e-mail acima)</li><li>Fatura completa (uso interno)</li></ul>'
-      : '<p class="hint">A empresa emissora não tem e-mail no cadastro, então só sai o e-mail do cliente. Cadastre o e-mail em Empresas.</p>') +
+      ? '<label class="checkbox-field"><input type="checkbox" id="env-empresa" checked> Enviar para a empresa (' + escapeHtml(emailEmpresa) + ')</label><ul class="hint" style="margin:4px 0 0 18px"><li>Fatura do cliente (a mesma do e-mail acima)</li><li>Fatura completa (uso interno)</li><li>Fatura da Equatorial (quando houver PDF, a mesma do e-mail acima)</li></ul>'
+      : '<p class="hint">A empresa emissora não tem e-mail no cadastro, então só sai o e-mail do cliente (e o e-mail do cliente passa a ser obrigatório). Cadastre o e-mail em Empresas.</p>') +
     '<p class="hint" id="env-status" role="status"></p>' +
     '<div class="btn-row" style="justify-content:flex-end"><button class="btn btn-ghost" data-action="close-modal">Cancelar</button><button class="btn btn-primary" data-action="confirmar-envio-email">Enviar e-mails</button></div>' +
     '</div></div>';
@@ -3964,7 +4005,9 @@ async function confirmarEnvioEmail(){
   var d=envioEmailAberto.draft, st=document.getElementById('env-status'), botao=document.querySelector('[data-action="confirmar-envio-email"]');
   var salvarNoCadastro=!document.getElementById('env-salvar') || document.getElementById('env-salvar').checked, para=txt('env-para').toLowerCase(), assunto=txt('env-assunto'), mensagem=(document.getElementById('env-mensagem')||{}).value||'';
   var empEl=document.getElementById('env-empresa'), paraEmpresa=(envioEmailAberto.empresa && (!empEl || empEl.checked)) ? envioEmailAberto.empresa : '';
-  if(!emailValidoEnvio(para)){ faltaCampo('#env-para','Informe o e-mail do cliente.'); return; }
+  /* 1.10.72 (pedido do usuário): sem e-mail do cliente, a fatura vai só para a empresa. */
+  if(para && !emailValidoEnvio(para)){ faltaCampo('#env-para','Confira o e-mail do cliente (ou deixe em branco para enviar só para a empresa).'); return; }
+  if(!para && !paraEmpresa){ faltaCampo('#env-para', envioEmailAberto.empresa ? 'Informe o e-mail do cliente ou marque o envio para a empresa.' : 'Informe o e-mail do cliente. A empresa emissora não tem e-mail cadastrado.'); return; }
   if(!assunto){ faltaCampo('#env-assunto','Informe o assunto.'); return; }
   if(state.lastDraft!==d || state.faturaDesatualizada){ st.textContent='Os dados mudaram. Feche, calcule novamente e envie.'; return; }
   enviandoEmail=true; if(botao){ botao.disabled=true; botao.textContent='Enviando…'; } st.textContent='Gerando os PDFs…';
@@ -3973,33 +4016,41 @@ async function confirmarEnvioEmail(){
     var faturaCliente=await baixarPdf('cliente',{retornar:true});
     if(!faturaCliente) throw new Error('Não foi possível gerar a fatura do cliente.');
     var eq=await pdfEquatorialParaEnvio(d);
-    var anexosCliente=[await anexoDe(faturaCliente.blob,faturaCliente.nome)];
-    if(eq) anexosCliente.push(await anexoDe(eq.blob,eq.nome));
+    var anexoFatura=await anexoDe(faturaCliente.blob,faturaCliente.nome), anexoEq=eq ? await anexoDe(eq.blob,eq.nome) : null;
+    var anexosCliente=[anexoFatura];
+    if(anexoEq) anexosCliente.push(anexoEq);
     var anexosEmpresa=null, faturaInterna=null;
     if(paraEmpresa){
       faturaInterna=await baixarPdf('interno',{retornar:true});
       if(!faturaInterna) throw new Error('Não foi possível gerar a fatura completa (uso interno).');
-      anexosEmpresa=[anexosCliente[0], await anexoDe(faturaInterna.blob,faturaInterna.nome)];
+      /* 1.10.72: a empresa recebe os 3 arquivos: fatura do cliente, fatura completa e fatura da Equatorial. */
+      anexosEmpresa=[anexoFatura, await anexoDe(faturaInterna.blob,faturaInterna.nome)];
+      if(anexoEq) anexosEmpresa.push(anexoEq);
     }
     if(state.lastDraft!==d || state.faturaDesatualizada) throw new Error('Os dados mudaram durante a geração. Feche, calcule novamente e envie.');
-    st.textContent='Enviando para ' + para + '…';
-    var idCliente=await chamarEnvio({ para:para, assunto:assunto, mensagem:mensagem, anexos:anexosCliente });
-    clienteOk=true;
-    registro={ para:para, em:new Date().toISOString(), id:idCliente, anexos:anexosCliente.map(function(a){ return a.nomeArquivo; }) };
+    registro={ para:para, em:new Date().toISOString(), anexos:anexosCliente.map(function(a){ return a.nomeArquivo; }) };
+    if(para){
+      st.textContent='Enviando para ' + para + '…';
+      registro.id=await chamarEnvio({ para:para, assunto:assunto, mensagem:mensagem, anexos:anexosCliente });
+      clienteOk=true;
+    }else{ registro.soEmpresa=true; registro.anexos=[]; }
     var avisoEmpresa='';
     if(paraEmpresa){
       st.textContent='Enviando para a empresa (' + paraEmpresa + ')…';
       var client=clienteDoDocumento(d)||{};
-      var assuntoEmpresa='Fatura ' + (d.referencia||'') + ' — ' + (client.nome||'cliente') + ' (enviada ao cliente)';
-      var msgEmpresa='Fatura de ' + (client.nome||'cliente') + ' referente a ' + (d.referencia||'') + (envioEmailAberto.total?', no valor de '+envioEmailAberto.total:'') + ', enviada para ' + para + ' em ' + new Date().toLocaleString('pt-BR') + '.\n\nEm anexo:\n- a fatura do cliente (a mesma que ele recebeu);\n- a fatura completa, de uso interno.' + (eq?'\n\nO cliente também recebeu a fatura da Equatorial.':'') + '\n\nIG Base';
+      var assuntoEmpresa='Fatura ' + (d.referencia||'') + ' — ' + (client.nome||'cliente') + (para?' (enviada ao cliente)':' (cliente sem e-mail)');
+      var msgEmpresa='Fatura de ' + (client.nome||'cliente') + ' referente a ' + (d.referencia||'') + (envioEmailAberto.total?', no valor de '+envioEmailAberto.total:'') + (para ? ', enviada para ' + para + ' em ' + new Date().toLocaleString('pt-BR') + '.' : '.\n\nO cliente não tem e-mail cadastrado: a fatura NÃO foi enviada a ele por e-mail. Entregue por outro meio (WhatsApp, impresso).') +
+        '\n\nEm anexo:\n- a fatura do cliente' + (para?' (a mesma que ele recebeu)':'') + ';\n- a fatura completa, de uso interno' + (anexoEq ? ';\n- a fatura da Equatorial do mês.' : '.\n\nSem fatura da Equatorial anexada (lançamento manual ou PDF não guardado).') + '\n\nIG Base';
       try{
         registro.idEmpresa=await chamarEnvio({ para:paraEmpresa, assunto:assuntoEmpresa, mensagem:msgEmpresa, anexos:anexosEmpresa });
         registro.empresa=paraEmpresa;
-      }catch(e){ avisoEmpresa=(e && e.message) || 'erro'; }
+        registro.anexosEmpresa=anexosEmpresa.map(function(a){ return a.nomeArquivo; });
+        if(!para) clienteOk=true; /* já saiu um e-mail: não deixar reenviar em caso de erro depois */
+      }catch(e){ if(!para) throw e; avisoEmpresa=(e && e.message) || 'erro'; }
     }
     /* Guarda o e-mail no cadastro, se ainda não tinha, e registra o envio na fatura do histórico. */
     var cadastro=state.clients.find(function(c){ return c.id===d.clientId; });
-    if(cadastro && !cadastro.email && salvarNoCadastro){ var clientes=state.clients.map(function(c){ return c.id===cadastro.id ? Object.assign({},c,{email:para}) : c; }); if(await saveClients(clientes)) state.clients=clientes; }
+    if(para && cadastro && !cadastro.email && salvarNoCadastro){ var clientes=state.clients.map(function(c){ return c.id===cadastro.id ? Object.assign({},c,{email:para}) : c; }); if(await saveClients(clientes)) state.clients=clientes; }
     var alvo=state.quotes.find(function(x){ return (historicoAutomatico && x.id===historicoAutomatico.id) || (x.clientId===d.clientId && x.referencia===d.referencia); });
     if(alvo){
       var extra={};
@@ -4019,12 +4070,12 @@ async function confirmarEnvioEmail(){
       return;
     }
     closeModal(); envioEmailAberto=null;
-    var texto='Fatura enviada para ' + para + (registro.empresa?' e para a empresa ('+registro.empresa+')':'') + '.';
+    var texto=para ? 'Fatura enviada para ' + para + (registro.empresa?' e para a empresa ('+registro.empresa+')':'') + '.' : 'Cliente sem e-mail: fatura enviada só para a empresa (' + registro.empresa + ').';
     if(es) es.textContent=texto;
     toast(texto);
   }catch(e){
-    if(clienteOk){ envioEmailAberto=null; if(botao){ botao.disabled=true; botao.textContent='Enviado ao cliente'; } }
-    st.textContent=(clienteOk?'O cliente recebeu, mas houve um erro depois: ':'') + ((e && e.message) || 'Não foi possível enviar.');
+    if(clienteOk){ envioEmailAberto=null; if(botao){ botao.disabled=true; botao.textContent=para?'Enviado ao cliente':'Enviado à empresa'; } }
+    st.textContent=(clienteOk?(para?'O cliente recebeu':'A empresa recebeu')+', mas houve um erro depois: ':'') + ((e && e.message) || 'Não foi possível enviar.');
   }finally{
     enviandoEmail=false; if(botao && document.body.contains(botao) && envioEmailAberto){ botao.disabled=false; botao.textContent='Enviar e-mails'; }
   }
@@ -4775,10 +4826,13 @@ async function resetAllData(){
 /* ============================================================
    MODAL DE CLIENTE
    ============================================================ */
+/* 1.10.72 (pedido do usuário): preço do kWh e bandeira são do mês e ficam só em "Dados da conta — conferir ou ajustar".
+   O cadastro do cliente mostra só o que é do contrato (ex.: desconto). Os valores antigos guardados não se perdem. */
+var TARIFAS_DO_MES=['precoBase','taxaBandeira'];
 function renderClientOverridesFixos(profile, overridesAtuais){
   if(!profile) return '<span class="hint">Selecione um perfil.</span>';
-  var fixos = (profile.variaveis||[]).filter(function(v){ return v.categoria === 'fixo'; });
-  if(fixos.length === 0) return '<span class="hint">Este perfil não possui variáveis fixas para ajustar por cliente.</span>';
+  var fixos = (profile.variaveis||[]).filter(function(v){ return v.categoria === 'fixo' && TARIFAS_DO_MES.indexOf(v.chave)<0; });
+  if(fixos.length === 0) return '<span class="hint">Este perfil não possui valores de contrato para ajustar por cliente.</span>';
   return fixos.map(function(v){
     var val = (overridesAtuais && overridesAtuais[v.chave] !== undefined) ? overridesAtuais[v.chave] : v.valorPadrao;
     return '<div class="field"><label>' + escapeHtml(v.rotulo) + '</label><input type="text" inputmode="decimal" class="m-fixo" data-chave="' + v.chave + '" value="' + numeroParaFormulario(val) + '"></div>';
@@ -4806,8 +4860,8 @@ function openClientModal(id){
         '<div class="field"><label>Perfil de faturamento</label><select id="m-profile">' +
           state.profiles.map(function(p){ return '<option value="'+p.id+'"'+(profileAtual&&p.id===profileAtual.id?' selected':'')+'>'+escapeHtml(p.nome)+'</option>'; }).join('') +
         '</select></div>' +
-        '<div class="field" id="m-fixos-wrap"><label>Valores fixos deste cliente</label><div id="m-fixos">' + renderClientOverridesFixos(profileAtual, editing?editing.overridesFixos:null) + '</div></div>' +
-        vigenciasTarifariasHtml(profileAtual,editing) +
+        '<div class="field" id="m-fixos-wrap"><label>Valores do contrato deste cliente</label><div id="m-fixos">' + renderClientOverridesFixos(profileAtual, editing?editing.overridesFixos:null) + '</div><span class="hint">O preço do kWh e a bandeira são conferidos a cada mês, em "Dados da conta — conferir ou ajustar" no lançamento.</span></div>' +
+        (editing && editing.vigenciasTarifarias && editing.vigenciasTarifarias.length ? vigenciasTarifariasHtml(profileAtual,editing) : '') +
         '<div class="field" id="m-pontos-field" style="' + (profileAtual&&profileAtual.possuiItensMultiplos?'':'display:none') + '">' +
           '<label>Pontos de consumo (um por linha)</label>' +
           '<textarea id="m-pontos" placeholder="Casa - 12345678\nBeach Tennis - 87654321">' + escapeHtml(editing ? pontosPadraoDoCliente(editing).map(function(p){ return p.nome + (p.uc ? ' - ' + p.uc : ''); }).join('\n') : '') + '</textarea>' +
@@ -4849,7 +4903,8 @@ async function saveClientFromModal(existingId){
   if(txt('m-email') && !emailValidoEnvio(txt('m-email'))){ faltaCampo('#m-email','Confira o e-mail do cliente (ex.: cliente@exemplo.com).'); return; }
   var profileId = document.getElementById('m-profile').value;
   var programacao=lerVigenciasModal();if(programacao.erro){toast(programacao.erro);return;}
-  var overridesFixos = {};
+  var overridesFixos = {}, anteriores = (existingId && (state.clients.find(function(c){ return c.id === existingId; })||{}).overridesFixos) || {};
+  TARIFAS_DO_MES.forEach(function(k){ if(anteriores[k]!==undefined) overridesFixos[k]=anteriores[k]; });
   document.querySelectorAll('.m-fixo').forEach(function(inp){ overridesFixos[inp.dataset.chave] = parseNumBR(inp.value); });
   var pontosTexto = txt('m-pontos');
   var pontosPadrao = pontosTexto ? pontosTexto.split('\n').map(function(linha){
@@ -5102,9 +5157,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.71';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.71-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.72';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.72-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.72: Organization: preço do kWh e bandeira (R$/kWh) do mês agora ficam em Dados da conta — conferir ou ajustar (vêm da última fatura ou da fatura importada) e saíram de Editar dados do cliente; o e-mail da empresa leva os 3 arquivos (fatura do cliente, fatura completa e fatura da Equatorial); cliente sem e-mail: a fatura vai só para a empresa (vale também no Distribution).",
   "1.10.71: uma fatura por cliente e mês no histórico do Organization (salvar de novo o mesmo mês pergunta e a última substitui a anterior; meses repetidos antigos ficam marcados) e um rateio por cliente e mês no Distribution",
   "1.10.70: envio por e-mail mais seguro (histórico de envios mantido ao corrigir a fatura, PDF da Equatorial guardado também ao salvar à mão e apagado ao excluir o cliente, limites de tamanho conferidos antes de enviar)",
   "Envio por e-mail no Distribution (relatório ao cliente; relatório e formulários à empresa) e no Budget (PDFs da cotação à empresa)",

@@ -231,3 +231,24 @@ test('recalcular na mesma sessão substitui sem perguntar; mês diferente salva 
   assert.equal(outro.r.perguntas.length, 0);
   assert.equal(outro.r.salvos.length, 2);
 });
+
+test('bandeira é cobrada por kWh, sem desconto: 0,10 R$/kWh soma exatamente 0,10 × kWh (GD1 e GD2)', () => {
+  const e = engine();
+  const casos = [
+    ['presetGD1', { injecaoTotal: 1234, saldoDelta: 0, fioB: 0 }, null, 1234],
+    ['presetGD2ComFioBUnico', { injecaoTotal: 1234, saldoDelta: 0, fioB: 15 }, null, 1234],
+    ['presetGD2ComFioBMultiplos', { injecaoTotal: 1234, consumoTotal: 1234, injecaoNaConta: 1234, energiaAtiva: 0, fioB: 0 }, [{ consumoKwh: 734, fioBPonto: 0 }, { consumoKwh: 500, fioBPonto: 0 }], 1234],
+  ];
+  for (const [preset, mensais, pontos, kwh] of casos) {
+    const profile = e[preset]();
+    const total = (bandeira) => {
+      const inputs = Object.fromEntries(profile.variaveis.map(v => [v.chave, v.valorPadrao]));
+      Object.assign(inputs, { precoBase: 1.185396, taxaBandeira: bandeira, desconto: 0.2, ajuste: 0 }, mensais);
+      const r = e.avaliarPerfil(profile, inputs, pontos);
+      assert.equal(r.ok, true, preset);
+      return r.scope[profile.chaveTotalFinal];
+    };
+    const diferenca = total(0.1) - total(0);
+    assert.ok(Math.abs(diferenca - 0.1 * kwh) < 1e-6, preset + ': bandeira somou ' + diferenca + ' em vez de ' + (0.1 * kwh));
+  }
+});
