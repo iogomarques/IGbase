@@ -68,10 +68,11 @@ create trigger igbase_bloquear_cadastro before insert on auth.users
   for each row execute function public.igbase_bloquear_cadastro();
 
 -- 6. Trava nos dados: além das regras que já existem, só quem está liberado lê e grava.
+--    (05/12/2026: incluídas as tabelas do Organization — clientes, orcamentos, perfis_faturamento.)
 do $$
 declare t text;
 begin
-  foreach t in array array['configuracoes_documento', 'solar_budget_cotacoes'] loop
+  foreach t in array array['configuracoes_documento', 'solar_budget_cotacoes', 'clientes', 'orcamentos', 'perfis_faturamento'] loop
     if to_regclass('public.' || t) is not null then
       execute format('drop policy if exists igbase_so_liberados on public.%I', t);
       execute format('create policy igbase_so_liberados on public.%I as restrictive for all to authenticated using (public.igbase_acesso_ativo()) with check (public.igbase_acesso_ativo())', t);

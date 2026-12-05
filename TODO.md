@@ -21,7 +21,7 @@ Não confundir implementação com validação ponta a ponta em produção:
 ## Em desenvolvimento
 
 - Ver `FILA-DE-TAREFAS.md` na pasta conjunta (a lista daqui não é mais atualizada a cada versão).
-- [ ] Segurança (05/12/2026): a trava `igbase_so_liberados` (só contas liberadas pelo administrador) cobre `configuracoes_documento` e o Storage, mas não `clientes`, `orcamentos` e `perfis_faturamento` do Organization. Cada conta continua vendo só os próprios dados (RLS por dono); o efeito é que uma conta desativada ainda acessa o próprio faturamento. Aplicar só com OK do usuário.
+- [x] Segurança (05/12/2026, com OK do usuário): a trava `igbase_so_liberados` (só contas liberadas pelo administrador) agora cobre também `clientes`, `orcamentos` e `perfis_faturamento` do Organization (`docs/igbase-acessos.sql`, item 6). Conta desativada deixa de ler e gravar o próprio faturamento.
 
 ## Bugs ainda não resolvidos e divergências observadas
 
