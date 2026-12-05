@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.70">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.71">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -310,6 +310,7 @@
   .history-item .info > span{ display:block;white-space:normal; }
   .history-item .btn-row{ flex-wrap:wrap; }
 .history-item .envio-historico{ color:var(--accent); }
+.history-item .aviso-mes-repetido{ margin:6px 0 0; padding:6px 10px; border-radius:6px; background:var(--alert-soft); color:var(--alert); font-size:.9em; }
 .hist-acoes{ display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 12px; }
 .history-item .hist-marcar{ display:flex;align-items:flex-start;padding-top:2px;flex:none; }
 .history-item .hist-marcar input{ width:18px;height:18px; }
@@ -470,7 +471,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.70"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.70"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.70"><script src="/shared/account.js?v=1.10.70"></script><script src="/shared/login.js?v=1.10.70"></script><script src="/shared/falta.js?v=1.10.70"></script><script src="/shared/navegacao.js?v=1.10.70"></script><script src="/shared/version.js?v=1.10.70"></script></head>
+<script src="/shared/companies.js?v=1.10.71"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.71"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.71"><script src="/shared/account.js?v=1.10.71"></script><script src="/shared/login.js?v=1.10.71"></script><script src="/shared/falta.js?v=1.10.71"></script><script src="/shared/navegacao.js?v=1.10.71"></script><script src="/shared/version.js?v=1.10.71"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -485,7 +486,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.70</div>
+  <div class="version" data-ig-version>IG Base v1.10.71</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1258,7 +1259,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.70#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.71#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1644,7 +1645,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.70#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.71#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -2012,17 +2013,55 @@ var historicoAutomatico=null;
 async function salvarHistoricoAutomatico(){
   var d=state.lastDraft;if(!d || salvandoHistorico)return;
   var alvo=historicoAutomatico && state.quotes.find(function(x){return x.id===historicoAutomatico.id && x.clientId===d.clientId && x.referencia===d.referencia;});
+  /* 1.10.71 (pedido do usuário): o mesmo cliente não pode ter duas faturas do mesmo mês no histórico.
+     Se já existir outra (de outra sessão, salva à mão ou de antes desta versão), pergunta: a nova substitui
+     a anterior (fica valendo a última) ou nada é salvo. O histórico de envios das substituídas é mantido. */
+  var repetidas=faturasMesmoMes(d.clientId,d.referencia,alvo?alvo.id:null);
+  if(repetidas.length){
+    if(!confirm(textoFaturaRepetida(d,repetidas))){statusHistorico('Não salvo: já existe fatura de '+(d.referencia||'')+' deste cliente no histórico. Abra a fatura salva no Histórico se quiser corrigi-la.',true);return;}
+    if(!alvo)alvo=repetidas.shift();
+  }
   var q=copiarDados(d);q.id=alvo?alvo.id:uid();q.createdAt=alvo?alvo.createdAt:new Date().toISOString();if(alvo){q.updatedAt=new Date().toISOString();if(alvo.envios && alvo.envios.length && !q.envios)q.envios=copiarDados(alvo.envios);}
-  var outros=state.quotes.filter(function(x){return !alvo || x.id!==alvo.id;});
+  q.envios=juntarEnvios(q.envios,repetidas);if(!q.envios)delete q.envios;
+  var idsFora=repetidas.map(function(x){return x.id;});
+  var outros=state.quotes.filter(function(x){return (!alvo || x.id!==alvo.id) && idsFora.indexOf(x.id)<0;});
   if(q.saldoTransferencia && q.saldoTransferencia.modo === 'automatico' && verificarOrigemSaldo(q,[q].concat(outros),{})){statusHistorico('A origem do saldo mudou: calcule de novo com o saldo conferido para salvar no histórico.',true);return;}
   salvandoHistorico=true;
   try{
     var avisoPdf=await guardarPdfEquatorialNaFatura(q);
     var quotes=[q].concat(outros);
     if(!await saveQuotes(quotes)){statusHistorico('Calculado, mas não foi possível salvar no histórico. Confira a conexão e clique em "Salvar no histórico".',true);return;}
+    var removidas=state.quotes.filter(function(x){return idsFora.indexOf(x.id)>=0;});
     state.quotes=quotes;historicoAutomatico={id:q.id};limparRascunho(q.clientId);
-    statusHistorico((alvo?'Fatura atualizada no histórico.':'Calculado e salvo no histórico.')+(avisoPdf?' '+avisoPdf:''),false);
+    if(removidas.length)apagarPdfsEquatorialSemUso(removidas);
+    statusHistorico((alvo?'Fatura atualizada no histórico.':'Calculado e salvo no histórico.')+(removidas.length?' A fatura repetida do mesmo mês foi substituída.':'')+(avisoPdf?' '+avisoPdf:''),false);
   }finally{salvandoHistorico=false;}
+}
+/* Mesmo mês: compara pelo período (11/2026 = nov/2026 = 2026-11); se a referência não for uma data, pelo texto. */
+function mesmoMesReferencia(a,b){
+  var pa=referenciaPeriodo(a),pb=referenciaPeriodo(b);
+  if(pa && pb)return pa.ano===pb.ano && pa.mes===pb.mes;
+  return textoBusca(a||'').trim()!=='' && textoBusca(a||'').trim()===textoBusca(b||'').trim();
+}
+function faturasMesmoMes(clientId,referencia,ignorarId,lista){
+  return (lista||state.quotes).filter(function(x){return x.id!==ignorarId && x.clientId===clientId && mesmoMesReferencia(x.referencia,referencia);})
+    .sort(function(a,b){return String(b.updatedAt||b.createdAt||'').localeCompare(String(a.updatedAt||a.createdAt||''));});
+}
+function textoFaturaRepetida(d,repetidas){
+  var nome=(clienteDoDocumento(d)||{}).nome||'este cliente',r=repetidas[0],dt=new Date(r.updatedAt||r.createdAt);
+  var antes=totalDocumento(r),novo=totalDocumento(d);
+  return (repetidas.length>1?'Já existem '+repetidas.length+' faturas':'Já existe uma fatura')+' de '+nome+' de '+(r.referencia||d.referencia)+' no histórico'+
+    (isFinite(dt.getTime())?' (salva em '+dt.toLocaleDateString('pt-BR')+')':'')+'.\n\n'+
+    'Total salvo: '+(antes===null?'—':fmtBRL(antes))+'\nTotal novo: '+(novo===null?'—':fmtBRL(novo))+
+    (antes!==null && novo!==null && Math.abs(antes-novo)<0.005?' (igual)':'')+'\n\n'+
+    'O mesmo mês não pode ter duas faturas no histórico.\nOK: a nova substitui '+(repetidas.length>1?'as anteriores':'a anterior')+' (fica valendo a última).\nCancelar: não salva.';
+}
+function juntarEnvios(envios,repetidas){
+  var todos=(envios||[]).slice(),vistos={};
+  repetidas.forEach(function(x){(x.envios||[]).forEach(function(e){todos.push(e);});});
+  todos=todos.filter(function(e){var k=e.id||(e.em+'|'+e.para);if(vistos[k])return false;vistos[k]=true;return true;})
+    .sort(function(a,b){return String(a.em||'').localeCompare(String(b.em||''));});
+  return todos.length?copiarDados(todos):undefined;
 }
 function statusHistorico(texto,erro){var b=document.querySelector('[data-action="salvar-historico"]');if(b){b.textContent=erro?'Salvar no histórico':'Salvo no histórico ✓';b.classList.toggle('btn-salvo',!erro);}var st=document.getElementById('emissao-status');if(st)st.textContent=texto;toast(texto);}
 
@@ -3028,24 +3067,10 @@ async function onSalvarHistorico(){
   if(!state.lastDraft){ faltaCampo('[data-action="calcular"]','Calcule um orçamento antes de salvar.'); return; }
   if(state.faturaDesatualizada){faltaCampo('[data-action="calcular"]','Os dados mudaram. Calcule novamente antes de salvar no histórico.');return;}
   if(salvandoHistorico) return;
-  salvandoHistorico = true;
-  try{
-    /* Snapshot profundo: nunca compartilhar arrays/objetos com o preview editável.
-       O histórico armazena o resultado final; não roda o motor novamente. */
-    var q = copiarDados(state.lastDraft);
-    q.id = uid(); q.createdAt = new Date().toISOString();
-    if(q.saldoTransferencia && q.saldoTransferencia.modo === 'automatico' && verificarOrigemSaldo(q,[q].concat(state.quotes),{})){toast('A origem do saldo mudou. Calcule novamente com o saldo conferido antes de salvar.');return;}
-    var avisoPdf = await guardarPdfEquatorialNaFatura(q);
-    var quotes = [q].concat(state.quotes);
-    if(!await saveQuotes(quotes)){
-      toast('Não foi possível salvar no histórico. Confira sua conexão e tente novamente.');
-      return;
-    }
-    state.quotes = quotes;
-    limparRascunho(q.clientId);
-    toast('Orçamento salvo no histórico.' + (avisoPdf ? ' ' + avisoPdf : ''));
-    if(state.activeTab === 'historico'){ renderTabContent(); }
-  } finally { salvandoHistorico = false; }
+  /* 1.10.71: o botão usa o mesmo caminho do salvamento automático (snapshot profundo, saldo conferido,
+     PDF guardado) e, com ele, a regra de uma fatura por cliente e mês. */
+  await salvarHistoricoAutomatico();
+  if(state.activeTab === 'historico'){ renderTabContent(); }
 }
 function abrirQuote(id){
   var q = state.quotes.find(function(x){ return x.id === id; });
@@ -3119,6 +3144,8 @@ function historicoItemsFiltrados(c){
   if(f.ordem !== 'recentes') return ordenarPorIdentificacao(items,f.ordem,clienteBuscaQuote);
   return items.slice().sort(function(a,b){return (Date.parse(b.createdAt) || 0)-(Date.parse(a.createdAt) || 0);});
 }
+/* 1.10.71: faturas repetidas do mesmo mês salvas antes desta versão ficam marcadas para o usuário escolher qual excluir. */
+function avisoMesRepetidoHtml(q){var n=faturasMesmoMes(q.clientId,q.referencia,q.id).length;return n?'<p class="aviso-mes-repetido" role="note"><strong>Mês repetido:</strong> este cliente tem '+(n+1)+' faturas de '+escapeHtml(textoExibicao(q.referencia))+'. Deixe só a correta e exclua as outras.</p>':'';}
 function historicoItemHtml(q){
   var p=perfilDoDocumento(q), cliente=clienteBuscaQuote(q), local=localCliente(cliente);
   var data=new Date(q.createdAt), dataStr=isFinite(data.getTime()) ? data.toLocaleDateString('pt-BR') : 'não informada';
@@ -3127,7 +3154,7 @@ function historicoItemHtml(q){
   return '<div class="history-item"><label class="hist-marcar"><input type="checkbox" data-hist-sel="' + escapeHtml(q.id) + '" aria-label="Marcar a fatura ' + escapeHtml(textoExibicao(q.referencia)) + '"></label><div class="info"><b>' + textoExibicao(cliente.nome) + ' — ' + textoExibicao(q.referencia) + ' — ' + totalStr + '</b> ' +
     '<span>' + (tipoGDDoPerfil(p) || 'Perfil personalizado') + (cliente.uc ? ' · UC: '+textoExibicao(cliente.uc) : '') + (local ? ' · Local: '+textoExibicao(local) : '') + '</span> ' +
     '<span>Salvo em ' + dataStr + '</span> ' +
-    '<span><strong>Saldo disponível após a fatura:</strong> ' + escapeHtml(energiaTexto(saldo)) + '</span>' + envioHistoricoHtml(q) + '</div>' + avisoSaldoHistorico(q) +
+    '<span><strong>Saldo disponível após a fatura:</strong> ' + escapeHtml(energiaTexto(saldo)) + '</span>' + envioHistoricoHtml(q) + '</div>' + avisoSaldoHistorico(q) + avisoMesRepetidoHtml(q) +
     '<div class="btn-row"><button class="btn" data-action="abrir-quote" data-id="' + escapeHtml(q.id) + '">Abrir fatura</button>' +
     '<button class="btn" data-action="atualizar-fatura" data-id="' + escapeHtml(q.id) + '" title="Refaz com o cadastro atual do cliente, sem importar a fatura de novo">Atualizar</button>' +
     '<button class="btn" data-action="corrigir-quote" data-id="' + escapeHtml(q.id) + '">Corrigir</button>' +
@@ -5075,9 +5102,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.70';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.70-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.71';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.71-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.71: uma fatura por cliente e mês no histórico do Organization (salvar de novo o mesmo mês pergunta e a última substitui a anterior; meses repetidos antigos ficam marcados) e um rateio por cliente e mês no Distribution",
   "1.10.70: envio por e-mail mais seguro (histórico de envios mantido ao corrigir a fatura, PDF da Equatorial guardado também ao salvar à mão e apagado ao excluir o cliente, limites de tamanho conferidos antes de enviar)",
   "Envio por e-mail no Distribution (relatório ao cliente; relatório e formulários à empresa) e no Budget (PDFs da cotação à empresa)",
   "Fatura do Organization: botão Enviar e-mails manda a fatura e o PDF da Equatorial ao cliente, e a fatura e a fatura completa à empresa",

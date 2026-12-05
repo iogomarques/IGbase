@@ -198,3 +198,22 @@ test('unidade fora do rateio sai do cálculo e o pedido à Equatorial separa exc
  assert.equal(p.inclusao,true,'loja nova não tem % hoje: inclusão');assert.equal(p.alteracao,true,'casa muda de 20% para 75%: alteração');
  assert.deepEqual(p.exclusoes.map(x=>[x.nome,x.percentual]),[['Loja antiga',80]],'exclusão leva o % de hoje');
  antiga.foraDoRateio=false;c=E.calcular(d);assert.equal(E.pedidoEquatorial(d,c,us.id).exclusoes.length,0,'voltar ao rateio desfaz a exclusão');});
+
+/* 1.10.71: o mesmo cliente não pode ter dois rateios salvos no mesmo mês no histórico. */
+test('rateios do mesmo cliente no mesmo mês são achados para substituir; outro mês ou cliente não',()=>{
+  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+  const src=fs.readFileSync(path.join(__dirname,'../solar-distribution/app.js'),'utf8');
+  const ini=src.indexOf('function mesLocal('),fim=src.indexOf('function renderHistorico(');
+  assert.ok(ini>0&&fim>ini,'funções da regra encontradas');
+  const ctx=vm.createContext({data:{rateios:[
+    {id:'r1',clienteId:'c1',savedAt:new Date(2026,11,2,10).toISOString()},
+    {id:'r2',clienteId:'c1',savedAt:new Date(2026,11,4,10).toISOString()},
+    {id:'r3',clienteId:'c1',savedAt:new Date(2026,10,20,10).toISOString()},
+    {id:'r4',clienteId:'c2',savedAt:new Date(2026,11,3,10).toISOString()}]}});
+  vm.runInContext(src.slice(ini,fim),ctx);
+  const ids=vm.runInContext('rateiosMesmoMes("c1",new Date(2026,11,5,9)).map(r=>r.id).join(",")',ctx);
+  assert.equal(ids,'r2,r1','os dois de dezembro do c1, mais novo primeiro');
+  assert.equal(vm.runInContext('rateiosMesmoMes("c1",new Date(2027,0,5)).length',ctx),0);
+  const txt=vm.runInContext('textoRateioRepetido({nome:"Cliente"},rateiosMesmoMes("c1",new Date(2026,11,5)))',ctx);
+  assert.match(txt,/Já existem 2 rateios de Cliente/);
+});

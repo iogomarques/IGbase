@@ -159,3 +159,75 @@ test('enviar-fatura preserva extensão .pdf ao truncar nomes com mais de 120 car
   assert.ok(res && res.length === 120 && res.endsWith('.pdf'), 'nome longo deve ter 120 chars e terminar em .pdf');
   assert.equal(truncar('arquivo.txt'), null, 'não-PDF deve ser rejeitado');
 });
+
+/* 1.10.71: o mesmo cliente não pode ter duas faturas do mesmo mês no histórico. */
+function historicoEngine(quotes, { confirma = true, historico = null, draft } = {}) {
+  const e = engine();
+  const grab = (name) => { const i = html.indexOf('function ' + name + '('); let d = 0; for (let k = html.indexOf('{', i); k < html.length; k++) { if (html[k] === '{') d++; else if (html[k] === '}') { d--; if (!d) return html.slice(i, k + 1); } } };
+  vm.runInContext(['limparTextoExibicao', 'textoBusca', 'isoDia', 'referenciaPeriodo'].map(grab).join('\n'), e);
+  const r = { salvos: null, perguntas: [], status: [], pdfsApagados: null };
+  Object.assign(e, {
+    salvandoHistorico: false,
+    historicoAutomatico: historico,
+    state: { lastDraft: draft || { clientId: 'c-1', referencia: '11/2026', scope: { total: 150 } }, quotes },
+    confirm: (t) => { r.perguntas.push(t); return confirma; },
+    clienteDoDocumento: () => ({ nome: 'Cliente Teste' }),
+    totalDocumento: (d) => (d && d.scope ? d.scope.total : null),
+    guardarPdfEquatorialNaFatura: async () => '',
+    saveQuotes: async (qs) => { r.salvos = qs; return true; },
+    apagarPdfsEquatorialSemUso: (rem) => { r.pdfsApagados = rem; },
+    limparRascunho: () => {},
+    statusHistorico: (t, erro) => { r.status.push([t, erro]); },
+  });
+  vm.runInContext(html.slice(html.indexOf('async function salvarHistoricoAutomatico(){'), html.indexOf('function statusHistorico(')), e);
+  return { e, r };
+}
+
+test('mesmo mês em outra sessão: pergunta e a nova fatura substitui a anterior (mantém id e envios)', async () => {
+  const antiga = { id: 'q-1', clientId: 'c-1', referencia: 'Novembro/2026', createdAt: '2026-12-01T10:00:00.000Z', scope: { total: 150 }, envios: [{ id: 'em-1', em: '2026-12-02T10:00:00.000Z', para: 'a@exemplo.com' }] };
+  const outroMes = { id: 'q-2', clientId: 'c-1', referencia: '10/2026', createdAt: '2026-11-01T10:00:00.000Z' };
+  const outroCliente = { id: 'q-3', clientId: 'c-2', referencia: '11/2026', createdAt: '2026-12-01T10:00:00.000Z' };
+  const { e, r } = historicoEngine([antiga, outroMes, outroCliente]);
+  await e.salvarHistoricoAutomatico();
+  assert.equal(r.perguntas.length, 1);
+  assert.match(r.perguntas[0], /Já existe uma fatura de Cliente Teste/);
+  assert.match(r.perguntas[0], /\(igual\)/);
+  assert.equal(r.salvos.length, 3, 'continua 1 fatura de 11/2026 do cliente, mais as outras');
+  const nov = r.salvos.filter((q) => q.clientId === 'c-1' && /11|novembro/i.test(q.referencia));
+  assert.equal(nov.length, 1);
+  assert.equal(nov[0].id, 'q-1');
+  assert.equal(nov[0].createdAt, '2026-12-01T10:00:00.000Z');
+  assert.equal(nov[0].envios.length, 1);
+});
+
+test('mesmo mês: cancelar não salva nada', async () => {
+  const antiga = { id: 'q-1', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-01T10:00:00.000Z' };
+  const { e, r } = historicoEngine([antiga], { confirma: false });
+  await e.salvarHistoricoAutomatico();
+  assert.equal(r.salvos, null);
+  assert.equal(r.status.at(-1)[1], true);
+});
+
+test('faturas repetidas antigas do mesmo mês viram uma só, com os envios de todas', async () => {
+  const a = { id: 'q-a', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-01T10:00:00.000Z', envios: [{ id: 'e1', em: '2026-12-01T11:00:00.000Z', para: 'x' }] };
+  const b = { id: 'q-b', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-03T10:00:00.000Z', envios: [{ id: 'e2', em: '2026-12-03T11:00:00.000Z', para: 'x' }] };
+  const { e, r } = historicoEngine([a, b]);
+  await e.salvarHistoricoAutomatico();
+  assert.match(r.perguntas[0], /Já existem 2 faturas/);
+  assert.equal(r.salvos.length, 1);
+  assert.equal(r.salvos[0].id, 'q-b', 'a mais recente é a que fica');
+  assert.deepEqual([...r.salvos[0].envios.map((x) => x.id)], ['e1', 'e2']);
+  assert.deepEqual([...r.pdfsApagados.map((x) => x.id)], ['q-a']);
+});
+
+test('recalcular na mesma sessão substitui sem perguntar; mês diferente salva sem perguntar', async () => {
+  const atual = { id: 'q-1', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-01T10:00:00.000Z' };
+  const mesma = historicoEngine([atual], { historico: { id: 'q-1' } });
+  await mesma.e.salvarHistoricoAutomatico();
+  assert.equal(mesma.r.perguntas.length, 0);
+  assert.equal(mesma.r.salvos.length, 1);
+  const outro = historicoEngine([atual], { draft: { clientId: 'c-1', referencia: '12/2026' } });
+  await outro.e.salvarHistoricoAutomatico();
+  assert.equal(outro.r.perguntas.length, 0);
+  assert.equal(outro.r.salvos.length, 2);
+});
