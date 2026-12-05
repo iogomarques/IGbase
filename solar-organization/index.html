@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.72">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.73">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -471,7 +471,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.72"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.72"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.72"><script src="/shared/account.js?v=1.10.72"></script><script src="/shared/login.js?v=1.10.72"></script><script src="/shared/falta.js?v=1.10.72"></script><script src="/shared/navegacao.js?v=1.10.72"></script><script src="/shared/version.js?v=1.10.72"></script></head>
+<script src="/shared/companies.js?v=1.10.73"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.73"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.73"><script src="/shared/account.js?v=1.10.73"></script><script src="/shared/login.js?v=1.10.73"></script><script src="/shared/falta.js?v=1.10.73"></script><script src="/shared/navegacao.js?v=1.10.73"></script><script src="/shared/version.js?v=1.10.73"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -486,7 +486,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.72</div>
+  <div class="version" data-ig-version>IG Base v1.10.73</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1259,7 +1259,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.72#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.73#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1648,7 +1648,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.72#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.73#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -1901,7 +1901,7 @@ function onCalcular(){var opcoes=arguments[0];
   if(modoLancamentoFormulario==='fatura' && !importacaoFormulario){faltaCampo(document.getElementById('eq-arquivo')&&document.getElementById('eq-arquivo').closest('fieldset'),'Leia a fatura e aplique os dados conferidos antes de calcular, ou escolha Lançamento manual.');return;}
   if(completarVariacaoContaGd2(true)===false)return;
   /* Campo do mês vazio conta como 0. Antes de calcular, destaca os vazios: o usuário preenche ou clica de novo para usar 0. */
-  var vazios=[].slice.call(document.querySelectorAll('.in-mensal')).filter(function(i){return i.type!=='checkbox'&&!i.disabled&&i.offsetParent!==null&&!i.value.trim();}),assinaturaVazios=vazios.map(function(i){return i.dataset.chave;}).join(',');
+  var vazios=[].slice.call(document.querySelectorAll('.in-mensal:not(.in-tarifa)')).filter(function(i){return i.type!=='checkbox'&&!i.disabled&&i.offsetParent!==null&&!i.value.trim();}),assinaturaVazios=vazios.map(function(i){return i.dataset.chave;}).join(',');
   if(vazios.length&&assinaturaVazios!==avisoVaziosCalculo){avisoVaziosCalculo=assinaturaVazios;toast(vazios.length+(vazios.length>1?' campos do mês estão vazios':' campo do mês está vazio')+' (em laranja): vazio conta como 0. Preencha, ou clique em "Calcular orçamento" de novo para usar 0.');if(window.IGFalta)IGFalta.marcarTodos(vazios.map(function(i){return [i,'Vazio conta como 0. Preencha ou clique em Calcular de novo para usar 0.'];}));return;}
   if(!vazios.length)avisoVaziosCalculo='';
   var c = selectedClient(); if(!c) return;
@@ -2073,7 +2073,8 @@ async function salvarHistoricoAutomatico(){
     if(!await saveQuotes(quotes)){statusHistorico('Calculado, mas não foi possível salvar no histórico. Confira a conexão e clique em "Salvar no histórico".',true);return;}
     var removidas=state.quotes.filter(function(x){return idsFora.indexOf(x.id)>=0;});
     state.quotes=quotes;historicoAutomatico={id:q.id};limparRascunho(q.clientId);
-    if(removidas.length)apagarPdfsEquatorialSemUso(removidas);
+    /* 1.10.73 (revisão R3): o PDF da fatura substituída (alvo) também sai do Storage se não estiver mais em uso. */
+    var candidatosPdf=(alvo?[alvo]:[]).concat(removidas);if(candidatosPdf.length)apagarPdfsEquatorialSemUso(candidatosPdf);
     statusHistorico((alvo?'Fatura atualizada no histórico.':'Calculado e salvo no histórico.')+(removidas.length?' A fatura repetida do mesmo mês foi substituída.':'')+(avisoPdf?' '+avisoPdf:''),false);
   }finally{salvandoHistorico=false;}
 }
@@ -2099,7 +2100,7 @@ function textoFaturaRepetida(d,repetidas){
 function juntarEnvios(envios,repetidas){
   var todos=(envios||[]).slice(),vistos={};
   repetidas.forEach(function(x){(x.envios||[]).forEach(function(e){todos.push(e);});});
-  todos=todos.filter(function(e){var k=e.id||(e.em+'|'+e.para);if(vistos[k])return false;vistos[k]=true;return true;})
+  todos=todos.filter(function(e){var k=e.id||e.idEmpresa||(e.em+'|'+e.para);if(vistos[k])return false;vistos[k]=true;return true;})
     .sort(function(a,b){return String(a.em||'').localeCompare(String(b.em||''));});
   return todos.length?copiarDados(todos):undefined;
 }
@@ -3348,6 +3349,14 @@ function duplicarQuote(id){
     if(el.type === 'checkbox') el.checked = !!q.valoresEntrada[chave];
     else el.value = numeroParaFormulario(q.valoresEntrada[chave]);
   });
+  /* 1.10.73 (revisão R1): preço do kWh e bandeira são os da própria fatura escolhida (fixosEntrada),
+     não os da última fatura do cliente que o formulário novo traz. */
+  if(typeof TARIFAS_DO_MES !== 'undefined')TARIFAS_DO_MES.forEach(function(chave){
+    var v = q.fixosEntrada && q.fixosEntrada[chave], el = document.querySelector('.in-tarifa[data-chave="'+chave+'"]');
+    if(el && typeof v === 'number' && isFinite(v)) el.value = numeroParaFormulario(v);
+  });
+  var origemT = document.getElementById('tarifas-mes-origem');
+  if(origemT && q.fixosEntrada) origemT.textContent = 'Cobrança: kWh × (preço × (1 − desconto) + bandeira). Preenchidos com os da fatura de ' + (q.referencia || 'origem') + ' (a que está sendo corrigida/usada como base). Ajuste aqui se precisar.';
   if(q.itens && q.itens.length){
     var profile = getProfile(selectedClient().profileId);
     var wrap = document.getElementById('pontos-container');
@@ -4008,7 +4017,7 @@ async function confirmarEnvioEmail(){
   /* 1.10.72 (pedido do usuário): sem e-mail do cliente, a fatura vai só para a empresa. */
   if(para && !emailValidoEnvio(para)){ faltaCampo('#env-para','Confira o e-mail do cliente (ou deixe em branco para enviar só para a empresa).'); return; }
   if(!para && !paraEmpresa){ faltaCampo('#env-para', envioEmailAberto.empresa ? 'Informe o e-mail do cliente ou marque o envio para a empresa.' : 'Informe o e-mail do cliente. A empresa emissora não tem e-mail cadastrado.'); return; }
-  if(!assunto){ faltaCampo('#env-assunto','Informe o assunto.'); return; }
+  if(para && !assunto){ faltaCampo('#env-assunto','Informe o assunto.'); return; }
   if(state.lastDraft!==d || state.faturaDesatualizada){ st.textContent='Os dados mudaram. Feche, calcule novamente e envie.'; return; }
   enviandoEmail=true; if(botao){ botao.disabled=true; botao.textContent='Enviando…'; } st.textContent='Gerando os PDFs…';
   var clienteOk=false, registro=null;
@@ -4051,7 +4060,7 @@ async function confirmarEnvioEmail(){
     /* Guarda o e-mail no cadastro, se ainda não tinha, e registra o envio na fatura do histórico. */
     var cadastro=state.clients.find(function(c){ return c.id===d.clientId; });
     if(para && cadastro && !cadastro.email && salvarNoCadastro){ var clientes=state.clients.map(function(c){ return c.id===cadastro.id ? Object.assign({},c,{email:para}) : c; }); if(await saveClients(clientes)) state.clients=clientes; }
-    var alvo=state.quotes.find(function(x){ return (historicoAutomatico && x.id===historicoAutomatico.id) || (x.clientId===d.clientId && x.referencia===d.referencia); });
+    var alvo=state.quotes.find(function(x){ return (historicoAutomatico && x.id===historicoAutomatico.id) || (x.clientId===d.clientId && mesmoMesReferencia(x.referencia,d.referencia)); });
     if(alvo){
       var extra={};
       /* PDF da Equatorial escolhido agora numa fatura do histórico: fica guardado para os próximos envios. */
@@ -5157,9 +5166,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.72';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.72-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.73';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.73-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.73: Organization: Corrigir/Atualizar uma fatura antiga mantém o preço do kWh e a bandeira dela (não pega os da última fatura); preço ou bandeira vazios bloqueiam o cálculo já no 1º clique; ao substituir fatura do mesmo mês, o PDF antigo da Equatorial sem uso é apagado; envio só para a empresa não exige assunto do cliente (também no Distribution).",
   "1.10.72: Organization: preço do kWh e bandeira (R$/kWh) do mês agora ficam em Dados da conta — conferir ou ajustar (vêm da última fatura ou da fatura importada) e saíram de Editar dados do cliente; o e-mail da empresa leva os 3 arquivos (fatura do cliente, fatura completa e fatura da Equatorial); cliente sem e-mail: a fatura vai só para a empresa (vale também no Distribution).",
   "1.10.71: uma fatura por cliente e mês no histórico do Organization (salvar de novo o mesmo mês pergunta e a última substitui a anterior; meses repetidos antigos ficam marcados) e um rateio por cliente e mês no Distribution",
   "1.10.70: envio por e-mail mais seguro (histórico de envios mantido ao corrigir a fatura, PDF da Equatorial guardado também ao salvar à mão e apagado ao excluir o cliente, limites de tamanho conferidos antes de enviar)",

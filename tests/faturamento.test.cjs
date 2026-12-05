@@ -134,6 +134,7 @@ test('atualizar/recalcular fatura no histórico preserva registros anteriores de
     },
     guardarPdfEquatorialNaFatura: async () => '',
     saveQuotes: async (qs) => { salvos = qs; return true; },
+    apagarPdfsEquatorialSemUso: () => {},
     limparRascunho: () => {},
     statusHistorico: () => {},
   });
@@ -217,7 +218,7 @@ test('faturas repetidas antigas do mesmo mês viram uma só, com os envios de to
   assert.equal(r.salvos.length, 1);
   assert.equal(r.salvos[0].id, 'q-b', 'a mais recente é a que fica');
   assert.deepEqual([...r.salvos[0].envios.map((x) => x.id)], ['e1', 'e2']);
-  assert.deepEqual([...r.pdfsApagados.map((x) => x.id)], ['q-a']);
+  assert.deepEqual([...r.pdfsApagados.map((x) => x.id)], ['q-b', 'q-a'], 'substituída e repetida vão para a limpeza (só apaga PDF sem uso)');
 });
 
 test('recalcular na mesma sessão substitui sem perguntar; mês diferente salva sem perguntar', async () => {
@@ -251,4 +252,23 @@ test('bandeira é cobrada por kWh, sem desconto: 0,10 R$/kWh soma exatamente 0,1
     const diferenca = total(0.1) - total(0);
     assert.ok(Math.abs(diferenca - 0.1 * kwh) < 1e-6, preset + ': bandeira somou ' + diferenca + ' em vez de ' + (0.1 * kwh));
   }
+});
+
+test('1.10.73 (R3): substituir 1 fatura do mesmo mês manda a antiga para a limpeza do PDF da Equatorial', async () => {
+  const antiga = { id: 'q-1', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-01T10:00:00.000Z', importacaoEquatorial: { pdfCaminho: 'u/antigo.pdf' } };
+  const { e, r } = historicoEngine([antiga]);
+  await e.salvarHistoricoAutomatico();
+  assert.equal(r.salvos.length, 1);
+  assert.deepEqual([...r.pdfsApagados.map((x) => x.id)], ['q-1']);
+  assert.equal(r.pdfsApagados[0].importacaoEquatorial.pdfCaminho, 'u/antigo.pdf', 'vai a versão antiga, com o caminho antigo');
+});
+
+test('1.10.73 (M1): envios só para a empresa (sem id) não se perdem nem duplicam ao juntar', async () => {
+  const soEmp1 = { em: '2026-12-01T11:00:00.000Z', para: '', soEmpresa: true, idEmpresa: 'emp-1' };
+  const soEmp2 = { em: '2026-12-01T11:00:00.000Z', para: '', soEmpresa: true, idEmpresa: 'emp-2' };
+  const a = { id: 'q-a', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-01T10:00:00.000Z', envios: [soEmp1, soEmp2] };
+  const b = { id: 'q-b', clientId: 'c-1', referencia: '11/2026', createdAt: '2026-12-03T10:00:00.000Z', envios: [soEmp1] };
+  const { e, r } = historicoEngine([a, b]);
+  await e.salvarHistoricoAutomatico();
+  assert.deepEqual([...r.salvos[0].envios.map((x) => x.idEmpresa)], ['emp-1', 'emp-2']);
 });
