@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.74">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.75">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -214,6 +214,10 @@
   .igb-cl-list li svg{ flex:none; margin-right:10px; margin-top:2px; color:#3f8f4a; }
   .igb-cl-btn{ width:100%; border:none; border-radius:12px; background:#2f663f; color:#fff; font-weight:600; font-size:15px; padding:12px; cursor:pointer; }
   .igb-cl-btn:hover{ background:#254f31; }
+  .igb-cl-btn{ font-family:inherit; }
+  .igb-cl-btn:focus-visible{ outline:2px solid #3f8f4a; outline-offset:3px; }
+  .igb-cl-old{ margin:0 0 16px; font-size:13px; color:#5b665a; }
+  .igb-cl-old summary{ cursor:pointer; font-weight:600; color:#2f663f; margin-bottom:10px; }
 
   #toast-root{ position:fixed; bottom:20px; left:50%; transform:translateX(-50%); z-index:100; }
   .toast{ background: var(--ink); color:#fff; padding:10px 18px; border-radius: var(--radius-s); font-size:13.5px; box-shadow: 0 6px 20px rgba(0,0,0,.25); max-width: 80vw; }
@@ -472,7 +476,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.74"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.74"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.74"><script src="/shared/account.js?v=1.10.74"></script><script src="/shared/login.js?v=1.10.74"></script><script src="/shared/falta.js?v=1.10.74"></script><script src="/shared/navegacao.js?v=1.10.74"></script><script src="/shared/version.js?v=1.10.74"></script></head>
+<script src="/shared/companies.js?v=1.10.75"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.75"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.75"><script src="/shared/account.js?v=1.10.75"></script><script src="/shared/login.js?v=1.10.75"></script><script src="/shared/falta.js?v=1.10.75"></script><script src="/shared/navegacao.js?v=1.10.75"></script><script src="/shared/version.js?v=1.10.75"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -487,7 +491,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.74</div>
+  <div class="version" data-ig-version>IG Base v1.10.75</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1260,7 +1264,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.74#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.75#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1649,7 +1653,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.74#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.75#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -5012,8 +5016,8 @@ function renderAuthScreen(){
   var loginPlaceholder = authMode === 'signin' ? 'voce@exemplo.com ou seu usuário' : 'voce@exemplo.com';
   document.getElementById('auth-root').innerHTML =
     '<div class="auth-screen"><div class="auth-card">' +
-      '<div class="brand" style="flex-direction:column;text-align:center;margin-bottom:18px">' + sunIconSvg('clamp(90px,22vw,130px)') + '<span style="color:var(--ink-soft);font-size:12.5px;margin-top:6px">orçamentos de aluguel de usinas</span></div>' +
-      '<p class="hint"><a href="/#entrar">Entrar pelo IG Base e acessar todos os subsites</a></p>' +
+      '<div class="brand" style="flex-direction:column;text-align:center;margin-bottom:18px">' + sunIconSvg('clamp(90px,22vw,130px)') + '<span style="color:var(--ink-soft);font-size:12.5px;margin-top:6px">faturamento do aluguel de usinas</span></div>' +
+      '<p class="hint">A mesma conta vale para todos os sistemas do IG Base.</p>' +
       /* 1.10.61 (pedido do usuário): só cria conta quem teve o e-mail liberado pelo administrador da IG Solar. */
       '<div class="auth-tabs">' +
         '<button class="auth-tab-btn' + (authMode==='signin'?' active':'') + '" data-action="auth-set-mode" data-mode="signin">Entrar</button>' +
@@ -5023,7 +5027,7 @@ function renderAuthScreen(){
       msgHtml +
       usernameFieldHtml +
       '<div class="field"><label>' + loginLabel + '</label><input type="text" id="auth-email" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="' + loginPlaceholder + '"></div>' +
-      '<div class="field"><label>Senha</label><input type="password" id="auth-password" autocomplete="' + (authMode==='signin'?'current-password':'new-password') + '" placeholder="••••••••"></div>' +
+      '<div class="field"><label>Senha</label><input type="password" id="auth-password" autocomplete="' + (authMode==='signin'?'current-password':'new-password') + '" placeholder="Sua senha"></div>' +
       '<div class="btn-row"><button class="btn btn-primary btn-block" style="width:100%;justify-content:center" data-action="' + (authMode==='signin'?'sign-in':'sign-up') + '">' + (authMode==='signin'?'Entrar':'Criar conta') + '</button></div>' +
     '</div></div>';
   document.getElementById('app-root').style.display = 'none';
@@ -5175,9 +5179,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.74';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.74-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.75';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.75-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.75: visual: as novidades mostram só as 3 mais recentes (as anteriores ficam recolhidas) e só aparecem para quem entrou; o rodapé do IG Base não mostra mais um aviso fixo de sistemas operacionais; cartões do IG Base alinhados pelo topo; tela de entrada do Organization com o subtítulo certo (faturamento); campos e foco do teclado mais claros no login, no Budget e no Suporte.",
   "1.10.74: Organization: campos de preço do kWh e bandeira alinhados com os demais em Dados do mês; histórico em ordem pelo mês da fatura (mais recente primeiro), não pela ordem em que foi salva; PDF de uso interno passa a se chamar AAAA MM CLIENTE RESUMO. Distribution: rateios salvos em ordem de data.",
   "1.10.73: Organization: Corrigir/Atualizar uma fatura antiga mantém o preço do kWh e a bandeira dela (não pega os da última fatura); preço ou bandeira vazios bloqueiam o cálculo já no 1º clique; ao substituir fatura do mesmo mês, o PDF antigo da Equatorial sem uso é apagado; envio só para a empresa não exige assunto do cliente (também no Distribution).",
   "1.10.72: Organization: preço do kWh e bandeira (R$/kWh) do mês agora ficam em Dados da conta — conferir ou ajustar (vêm da última fatura ou da fatura importada) e saíram de Editar dados do cliente; o e-mail da empresa leva os 3 arquivos (fatura do cliente, fatura completa e fatura da Equatorial); cliente sem e-mail: a fatura vai só para a empresa (vale também no Distribution).",
@@ -5195,7 +5200,11 @@ function igbMostrarChangelog(){
   if(document.getElementById('igb-cl-overlay')) return;
   var check = '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
   var spark = '<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z"/></svg>';
-  var itens = IG_BASE_CHANGELOG.map(function(t){ return '<li>' + check + '<span>' + escapeHtml(t) + '</span></li>'; }).join('');
+  function li(t){ return '<li>' + check + '<span>' + escapeHtml(t) + '</span></li>'; }
+  /* Só as 3 mais recentes à vista; as anteriores ficam recolhidas (antes era um paredão de texto). */
+  var itens = IG_BASE_CHANGELOG.slice(0,3).map(li).join('');
+  var antigas = IG_BASE_CHANGELOG.slice(3);
+  var antigasHtml = antigas.length ? '<details class="igb-cl-old"><summary>Atualizações anteriores (' + antigas.length + ')</summary><ul class="igb-cl-list">' + antigas.map(li).join('') + '</ul></details>' : '';
   var wrap = document.createElement('div');
   wrap.id = 'igb-cl-overlay';
   wrap.className = 'igb-cl-overlay';
@@ -5204,7 +5213,7 @@ function igbMostrarChangelog(){
       '<div class="igb-cl-top"><span class="igb-cl-badge">' + spark + '</span><span class="igb-cl-ver">Versão ' + escapeHtml(IG_BASE_VERSION) + '</span></div>' +
       '<h2 class="igb-cl-title" id="igb-cl-title">Novidades do IG Base</h2>' +
       '<p class="igb-cl-sub">Veja o que mudou nesta atualização:</p>' +
-      '<ul class="igb-cl-list">' + itens + '</ul>' +
+      '<ul class="igb-cl-list">' + itens + '</ul>' + antigasHtml +
       '<button type="button" class="igb-cl-btn" id="igb-cl-ok">Entendi</button>' +
     '</div>';
   function fechar(){
@@ -5218,7 +5227,7 @@ function igbMostrarChangelog(){
   document.body.appendChild(wrap);
   var ok = document.getElementById('igb-cl-ok');
   ok.addEventListener('click', fechar);
-  ok.focus();
+  ok.focus({preventScroll:true});
 }
 function mostrarVersaoNoRodape(){
   var el = document.querySelector('#app-footer .version');
