@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.75">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.76">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -157,7 +157,7 @@
   .history-item .info b{ display:block; }
   .history-item .info span{ font-size:12.5px; color: var(--ink-soft); }
 
-  .modal-overlay{ position:fixed; inset:0; background: rgba(22,36,29,.4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display:flex; align-items:flex-start; justify-content:center; padding: 40px 16px; overflow-y:auto; z-index:50; animation: overlayIn .18s var(--ease); }
+  .modal-overlay{ position:fixed; inset:0; background: rgba(22,36,29,.4); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); display:flex; align-items:flex-start; justify-content:center; padding: 40px 16px; overflow-y:auto; z-index:80; animation: overlayIn .18s var(--ease); }
   @keyframes overlayIn{ from{ opacity:0; } to{ opacity:1; } }
   .modal{ background: var(--surface); border-radius: var(--radius-s); width:100%; max-width:480px; padding: 22px 24px 24px; box-shadow: 0 20px 60px rgba(0,0,0,.25); animation: modalIn .2s var(--ease); }
   .modal.modal-lg{ max-width:920px; }
@@ -446,6 +446,22 @@
   .history-item{padding:18px 20px;border-radius:12px}
   .history-item .info b{font-size:15px}
   .modal{border-radius:16px;padding:26px}
+  /* 1.10.76: Iniciar novo aluguel (3 passos) */
+  .novo-aluguel{max-width:600px}
+  .novo-aluguel h2{margin:0 0 14px}
+  .na-passos{display:flex;gap:6px;list-style:none;margin:0 0 20px;padding:0;counter-reset:none}
+  .na-passos li{flex:1;display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px;color:var(--ink-soft);min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .na-passos .na-num{flex:none;display:inline-grid;place-items:center;width:22px;height:22px;border-radius:50%;background:var(--surface-2,#f0f4f2);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums}
+  .na-passos li[aria-current="step"]{border-color:var(--accent);color:var(--ink);font-weight:600}
+  .na-passos li[aria-current="step"] .na-num{background:var(--accent);color:var(--accent-ink)}
+  .na-passos li.na-feito .na-num{background:var(--accent-soft);color:var(--accent)}
+  .na-lead{margin:0 0 16px;color:var(--ink-soft);font-size:14px;line-height:1.55;max-width:60ch;text-wrap:pretty}
+  .na-lido{background:var(--accent-soft);border-radius:10px;padding:10px 12px;margin:0 0 16px;font-size:13px;line-height:1.5}
+  .na-lido p{margin:0}
+  .novo-aluguel .na-acoes{justify-content:space-between;margin-top:18px}
+  .novo-aluguel .na-confere{margin-top:14px;font-weight:600}
+  #na-status{min-height:1.5em}
+  @media(max-width:520px){.na-passos li{flex-direction:column;gap:4px;padding:8px 4px;font-size:12px;text-align:center;white-space:normal;line-height:1.2}.novo-aluguel .na-acoes .btn{flex:1;justify-content:center}}
   .auth-card{border-radius:16px}
   @media(min-width:881px) and (max-width:1180px){.quote-grid{flex-direction:column}.quote-form-col,.quote-preview-col{width:100%;flex:auto}.quote-preview-col{position:static}}
   @media(max-width:880px){
@@ -476,7 +492,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.75"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.75"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.75"><script src="/shared/account.js?v=1.10.75"></script><script src="/shared/login.js?v=1.10.75"></script><script src="/shared/falta.js?v=1.10.75"></script><script src="/shared/navegacao.js?v=1.10.75"></script><script src="/shared/version.js?v=1.10.75"></script></head>
+<script src="/shared/companies.js?v=1.10.76"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.76"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.76"><script src="/shared/account.js?v=1.10.76"></script><script src="/shared/login.js?v=1.10.76"></script><script src="/shared/falta.js?v=1.10.76"></script><script src="/shared/navegacao.js?v=1.10.76"></script><script src="/shared/version.js?v=1.10.76"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -491,7 +507,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.75</div>
+  <div class="version" data-ig-version>IG Base v1.10.76</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -510,6 +526,8 @@ function parseNumUnico(str){
   var s = String(str).trim();
   if(s === '') return 0;
   if(s.indexOf(',') > -1){ s = s.replace(/\./g,'').replace(',', '.'); }
+  /* Sem vírgula: um ponto é decimal (52.53); vários pontos em grupos de 3 são milhar (1.234.567). */
+  else if(/^-?\d{1,3}(?:\.\d{3}){2,}$/.test(s)){ s = s.replace(/\./g,''); }
   var n = parseFloat(s);
   return isNaN(n) ? 0 : n;
 }
@@ -1264,7 +1282,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.75#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.76#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1319,14 +1337,14 @@ function renderSidebar(){
     '</div>' +
     buscaClienteInputHtml() +
     '<div class="side-label">Clientes</div>' +
-    '<button class="btn-new-client" data-action="new-client">+ Novo cliente</button>' +
+    '<button class="btn-new-client" data-action="new-client">+ Iniciar novo aluguel</button>' +
     '<div class="client-list" id="client-list" aria-live="polite">' + clientRowsHtml() + '</div>';
 }
 
 function renderTopbar(){
   var el=document.getElementById('topbar'),c=selectedClient();
   var account=IGAccount.html(state.username || currentUser?.user_metadata?.username,'<button type="button" data-action="abrir-config">Configurações</button><a href="/#configuracoes">Configurações da conta no IG Base</a><button type="button" data-action="sign-out">Sair da conta</button>');
-  if(!c){el.innerHTML='<div><h1>Nenhum cliente selecionado</h1><div class="sub">Cadastre um cliente para começar a gerar orçamentos.</div></div>'+account;return;}
+  if(!c){el.innerHTML='<div><h1>Nenhum cliente selecionado</h1><div class="sub">Clique em "Iniciar novo aluguel" e comece pela fatura do cliente.</div></div>'+account;return;}
   var profile=getProfile(c.profileId),profileNome=profile?profile.nome:'(perfil não encontrado — edite o cliente)';
   el.innerHTML='<div class="client-heading"><div class="client-title-row"><h1>'+textoExibicao(c.nome)+'</h1><button type="button" class="btn edit-client-action" data-action="edit-client" data-id="'+escapeHtml(c.id)+'">Editar dados do cliente</button></div><div class="sub">'+(c.uc?'UC: '+textoExibicao(c.uc)+' · ':'')+'Perfil: '+textoExibicao(profileNome)+'</div>'+(localCliente(c)?'<div class="sub">Local: '+textoExibicao(localCliente(c))+'</div>':'')+'</div>'+account;
 }
@@ -1458,7 +1476,7 @@ function lerVigenciasModal(){
     var valores={};
     el.querySelectorAll('.vigencia-valor').forEach(function(inp){
       if(!inp.value.trim())return;
-      var n=numeroConta(inp.value);if(n===null)erro='Use valores numéricos válidos nas tarifas programadas.';else valores[inp.dataset.chave]=n;
+      var n=numeroDigitado(inp.value);if(n===null)erro='Use valores numéricos válidos nas tarifas programadas.';else valores[inp.dataset.chave]=n;
     });
     var row={id:el.dataset.id,perfilId:el.dataset.perfil,inicio:el.querySelector('.vigencia-inicio').value,valores:valores,confirmada:el.querySelector('.vigencia-confirmada').checked,observacao:el.querySelector('.vigencia-origem').value.trim()};
     var p=getProfile(row.perfilId);if(!p)erro='O perfil da tarifa programada não existe. Confira a programação.';
@@ -1653,7 +1671,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.75#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.76#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -1895,10 +1913,11 @@ function refletirValoresCalculadosNoFormulario(profile, itens){
   rows.forEach(function(row, i){
     var item = itens[i]; if(!item) return;
     var consumoInp = row.querySelector('.item-val[data-chave="'+chaveConsumo+'"]');
-    if(consumoInp) consumoInp.value = fmtNum(item[chaveConsumo]);
+    /* numeroParaFormulario (sem separador de milhar): fmtNum escrevia "1.500", que voltava como 1,5. */
+    if(consumoInp) consumoInp.value = numeroParaFormulario(item[chaveConsumo] || 0);
     if(chaveFioB){
       var fioBInp = row.querySelector('.item-val[data-chave="'+chaveFioB+'"]');
-      if(fioBInp) fioBInp.value = fmtNum(item[chaveFioB]);
+      if(fioBInp) fioBInp.value = numeroParaFormulario(item[chaveFioB] || 0);
     }
   });
 }
@@ -2314,6 +2333,16 @@ function numeroConta(t){
   if(!/^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?$/.test(t))return null;
   var n=Number(t.replace(/\./g,'').replace(',','.'));return Number.isFinite(n)?n:null;
 }
+/* 1.10.76 (pedido do usuário): número DIGITADO aceita vírgula ou ponto como decimal (52,53 ou 52.53).
+   Com vírgula, o ponto é milhar (8.086,97); sem vírgula, um ponto só é decimal e vários pontos são milhar (1.234.567).
+   O texto do PDF continua lido por numeroConta, no padrão brasileiro da Equatorial. */
+function numeroDigitado(t){
+  t=String(t || '').trim().replace(/\s/g,'');
+  if(t.indexOf(',')>-1)return numeroConta(t);
+  if(/^-?\d{1,3}(?:\.\d{3}){2,}$/.test(t))t=t.replace(/\./g,'');
+  else if(!/^-?\d+(?:\.\d+)?$/.test(t))return null;
+  var n=Number(t);return Number.isFinite(n)?n:null;
+}
 function linhasPdfConta(items){
   var rows=[];
   (items || []).filter(function(it){return it.str && it.str.trim();}).sort(function(a,b){return b.transform[5]-a.transform[5] || a.transform[4]-b.transform[4];}).forEach(function(it){
@@ -2331,11 +2360,13 @@ function lancamentosFinanceirosPdf(items){
   var its=(items || []).filter(function(it){return it.str && it.str.trim() && it.transform;});
   var hist=its.find(function(it){return /^M[ÊE]S\s*\/\s*ANO\b/i.test(it.str.trim());}),limite=hist?hist.transform[4]-10:Infinity,out=[];
   its.forEach(function(lab){
-    var nome=lab.str.trim();if(!/^(JUROS|MULTA|RELIGA[ÇC][ÃA]O|VALOR\s+CORRE[ÇC][ÃA]O|CORRE[ÇC][ÃA]O\s+MONET|ATUALIZA[ÇC][ÃA]O\s+MONET|ATUAL\.?\s+MONET)/i.test(nome))return;
+    /* 1.10.76: a iluminação pública também é lida pela posição (em algumas faturas o cabeçalho do histórico fica na mesma
+       linha do rótulo e o 52,53 descia para a linha de baixo, então o valor não era identificado). */
+    var nome=lab.str.trim(),ilum=/^CONTRIB\.?\s*(?:DE\s+)?ILUM/i.test(nome);if(!ilum && !/^(JUROS|MULTA|RELIGA[ÇC][ÃA]O|VALOR\s+CORRE[ÇC][ÃA]O|CORRE[ÇC][ÃA]O\s+MONET|ATUALIZA[ÇC][ÃA]O\s+MONET|ATUAL\.?\s+MONET)/i.test(nome))return;
     var x0=lab.transform[4],y0=lab.transform[5];
     var nums=its.filter(function(it){var x=it.transform[4];return it!==lab && Math.abs(it.transform[5]-y0)<=3 && x>x0+60 && x<limite && /^-?[\d.]*\d,\d{2}$/.test(it.str.trim());}).sort(function(a,b){return a.transform[4]-b.transform[4];});
     if(!nums.length)return;var valor=nums[nums.length-1].str.trim();
-    out.push('LANCAMENTO FINANCEIRO | '+nome.replace(/\|/g,' ')+' | '+valor);
+    out.push(ilum?'ILUMINACAO PUBLICA PDF | '+valor:'LANCAMENTO FINANCEIRO | '+nome.replace(/\|/g,' ')+' | '+valor);
   });
   return out.length?'\n'+out.join('\n'):'';
 }
@@ -2348,7 +2379,7 @@ function analisarContaEquatorial(texto, profile){
     valores[key]=value;evidencias[key]=source;
   }
   function uniqueCapture(key,regex){var matches=Array.from(t.matchAll(regex));var nums=matches.map(function(m){return numeroConta(m[1]);}).filter(function(n){return n !== null;});
-    var distinct=Array.from(new Set(nums));if(distinct.length===1)put(key,distinct[0],matches[0][0].slice(0,180));else if(distinct.length>1)avisos.push('Valores divergentes em '+key+'.');}
+    var distinct=Array.from(new Set(nums));if(distinct.length===1)put(key,distinct[0],matches[0][0].slice(0,180).replace(/,\s*$/,''));else if(distinct.length>1)avisos.push('Valores divergentes em '+key+'.');}
   uniqueCapture('saldoFinalContaKwh',/\bSALDO\s+KWH\s*[:=]?\s*([\d.,]+)/g);
   /* CRÉDITO RECEBIDO não identifica sozinho novos créditos acumulados. */
   uniqueCapture('creditoRecebidoKwh',/CREDITO\s+RECEBIDO\s+KWH\s*[:=]?\s*([\d.,]+)/g);
@@ -2361,20 +2392,25 @@ function analisarContaEquatorial(texto, profile){
   if(new Set(prices).size===1)put('valorFatura',prices[0],'Total da fatura, indicado por R$ no cabeçalho');
   else uniqueCapture('valorFatura',/(?:TOTAL\s+A\s+PAGAR|VALOR\s+DA\s+FATURA)\s*[:\s]*(?:R\$\s*)?([\d.,]+)/g);
   if(valores.valorFatura===undefined){var totalRef=/\b(?:JAN|FEV|MAR|ABR|MAI|JUN|JUL|AGO|SET|OUT|NOV|DEZ)\s*\/\s*20\d{2}\s+R\$\s*\**\s*([\d.,]+)/.exec(t);if(totalRef)put('valorFatura',numeroConta(totalRef[1]),totalRef[0]);}
-  var precosBandeira=[], sums={bandeira:[],fioB:[],multas:[],adicionais:[]}, generation=[], temLancamentosPdf=/^LANCAMENTO FINANCEIRO \|/m.test(t);
+  var precosBandeira=[], sums={bandeira:[],fioB:[],multas:[],adicionais:[]}, generation=[], temLancamentosPdf=/^LANCAMENTO FINANCEIRO \|/m.test(t), temIluminacaoPdf=/^ILUMINACAO PUBLICA PDF \|/m.test(t);
   linhas.forEach(function(line){
     var medidor=/ENERGIA\s+ATIVA\s*-\s*KWH\s+\S+\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)\s+([\d.,]+)/.exec(line);
     if(medidor){var anterior=numeroConta(medidor[1]),atual=numeroConta(medidor[2]),coef=numeroConta(medidor[3]),medido=numeroConta(medidor[4]);
       if(anterior!==null && atual!==null && coef>0 && medido!==null && Math.abs((atual-anterior)*coef-medido)<0.02){put('consumoRealKwh',medido,line);if(profile && profile.possuiItensMultiplos)put('consumoTotal',medido,line);}}
     var row=/\bKWH\b\s+([\d.,]+)\s+([\d.,]+)\s+(-?[\d.,]+)/.exec(line);
     if(row){var qty=numeroConta(row[1]), amount=numeroConta(row[3]);
-      if(/CONSUMO\s+NAO\s+COMPENSADO/.test(line)){put('energiaAtiva',qty,line);put('gastoNaoCompensado',amount,line);var unit=numeroConta(row[2]);if(unit!==null&&unit>0)put('precoKwhFatura',unit,'Preço unitário com tributos do CONSUMO NÃO COMPENSADO');}
+      /* 1.10.76: conta sem SCEE escreve "CONSUMO kWh"; é todo consumo não compensado. */
+      if(/CONSUMO\s+NAO\s+COMPENSADO/.test(line) || (/^\s*CONSUMO\s+KWH\b/.test(line) && !/SCEE/.test(t))){put('energiaAtiva',qty,line);put('gastoNaoCompensado',amount,line);var unit=numeroConta(row[2]);if(unit!==null&&unit>0)put('precoKwhFatura',unit,'Preço unitário com tributos do CONSUMO NÃO COMPENSADO');}
       if(/CONSUMO\s+SCEE/.test(line))put('compensadoKwh',qty,line);
       if(/ADC\s+BANDEIRA|ADICIONAL\s+BANDEIRA/.test(line) && amount !== null){sums.bandeira.push(amount);var unitB=numeroConta(row[2]);if(unitB!==null && unitB>0)precosBandeira.push(unitB);}
       if(/PARC\s+INJET\s+S\s*\/\s*DESC|FIO\s*B/.test(line) && amount !== null)sums.fioB.push(amount);
     }
     var nonTable=/CONTRIB.*ILUM.*?(?:PUBLICA|MUNICIPAL)\s*[-:]?\s*([\d.,]+)/.exec(line);
-    if(nonTable)put('iluminacao',numeroConta(nonTable[1]),nonTable[0]);
+    /* Com a leitura por posição disponível, ela manda: pela linha, o número do histórico de consumo podia virar
+       iluminação (um valor do histórico maior que o total da conta). */
+    if(nonTable && !temIluminacaoPdf)put('iluminacao',numeroConta(nonTable[1]),nonTable[0]);
+    var ilumPdf=/^ILUMINACAO PUBLICA PDF \| (-?[\d.,]+)\s*$/.exec(line);
+    if(ilumPdf){var vIlum=numeroConta(ilumPdf[1]);if(vIlum!==null && vIlum<0)avisos.push('Iluminação pública negativa na fatura ('+ilumPdf[1]+'): estorno ou crédito. Confira o PDF e informe o valor manualmente.');else put('iluminacao',vIlum,'CONTRIB. ILUM. PÚBLICA — valor na coluna Valor (R$) da linha');return;}
     var lanc=/^LANCAMENTO FINANCEIRO \| (.+?) \| (-?[\d.,]+)\s*$/.exec(line);
     if(lanc){var valorLanc=numeroConta(lanc[2]);if(valorLanc!==null && valorLanc>=0)(/^MULTA/.test(lanc[1])?sums.multas:sums.adicionais).push(valorLanc);else avisos.push('Lançamento financeiro exige revisão manual: '+lanc[1]+' '+lanc[2]+'.');return;}
     var fee=!temLancamentosPdf && /^\s*(MULTA|JUROS|CORRECAO\s+MONETARIA|ATUAL\.?\s+MONETARIA)\b(.*)$/.exec(line);
@@ -2386,7 +2422,7 @@ function analisarContaEquatorial(texto, profile){
       if(amount !== null && amount >= 0)(fee[1]==='MULTA'?sums.multas:sums.adicionais).push(amount);
       else avisos.push('Lançamento financeiro exige revisão manual: '+line.slice(0,180)+'. Descontos e devoluções não são somados como cobranças.');
     }
-    if(/^\s*(?:DEV\.?|DEVOLUCAO|DESCONTO|CREDITO)\b/.test(line)&&/-[\d][\d.,]*/.test(line))avisos.push('Desconto ou devolução na fatura: '+line.slice(0,180)+'. Confira o total e o repasse; não lançar novamente como adicional.');
+    if((/^\s*(?:DEV\.?|DEVOLUCAO|DESCONTO|CREDITO|ESTORNO|RESSARC\w*)\b|^\s*OCH_\d+\s*:|DUPLICIDADE\s+DE\s+PAGAMENTO/.test(line))&&/-[\d][\d.,]*/.test(line))avisos.push('Desconto ou devolução na fatura: '+line.slice(0,180)+'. Confira o total e o repasse; não lançar novamente como adicional.');
     var dates=Array.from(line.matchAll(/\b(\d{2}\/\d{2}\/20\d{2})\b/g)).map(function(m){return m[1];});
     if(!valores.leituraInicio && dates.length>=3){var start=dates[0].split('/').reverse().join('-'),end=dates[1].split('/').reverse().join('-');
       var days=(Date.parse(end)-Date.parse(start))/86400000;
@@ -2412,8 +2448,13 @@ function analisarContaEquatorial(texto, profile){
   if(generation.length){put('injecaoCicloKwh',generation.reduce(function(a,b){return a+b.kwh;},0),'Energia injetada na rede no ciclo, registrada no SCEE; não é a geração total APsystems');}
   if(!gd2 && generation.length){put('injecaoTotal',generation.reduce(function(a,b){return a+b.kwh;},0),'Geração ciclo informada no SCEE, por UC geradora');}
   if(gd2)avisos.push('GD2: consulte a geração total no APsystems para o intervalo de leitura. A energia injetada ou compensada da conta não substitui a produção total.');
+  /* 1.10.76: sem CONSUMO SCEE e sem crédito recebido (ou sem SCEE nenhum), nada foi compensado neste mês. */
+  if(valores.compensadoKwh===undefined && !ambiguos.compensadoKwh && !/CONSUMO\s+SCEE/.test(t) && valores.energiaAtiva!==undefined && (valores.consumoRealKwh===undefined || Math.abs(valores.consumoRealKwh-valores.energiaAtiva)<0.000001) && (valores.creditoRecebidoKwh===0 || !/SCEE/.test(t)))put('compensadoKwh',0,!/SCEE/.test(t)?'Fatura sem SCEE: nada compensado':'CRÉDITO RECEBIDO KWH 0,00 e nenhuma linha de CONSUMO SCEE');
   if(valores.compensadoKwh !== undefined){
-    if(valores.energiaAtiva === undefined && !(profile && profile.possuiItensMultiplos) && /CONSUMO\s+SCEE/.test(t)){avisos.push('Consumo não compensado não identificado: confira se é zero.');}
+    /* 1.10.76: sem linha CONSUMO NÃO COMPENSADO e o medidor mostrando exatamente o compensado, o não compensado é zero
+       (kWh lidos no medidor = kWh de CONSUMO SCEE). Fora disso, continua o aviso para conferir. */
+    if(valores.energiaAtiva === undefined && !ambiguos.energiaAtiva && !/CONSUMO\s+NAO\s+COMPENSADO/.test(t) && valores.consumoRealKwh!==undefined && Math.abs(valores.consumoRealKwh-valores.compensadoKwh)<0.000001){put('energiaAtiva',0,'Sem consumo não compensado: o medidor ('+valores.consumoRealKwh+' kWh) é igual ao CONSUMO SCEE compensado');put('gastoNaoCompensado',0,'Sem linha de CONSUMO NÃO COMPENSADO na fatura');}
+    else if(valores.energiaAtiva === undefined && !(profile && profile.possuiItensMultiplos) && /CONSUMO\s+SCEE/.test(t)){avisos.push('Consumo não compensado não identificado: confira se é zero.');}
     if(valores.energiaAtiva !== undefined)put('consumoRealKwh',valores.compensadoKwh+valores.energiaAtiva,'Compensado + consumo não compensado');
     if(profile && profile.possuiItensMultiplos && valores.energiaAtiva !== undefined)put('consumoTotal',valores.compensadoKwh+valores.energiaAtiva,'Compensado + consumo não compensado: confira leitura da conta principal');
   }
@@ -2426,7 +2467,38 @@ function analisarContaEquatorial(texto, profile){
   if(!valores.uc)avisos.push('UC destinatária não identificada com segurança. Informe o código da conta na revisão; a UC geradora do SCEE não substitui a do cliente.');
   if(!/EQUATORIAL/.test(t))avisos.push('Distribuidora não identificada com segurança. Confirme que este documento é uma fatura da Equatorial.');
   if(generation.length>1)avisos.push('Há várias UCs geradoras no SCEE; a conta destinatária deve ser conferida separadamente.');
-  return {titular:titular,tributosConferencia:conferirTributosConta(texto),schema:'equatorial-v1',valores:valores,evidencias:evidencias,avisos:avisos,geradoras:generation,excedentesRecebidos:excedentes,gd2:gd2};
+  /* 1.10.76: injeção compensada de UC que não está na GERAÇÃO CICLO (ex.: crédito de outra usina). Só avisa;
+     a geração do ciclo continua sendo a das UCs listadas no SCEE. */
+  var geradorasCiclo=generation.map(function(g){return g.uc.replace(/\D/g,'').replace(/^0+/,'');});
+  linhas.forEach(function(line){var inj=/INJECAO\s+SCEE\s*-\s*UC\s+([\d.\-]+)[^\n]*?\bKWH\b\s+([\d.,]+)/.exec(line);if(!inj)return;var k=inj[1].replace(/\D/g,'').replace(/^0+/,'');
+    if(k && geradorasCiclo.indexOf(k)<0)avisos.push('A fatura compensou '+inj[2]+' kWh da UC '+inj[1]+' (INJEÇÃO SCEE), que não aparece na GERAÇÃO CICLO. Pode ser crédito de outra usina ou saldo acumulado: confira o rateio e a geração antes de faturar.');});
+  /* 1.10.76: tipo da usina pela fatura (linhas SCEE com "GD I"/"GD II"). Só avisa quando não bate com o perfil. */
+  var tipoGd=tipoGdFatura(t);
+  if(profile && tipoGd==='GD1' && gd2)avisos.push('A fatura indica usina GD1 ("GD I" nas linhas SCEE), mas o perfil deste cliente é de GD2. Confira o perfil em "Editar dados do cliente" antes de faturar.');
+  if(tipoGd==='misto')avisos.push('A fatura tem linhas SCEE de usinas GD1 ("GD I") e GD2 ("GD II"). Confira com o contrato qual usina é deste aluguel e o perfil do cliente.');
+  if(profile && tipoGd==='GD2' && !gd2)avisos.push('A fatura indica usina GD2 ("GD II" nas linhas SCEE), mas o perfil deste cliente é de GD1. Confira o perfil em "Editar dados do cliente" antes de faturar.');
+  return {titular:titular,tributosConferencia:conferirTributosConta(texto),schema:'equatorial-v1',valores:valores,evidencias:evidencias,avisos:avisos,geradoras:generation,excedentesRecebidos:excedentes,gd2:gd2,tipoGd:tipoGd};
+}
+/* GD1/GD2 pela fatura: a Equatorial escreve a modalidade da usina no fim das linhas SCEE ("INJEÇÃO SCEE - UC ... - GD I").
+   Devolve 'GD1', 'GD2', 'misto' (as duas na mesma conta) ou '' (a fatura não diz). Recebe texto já normalizado. */
+function tipoGdFatura(t){
+  var tipos={};
+  String(t || '').split(/\r?\n/).forEach(function(line){if(!/SCEE/.test(line))return;
+    Array.from(line.matchAll(/(?:^|[\s\-–])GD\s*(II|I|2|1)(?=\s|$|[^\w])/g)).forEach(function(m){tipos[(m[1]==='II' || m[1]==='2')?'GD2':'GD1']=true;});});
+  var k=Object.keys(tipos);return k.length===2?'misto':(k[0] || '');
+}
+/* Dados para o cadastro do novo aluguel, lidos da fatura. Tudo é sugestão: o usuário confere no passo 2. */
+function dadosCadastroFatura(texto){
+  var raw=String(texto || ''),linhas=raw.split(/\r?\n/),out={titular:'',documento:'',endereco:'',uc:'',tipoGd:tipoGdFatura(normalizarTextoConta(raw))};
+  for(var i=1;i<linhas.length;i++){var doc=/^\s*CNPJ\s*\/\s*CPF\s*:\s*([\d.\/\-]+)/i.exec(linhas[i]);if(!doc)continue;
+    var nome=linhas[i-1].trim();if(nome.length>=3 && nome.length<=180 && !/[\d<>]/.test(nome))out.titular=nome;
+    var dig=doc[1].replace(/\D/g,'');if(dig.length===11 || dig.length===14)out.documento=doc[1];
+    var end=[];for(var j=i+1;j<linhas.length && j<=i+4;j++){/* Outras colunas caem na mesma linha: datas de leitura antes e números depois de "BRASIL". */
+      var l=linhas[j].replace(/\s+(?:NOTA FISCAL|PERDAS DE|N[UÚ]MERO DA UC|CLASSIFICA).*$/i,'').replace(/^(?:[\d\/]+\s+)*\d{2}\/\d{2}\/\d{4}\s*/,'').replace(/(\bBRASIL)\b.*$/i,'').trim();if(!l)continue;end.push(l);if(/\bCEP\s*:/i.test(l))break;}
+    if(end.length && /CEP\s*:/i.test(end[end.length-1]))out.endereco=end.join(', ').replace(/,?\s*BRASIL$/i,'').trim();
+    break;}
+  try{var r=analisarContaEquatorial(raw,null);out.uc=r.valores.uc || '';if(!out.titular)out.titular=r.titular || '';}catch(e){}
+  return out;
 }
 function importacaoContaHtml(){
   var c=selectedClient(),p=c && getProfile(c.profileId),gd2=p && !perfilConsumoGD1(p);
@@ -2519,6 +2591,8 @@ function podeVincularUcConta(valor,dest){
 function atualizarConferenciaUcConta(){
   var el=document.querySelector('[data-eq-valor="uc"]'),host=document.getElementById('eq-uc-status');if(!el || !host)return;
   var dest=destinoUcConta(),ok=ucEquivalenteConta(el.value,dest.uc),opcao=document.getElementById('eq-vinculo-uc-opcao'),check=document.getElementById('eq-vincular-uc-ponto');if(opcao)opcao.hidden=!podeVincularUcConta(el.value,dest);if(check && !podeVincularUcConta(el.value,dest))check.checked=false;
+  /* 1.10.76: cliente sem UC no cadastro. A leitura achou a UC; o que falta é o cadastro. */
+  if(!ok && !chaveUcSaldo(dest.uc) && !(dest.indice>=0) && selectedClient()){host.textContent='A leitura achou a UC '+(el.value.trim() || '(não informada)')+', mas o cadastro de '+dest.nome.replace(/^Cliente — /,'')+' está sem UC. Se esta fatura é deste cliente, abra "Editar dados do cliente", informe essa UC, salve e leia o PDF de novo.';return;}
   host.textContent=(ok?'UC correspondente. ':'UC requer conferência. ')+'Fatura: '+(el.value.trim() || 'não informada')+'. '+dest.nome+': '+(dest.uc || 'UC não cadastrada')+'. '+(ok?'Pontos, traços e zeros à esquerda não alteram a identificação.':'Confira o número no PDF e o cadastro do cliente/ponto principal. Se trocar a unidade, leia o PDF novamente.');
 }
 /* 1.10.66 (pedido do usuário), só GD1: o preço do kWh e a bandeira vêm da fatura quando aparecem nela. Quando não aparecem,
@@ -2553,11 +2627,11 @@ function aplicarContaEquatorial(){
   var chosen={},error='';document.querySelectorAll('[data-eq-usar]:checked').forEach(function(check){var key=check.dataset.eqUsar,el=document.querySelector('[data-eq-valor="'+key+'"]'),raw=el.value.trim();
     if(!raw){error='Complete ou desmarque os campos vazios.';return;}
     if(['uc','referencia','leituraInicio','leituraFim'].includes(key)){chosen[key]=raw;return;}
-    var n=numeroConta(raw);if(n===null || n<0)error='Use números válidos e não negativos nos campos da fatura.';else chosen[key]=n;
+    var n=numeroDigitado(raw);if(n===null || n<0)error='Use números válidos e não negativos nos campos da fatura.';else chosen[key]=n;
   });
   if(error){toast(error);return;}var p=getProfile(c.profileId),uc=chaveUcSaldo(chosen.uc),dest=destinoUcConta();
   var vincular=podeVincularUcConta(chosen.uc,dest) && document.getElementById('eq-vincular-uc-ponto').checked;
-  if(!ucEquivalenteConta(chosen.uc,dest.uc) && !vincular){atualizarConferenciaUcConta();toast('UC da fatura: '+(chosen.uc || 'não informada')+'. '+dest.nome+': '+(dest.uc || 'não cadastrada')+'. Os números não correspondem; confira a UC no PDF e selecione/corrija o cliente ou ponto principal. Nenhuma alteração foi aplicada.');if(window.IGFalta)IGFalta.marcar('#eq-uc-status','A UC da fatura não é a do cliente. Confira o PDF ou corrija a UC em "Editar dados do cliente" e leia de novo.');return;}
+  if(!ucEquivalenteConta(chosen.uc,dest.uc) && !vincular){atualizarConferenciaUcConta();toast('UC da fatura: '+(chosen.uc || 'não informada')+'. '+dest.nome+': '+(dest.uc || 'não cadastrada')+'. Os números não correspondem; confira a UC no PDF e selecione/corrija o cliente ou ponto principal. Nenhuma alteração foi aplicada.');if(window.IGFalta)IGFalta.marcar('#eq-uc-status',!chaveUcSaldo(dest.uc)?'O cliente está sem UC no cadastro. Informe a UC em "Editar dados do cliente", salve e leia de novo.':'A UC da fatura não é a do cliente. Confira o PDF ou corrija a UC em "Editar dados do cliente" e leia de novo.');return;}
   if(chosen.referencia && !referenciaPeriodo(chosen.referencia)){toast('Informe referência válida, como Setembro/2026.');return;}
   if((chosen.leituraInicio && !dataFiltroValida(chosen.leituraInicio)) || (chosen.leituraFim && !dataFiltroValida(chosen.leituraFim)) || (chosen.leituraInicio && chosen.leituraFim && chosen.leituraInicio>=chosen.leituraFim)){toast('Confira as datas de leitura anterior e atual.');return;}
   if(vincular){var row=document.querySelectorAll('#pontos-container .ponto-row')[dest.indice];row.querySelector('.item-uc').value=chosen.uc;var principal=row.querySelector('[data-chave="pontoPrincipal"]');if(principal)principal.checked=true;}
@@ -2610,7 +2684,7 @@ function completarVariacaoContaGd2(silencioso){
   if(!p || perfilConsumoGD1(p))return;
   if(m && (m.referencia!==getReferenciaAtual() || m.identidade!==identidadeSaldoFormulario()))return;
   var gen=document.querySelector('.in-mensal[data-chave="injecaoTotal"]');if(!gen)return;if(!gen.value.trim()){faltaCampo(gen,'Informe a geração total do período no campo GD2. Zero deve ser informado explicitamente quando não houve geração.');return false;}
-  var partes=gen.value.split('+').map(numeroConta);if(partes.some(function(v){return v===null || v<0;})){faltaCampo(gen,'Confira a geração informada. Use números válidos em kWh.');return false;}var n=partes.reduce(function(a,b){return a+b;},0);
+  var partes=gen.value.split('+').map(numeroDigitado);if(partes.some(function(v){return v===null || v<0;})){faltaCampo(gen,'Confira a geração informada. Use números válidos em kWh.');return false;}var n=partes.reduce(function(a,b){return a+b;},0);
   if(silencioso && (modoLancamentoFormulario!=='fatura' || !m))return;
   var total=document.querySelector('.in-mensal[data-chave="consumoTotal"]'),check=document.getElementById('gd2-geracao-base');
   if(p.possuiItensMultiplos && p.distribuicaoAutomaticaPontos && (p.formulasCompartilhadas || []).some(function(f){return /^\s*autoConsumo\s*=\s*consumoTotal\s*-\s*injecaoNaConta\s*$/.test(f);}) && total && check && check.checked)total.value=numeroParaFormulario(n);
@@ -4305,7 +4379,7 @@ function varRowHtml(v, withCategoria){
     '<input type="text" class="v-rotulo" placeholder="Rótulo (ex: Consumo do mês)" value="' + escapeHtml(v.rotulo||'') + '">' +
     '<input type="text" class="v-chave" placeholder="chave" value="' + escapeHtml(v.chave||'') + '" data-touched="' + (v.chave?'1':'0') + '">' +
     categoriaHtml + tipoHtml +
-    '<input type="text" inputmode="decimal" class="v-padrao" placeholder="valor padrão" value="' + (v.valorPadrao!==undefined?fmtNum(v.valorPadrao):'0') + '">' +
+    '<input type="text" inputmode="decimal" class="v-padrao" placeholder="valor padrão" value="' + (v.valorPadrao!==undefined?numeroParaFormulario(v.valorPadrao):'0') + '">' +
     '<select class="v-formato">' +
       '<option value="moeda"'+(formatoVisivel==='moeda'?' selected':'')+'>R$</option>' +
       '<option value="tarifa"'+(formatoVisivel==='tarifa'?' selected':'')+'>R$/kWh</option>' +
@@ -4866,29 +4940,29 @@ function openClientModal(id){
   var root = document.getElementById('modal-root');
   var profileAtual = editing ? getProfile(editing.profileId) : (state.profiles[0]||null);
 
-  root.innerHTML =
-    '<div class="modal-overlay" data-action="close-modal-bg">' +
-      '<div class="modal" data-stop-close style="max-width:560px">' +
-        '<button class="modal-close" data-action="close-modal" aria-label="Fechar">✕</button>' +
-        '<h2>' + (editing ? 'Editar cliente' : 'Novo cliente') + '</h2>' +
+  /* 1.10.76 (pedido do usuário): cliente novo entra por "Iniciar novo aluguel", em 3 passos (fatura → dados → cobrança),
+     com UC obrigatória. Os campos têm os mesmos ids do cadastro, então saveClientFromModal continua o mesmo. */
+  var semUc = editing && !chaveUcSaldo(editing.uc);
+  var blocoDados =
         '<div class="field-row">' +
-          '<div class="field"><label>Nome do cliente</label><input type="text" id="m-nome" value="' + (editing?escapeHtml(editing.nome):'') + '" placeholder="Ex.: Leandro"></div>' +
-          '<div class="field"><label>Código da usina / UC (opcional)</label><input type="text" id="m-uc" value="' + (editing?escapeHtml(editing.uc):'') + '"></div>' +
+          '<div class="field"><label for="m-nome">Nome do cliente</label><input type="text" id="m-nome" value="' + (editing?escapeHtml(editing.nome):'') + '" placeholder="Ex.: Maria Aparecida dos Santos"></div>' +
+          '<div class="field"><label for="m-uc">UC da conta de energia</label><input type="text" id="m-uc" value="' + (editing?escapeHtml(editing.uc):'') + '" inputmode="numeric" placeholder="Ex.: 1.234.567.012-89" aria-describedby="m-uc-hint"><span class="hint" id="m-uc-hint">' + (semUc ? '<strong>Falta a UC.</strong> Sem ela a fatura importada não é reconhecida e o saldo não é localizado.' : editing ? 'É o "Número da UC" da fatura da Equatorial. Usada para reconhecer a fatura importada e localizar o saldo.' : 'Obrigatória. É o "Número da UC" da fatura da Equatorial.') + '</span></div>' +
         '</div>' +
         '<div class="field"><label>Documento do cliente (CPF/CNPJ, opcional)</label><input type="text" id="m-documento" value="' + (editing ? escapeHtml(editing.documento || editing.cpf || editing.cnpj || '') : '') + '" inputmode="numeric"></div>' +
         '<div class="field"><label>E-mail do cliente (para enviar a fatura)</label><input type="email" id="m-email" value="' + (editing?escapeHtml(editing.email||''):'') + '" autocomplete="off" placeholder="cliente@exemplo.com"><span class="hint">Opcional. Com ele, a fatura conferida pode ser enviada ao cliente direto do site.</span></div>' +
         '<div class="field"><label>Local / endereço (opcional)</label><input type="text" id="m-local" value="' + (editing ? escapeHtml(localCliente(editing)) : '') + '" placeholder="Ex.: Unidade Centro — Rua das Flores, 120"></div>' +
         '<div class="field"><label>Projeto / unidade</label><input type="text" id="m-projeto" value="' + (editing?escapeHtml(editing.projeto||''):'') + '" maxlength="500"></div>' +
-        '<div class="field"><label>Perfil de faturamento</label><select id="m-profile">' +
-          state.profiles.map(function(p){ return '<option value="'+p.id+'"'+(profileAtual&&p.id===profileAtual.id?' selected':'')+'>'+escapeHtml(p.nome)+'</option>'; }).join('') +
-        '</select></div>' +
+        '<div class="field"><label for="m-profile">Perfil de faturamento</label><select id="m-profile" aria-describedby="m-gd-hint">' +
+          state.profiles.map(function(p){ return '<option value="'+p.id+'"'+(profileAtual&&p.id===profileAtual.id?' selected':'')+'>'+escapeHtml(p.nome+rotuloGdPerfil(p))+'</option>'; }).join('') +
+        '</select><span class="hint" id="m-gd-hint"></span></div>' +
         '<div class="field" id="m-fixos-wrap"><label>Valores do contrato deste cliente</label><div id="m-fixos">' + renderClientOverridesFixos(profileAtual, editing?editing.overridesFixos:null) + '</div><span class="hint">O preço do kWh e a bandeira são conferidos a cada mês, em "Dados da conta — conferir ou ajustar" no lançamento.</span></div>' +
         (editing && editing.vigenciasTarifarias && editing.vigenciasTarifarias.length ? vigenciasTarifariasHtml(profileAtual,editing) : '') +
         '<div class="field" id="m-pontos-field" style="' + (profileAtual&&profileAtual.possuiItensMultiplos?'':'display:none') + '">' +
           '<label>Pontos de consumo (um por linha)</label>' +
           '<textarea id="m-pontos" placeholder="Casa - 12345678\nBeach Tennis - 87654321">' + escapeHtml(editing ? pontosPadraoDoCliente(editing).map(function(p){ return p.nome + (p.uc ? ' - ' + p.uc : ''); }).join('\n') : '') + '</textarea>' +
           '<span class="hint">Formato: Nome - UC (a UC é opcional). Esses nomes/UCs pré-preenchem o orçamento todo mês.</span>' +
-        '</div>' +
+        '</div>';
+  var blocoCobranca =
         '<div class="field-row">' +
           '<div class="field"><label>Chave Pix</label><input type="text" id="m-pix" value="' + (editing?escapeHtml(editing.chavePix):'') + '"></div>' +
           '<div class="field"><label>Banco</label><input type="text" id="m-banco" value="' + (editing?escapeHtml(editing.banco):'') + '"></div>' +
@@ -4901,7 +4975,13 @@ function openClientModal(id){
         '<p class="hint" style="margin:0 0 12px">Precisa da Chave Pix, do nome do beneficiário e da cidade preenchidos. O QR já sai com o valor certo de cada mês — o cliente só escaneia e confirma.</p>' +
         '<div class="field"><label>Condição de pagamento (opcional, uso interno)</label><input type="text" id="m-condicao" value="' + (editing?escapeHtml(editing.condicaoPagamento):'') + '" placeholder="Ex.: Débito automático"></div>' +
         '<label class="checkbox-field" style="margin:4px 0 4px"><input type="checkbox" id="m-paga-fatura"' + (editing&&editing.locadorPagaFatura?' checked':'') + '> Eu pago a fatura da concessionária deste cliente</label>' +
-        '<p class="hint" style="margin:0 0 12px">Quando marcado, o valor da fatura (campo "Valor da fatura" do mês) é somado ao total cobrado do cliente, sem margem — é só repasse, porque essa é a parte que eu uso pra pagar a conta. Desmarcado (padrão): o cliente paga a fatura direto pra concessionária, e eu só cobro a locação da usina.</p>' +
+        '<p class="hint" style="margin:0 0 12px">Quando marcado, o valor da fatura (campo "Valor da fatura" do mês) é somado ao total cobrado do cliente, sem margem — é só repasse, porque essa é a parte que eu uso pra pagar a conta. Desmarcado (padrão): o cliente paga a fatura direto pra concessionária, e eu só cobro a locação da usina.</p>';
+  if(!editing){ abrirNovoAluguel(root, blocoDados, blocoCobranca); return; }
+  root.innerHTML =
+    '<div class="modal-overlay" data-action="close-modal-bg">' +
+      '<div class="modal" data-stop-close style="max-width:560px">' +
+        '<button class="modal-close" data-action="close-modal" aria-label="Fechar">✕</button>' +
+        '<h2>Editar cliente</h2>' + blocoDados + blocoCobranca +
         '<div class="btn-row" style="justify-content:space-between;margin-top:8px">' +
           (editing ? '<span class="btn-row" style="margin:0"><button class="btn btn-danger" data-action="delete-client-confirm" data-id="' + editing.id + '" title="Apaga o cliente e as faturas dele do histórico">Excluir cliente</button><button class="btn" data-action="archive-client" data-id="' + editing.id + '" title="' + (editing.arquivado?'Volta para a lista de clientes':'Some da lista, mas o cadastro e o histórico ficam guardados') + '">' + (editing.arquivado?'Reativar cliente':'Arquivar cliente') + '</button></span>' : '<span></span>') +
         (editing ? '<p class="hint" style="margin:8px 0 0">Arquivar esconde o cliente da lista sem apagar nada (para ver, Filtros → Situação: Arquivados). Excluir apaga o cliente e as '+state.quotes.filter(function(q){return q.clientId===editing.id;}).length+' fatura(s) dele do histórico, sem volta.</p>' : '') +
@@ -4911,15 +4991,135 @@ function openClientModal(id){
     '</div>';
 
   configurarVigenciasModal();
+  ligarPerfilModal();
+}
+function ligarPerfilModal(){
   document.getElementById('m-profile').addEventListener('change', function(e){
     var novoProfile = getProfile(e.target.value);
     document.getElementById('m-fixos').innerHTML = renderClientOverridesFixos(novoProfile, null);
     document.getElementById('m-pontos-field').style.display = (novoProfile && novoProfile.possuiItensMultiplos) ? '' : 'none';
   });
 }
+function rotuloGdPerfil(p){ return /\bGD\s*[12]\b/i.test(p.nome || '') ? '' : ' ('+(perfilConsumoGD1(p)?'GD1':'GD2')+')'; }
+
+/* ============================================================
+   INICIAR NOVO ALUGUEL (1.10.76) — fatura → dados → cobrança
+   ============================================================ */
+var novoAluguelPdf=null, novoAluguelLeitura=0;
+function abrirNovoAluguel(root, blocoDados, blocoCobranca){
+  novoAluguelPdf=null;novoAluguelLeitura++;
+  root.innerHTML =
+    '<div class="modal-overlay" data-action="close-modal-bg">' +
+      '<div class="modal novo-aluguel" data-stop-close role="dialog" aria-modal="true" aria-labelledby="na-titulo">' +
+        '<button class="modal-close" data-action="close-modal" aria-label="Fechar">✕</button>' +
+        '<h2 id="na-titulo">Iniciar novo aluguel</h2>' +
+        '<ol class="na-passos" aria-label="Etapas">' +
+          '<li data-passo="1" aria-current="step"><span class="na-num">1</span>Fatura</li>' +
+          '<li data-passo="2"><span class="na-num">2</span>Dados do cliente</li>' +
+          '<li data-passo="3"><span class="na-num">3</span>Cobrança</li>' +
+        '</ol>' +
+        '<section class="na-passo" data-passo="1">' +
+          '<p class="na-lead">Comece pela fatura mais recente da Equatorial deste cliente. O site lê o nome, a UC, o CPF/CNPJ, o endereço e o tipo da usina (GD1 ou GD2), e você confere tudo no próximo passo.</p>' +
+          '<div class="field"><label for="na-pdf">Fatura em PDF</label><input type="file" id="na-pdf" accept="application/pdf,.pdf"></div>' +
+          '<p class="hint" id="na-status" role="status">A fatura é lida neste navegador. Ela fica anexada para a primeira conferência do mês.</p>' +
+          '<div class="btn-row na-acoes"><button type="button" class="btn btn-ghost" data-action="na-pular">Digitar sem fatura</button><button type="button" class="btn btn-primary" data-action="na-ler">Ler fatura</button></div>' +
+        '</section>' +
+        '<section class="na-passo" data-passo="2" hidden>' +
+          '<div id="na-lido"></div>' + blocoDados +
+          '<label class="checkbox-field na-confere"><input type="checkbox" id="na-conferi"> Conferi o nome, a UC e o perfil de faturamento com a fatura.</label>' +
+          '<div class="btn-row na-acoes"><button type="button" class="btn" data-action="na-ir" data-passo="1">Voltar</button><button type="button" class="btn btn-primary" data-action="na-ir" data-passo="3">Continuar</button></div>' +
+        '</section>' +
+        '<section class="na-passo" data-passo="3" hidden>' +
+          '<p class="na-lead">Como o cliente vai pagar. Tudo aqui pode ser ajustado depois em "Editar dados do cliente".</p>' + blocoCobranca +
+          '<div class="btn-row na-acoes"><button type="button" class="btn" data-action="na-ir" data-passo="2">Voltar</button><button type="button" class="btn btn-primary" data-action="save-client" data-id="">Salvar e começar</button></div>' +
+        '</section>' +
+      '</div>' +
+    '</div>';
+  ligarPerfilModal();
+  document.getElementById('m-uc').addEventListener('input', avisoUcRepetidaNovoAluguel);
+  var pdf=document.getElementById('na-pdf');if(pdf)pdf.focus();
+}
+function passoNovoAluguel(){var s=document.querySelector('.novo-aluguel .na-passo:not([hidden])');return s?Number(s.dataset.passo):0;}
+function irPassoNovoAluguel(n){
+  if(n===3 && passoNovoAluguel()===2 && !validarDadosNovoAluguel())return;
+  document.querySelectorAll('.novo-aluguel .na-passo').forEach(function(s){s.hidden=Number(s.dataset.passo)!==n;});
+  document.querySelectorAll('.novo-aluguel .na-passos li').forEach(function(li){var p=Number(li.dataset.passo);if(p===n)li.setAttribute('aria-current','step');else li.removeAttribute('aria-current');li.classList.toggle('na-feito',p<n);});
+  var ov=document.querySelector('.modal-overlay');if(ov)ov.scrollTop=0;
+  var alvo=document.querySelector('.novo-aluguel .na-passo[data-passo="'+n+'"] input:not([type=hidden]), .novo-aluguel .na-passo[data-passo="'+n+'"] select');if(alvo)alvo.focus({preventScroll:true});
+}
+function validarDadosNovoAluguel(){
+  if(!limparTextoExibicao(txt('m-nome'))){faltaCampo('#m-nome','Informe o nome do cliente.');return false;}
+  if(!chaveUcSaldo(txt('m-uc'))){faltaCampo('#m-uc','Informe a UC da conta de energia. Ela está na fatura, em "Número da UC".');return false;}
+  if(txt('m-email') && !emailValidoEnvio(txt('m-email'))){faltaCampo('#m-email','Confira o e-mail do cliente (ex.: cliente@exemplo.com).');return false;}
+  var conf=document.getElementById('na-conferi');if(conf && !conf.checked){faltaCampo('#na-conferi','Confira o nome, a UC e o perfil com a fatura e marque esta caixa.');return false;}
+  return true;
+}
+function avisoUcRepetidaNovoAluguel(){
+  var hint=document.getElementById('m-uc-hint'),uc=txt('m-uc');if(!hint)return;
+  var igual=chaveUcSaldo(uc) && state.clients.find(function(c){return ucEquivalenteConta(c.uc,uc);});
+  hint.innerHTML=igual?'<strong>Já existe um cliente com esta UC:</strong> '+escapeHtml(igual.nome)+(igual.arquivado?' (arquivado)':'')+'. Confira antes de criar outro.':'Obrigatória. É o "Número da UC" da fatura da Equatorial.';
+}
+function perfilSugeridoGd(tipo){
+  var ps=state.profiles || [];
+  if(tipo==='GD1')return ps.find(function(p){return perfilConsumoGD1(p);}) || null;
+  if(tipo==='GD2')return ps.find(function(p){return !perfilConsumoGD1(p) && !p.possuiItensMultiplos && /GD\s*2/i.test(p.nome || '');}) || ps.find(function(p){return !perfilConsumoGD1(p) && !p.possuiItensMultiplos;}) || ps.find(function(p){return !perfilConsumoGD1(p);}) || null;
+  return null;
+}
+async function lerFaturaNovoAluguel(){
+  var input=document.getElementById('na-pdf'),file=input && input.files && input.files[0],status=document.getElementById('na-status'),btn=document.querySelector('[data-action="na-ler"]');
+  if(!file){faltaCampo('#na-pdf','Escolha o PDF da fatura ou use "Digitar sem fatura".');return;}
+  if(file.size>20*1024*1024){faltaCampo('#na-pdf','Este PDF passa de 20 MB. Use o PDF original baixado da Equatorial.');return;}
+  var seq=++novoAluguelLeitura,task=null;function atual(){return seq===novoAluguelLeitura && document.getElementById('na-pdf');}
+  if(btn){btn.disabled=true;btn.textContent='Lendo…';}status.textContent='Lendo a fatura…';
+  try{
+    var lib=await carregarPdfConta();if(!atual())return;
+    var bytesNa=new Uint8Array(await file.arrayBuffer());if(!atual())return;
+    if(String.fromCharCode.apply(null,bytesNa.slice(0,5))!=='%PDF-')throw new Error('O arquivo escolhido não é um PDF válido. Use o PDF baixado da Equatorial.');
+    task=lib.getDocument({data:bytesNa,isEvalSupported:false,enableScripting:false,useSystemFonts:true,stopAtErrors:true});
+    var pdf=await task.promise;if(pdf.numPages>6)throw new Error('Selecione a fatura (PDF com até 6 páginas).');
+    var textos=[];for(var i=1;i<=pdf.numPages;i++){if(!atual())return;var page=await pdf.getPage(i);textos.push(linhasPdfConta((await page.getTextContent()).items));page.cleanup();}
+    if(!atual())return;var texto=textos.join('\n');
+    if(texto.replace(/\s/g,'').length<80){limparLeituraNovoAluguel();status.textContent='PDF sem texto legível: '+file.name+'.';var hostE=document.getElementById('na-lido');if(hostE)hostE.innerHTML='<div class="na-lido"><p><strong>Este PDF não tem texto legível</strong> (parece escaneado). Digite os dados abaixo conferindo na fatura; ela fica anexada para a conferência do mês, que tem leitura por OCR.</p></div>';novoAluguelPdf=file;irPassoNovoAluguel(2);return;}
+    if(!/EQUATORIAL/i.test(texto)){status.textContent='Este PDF não parece uma fatura da Equatorial. Escolha a fatura certa ou use "Digitar sem fatura".';return;}
+    preencherNovoAluguel(dadosCadastroFatura(texto));novoAluguelPdf=file;status.textContent='Fatura lida: '+file.name+'.';irPassoNovoAluguel(2);
+  }catch(e){if(atual())status.textContent=e && e.name==='PasswordException'?'O PDF está protegido por senha. Use uma cópia desbloqueada.':((e && e.message) || 'Não foi possível ler a fatura. Tente de novo ou digite os dados.');}
+  finally{if(task)try{await task.destroy();}catch(e){}if(btn && document.body.contains(btn)){btn.disabled=false;btn.textContent='Ler fatura';}}
+}
+/* "Digitar sem fatura" e PDF escaneado: some o PDF e o resumo de uma leitura anterior (os campos digitados ficam). */
+function limparLeituraNovoAluguel(){
+  novoAluguelPdf=null;var host=document.getElementById('na-lido'),gd=document.getElementById('m-gd-hint'),st=document.getElementById('na-status');
+  if(host)host.innerHTML='';if(gd)gd.textContent='';if(st)st.textContent='A fatura é lida neste navegador. Ela fica anexada para a primeira conferência do mês.';
+}
+function preencherNovoAluguel(d){
+  /* Cada leitura substitui a anterior (trocar de PDF não mistura dados de duas faturas) e pede nova conferência. */
+  function setLido(id,v){var el=document.getElementById(id);if(el)el.value=v || '';}
+  setLido('m-nome',d.titular);setLido('m-uc',d.uc);setLido('m-documento',d.documento);setLido('m-local',d.endereco);
+  var conf=document.getElementById('na-conferi');if(conf)conf.checked=false;
+  var lidos=[['nome',d.titular],['UC',d.uc],['CPF/CNPJ',d.documento],['endereço',d.endereco]].filter(function(x){return x[1];}).map(function(x){return x[0];});
+  var listaLidos=lidos.length>1?lidos.slice(0,-1).join(', ')+' e '+lidos[lidos.length-1]:lidos.join('');
+  var faltam=[['nome',d.titular],['UC',d.uc]].filter(function(x){return !x[1];}).map(function(x){return x[0];});
+  var host=document.getElementById('na-lido');
+  if(host)host.innerHTML='<div class="na-lido"><p><strong>Lido da fatura.</strong> '+(lidos.length?'Preenchemos '+listaLidos+'.':'Nenhum dado de cadastro foi encontrado.')+(faltam.length?' Não achamos '+faltam.join(' e ')+': complete abaixo.':' Confira abaixo.')+'</p></div>';
+  var gdHint=document.getElementById('m-gd-hint'),sel=document.getElementById('m-profile'),sug=perfilSugeridoGd(d.tipoGd);
+  if(sug && sel && sel.value!==sug.id){sel.value=sug.id;sel.dispatchEvent(new Event('change'));}
+  if(gdHint)gdHint.innerHTML=d.tipoGd==='GD1'||d.tipoGd==='GD2'?'<strong>A fatura indica usina '+d.tipoGd+'</strong> (linhas "'+(d.tipoGd==='GD1'?'GD I':'GD II')+'" da injeção SCEE). '+(sug?'Sugerimos o perfil "'+escapeHtml(sug.nome)+'"; confira.':'Nenhum perfil '+d.tipoGd+' cadastrado: escolha o perfil pelo contrato.'):d.tipoGd==='misto'?'A fatura tem usinas GD1 e GD2. Escolha o perfil pelo contrato deste aluguel.':'A fatura não diz se a usina é GD1 ou GD2 (não há linhas de injeção SCEE). Escolha o perfil pelo contrato da usina.';
+  avisoUcRepetidaNovoAluguel();
+}
+/* Depois de salvar: a fatura lida no cadastro já fica anexada na importação do primeiro lançamento. */
+function anexarFaturaNovoAluguel(){
+  var file=novoAluguelPdf;novoAluguelPdf=null;if(!file)return;
+  setTimeout(function(){var input=document.getElementById('eq-arquivo');if(!input)return;
+    try{var dt=new DataTransfer();dt.items.add(file);input.files=dt.files;}catch(e){return;}
+    /* O lançamento começa no modo manual, que esconde a importação: com a fatura anexada, abre o modo fatura. */
+    modoLancamentoFormulario='fatura';var modo=document.getElementById('lancamento-modo');if(modo)modo.value='fatura';atualizarModoLancamento();
+    statusImportacaoConta('A fatura do cadastro já está anexada. Clique em "Ler PDF" para conferir os valores do mês.');
+    var bloco=document.getElementById('importacao-equatorial');if(bloco)bloco.scrollIntoView({block:'center'});},0);
+}
 function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
 
 async function saveClientFromModal(existingId){
+  /* 1.10.76: o novo aluguel só salva com nome, UC e conferência marcada (volta ao passo 2 se faltar). */
+  if(!existingId && document.querySelector('.novo-aluguel') && !validarDadosNovoAluguel()){ irPassoNovoAluguel(2); validarDadosNovoAluguel(); return; }
   var nome = limparTextoExibicao(txt('m-nome'));
   if(!nome){ faltaCampo('#m-nome','Informe o nome do cliente.'); return; }
   if(txt('m-email') && !emailValidoEnvio(txt('m-email'))){ faltaCampo('#m-email','Confira o e-mail do cliente (ex.: cliente@exemplo.com).'); return; }
@@ -4956,8 +5156,10 @@ async function saveClientFromModal(existingId){
   state.clients = clients;
   state.selectedClientId = data.id;
   if(existingId)avisoClienteEditado=data.id;
+  else { state.activeTab='novo'; state.lastDraft=null; }
   closeModal(); renderAll();
-  toast('Cliente salvo.');
+  if(existingId) toast('Cliente salvo.');
+  else { anexarFaturaNovoAluguel(); toast('Aluguel iniciado para '+data.nome+'. Agora confira a fatura do mês em "Novo orçamento".'); }
 }
 /* Arquivar: o cliente some da lista (cadastro e histórico continuam). Reativar devolve. */
 async function arquivarCliente(id){
@@ -5179,9 +5381,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.75';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.75-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.76';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.76-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.76: Organization: novo cliente agora entra por “Iniciar novo aluguel”, em 3 passos (fatura → dados → cobrança): o site lê da fatura o nome, a UC, o CPF/CNPJ, o endereço e se a usina é GD1 ou GD2 (sugere o perfil, você confere), e a UC passa a ser obrigatória. A fatura lida já fica anexada para a primeira conferência. Leitura da fatura: iluminação pública lida pela posição (antes falhava ou pegava número do gráfico), conta toda compensada e conta sem compensação reconhecidas, avisos de crédito por duplicidade de pagamento, de energia de outra UC e de perfil GD diferente do da fatura. Nos números digitados, o ponto também vale como decimal (52.53 = 52,53).",
   "1.10.75: visual: as novidades mostram só as 3 mais recentes (as anteriores ficam recolhidas) e só aparecem para quem entrou; o rodapé do IG Base não mostra mais um aviso fixo de sistemas operacionais; cartões do IG Base alinhados pelo topo; tela de entrada do Organization com o subtítulo certo (faturamento); campos e foco do teclado mais claros no login, no Budget e no Suporte.",
   "1.10.74: Organization: campos de preço do kWh e bandeira alinhados com os demais em Dados do mês; histórico em ordem pelo mês da fatura (mais recente primeiro), não pela ordem em que foi salva; PDF de uso interno passa a se chamar AAAA MM CLIENTE RESUMO. Distribution: rateios salvos em ordem de data.",
   "1.10.73: Organization: Corrigir/Atualizar uma fatura antiga mantém o preço do kWh e a bandeira dela (não pega os da última fatura); preço ou bandeira vazios bloqueiam o cálculo já no 1º clique; ao substituir fatura do mesmo mês, o PDF antigo da Equatorial sem uso é apagado; envio só para a empresa não exige assunto do cliente (também no Distribution).",
@@ -5427,6 +5630,9 @@ document.addEventListener('click', function(e){
 
     case 'select-client': selectClient(id); break;
     case 'new-client': openClientModal(null); break;
+    case 'na-ler': lerFaturaNovoAluguel(); break;
+    case 'na-pular': novoAluguelLeitura++; limparLeituraNovoAluguel(); irPassoNovoAluguel(2); break;
+    case 'na-ir': irPassoNovoAluguel(Number(el.dataset.passo)); break;
     case 'limpar-filtros-clientes': limparFiltrosClientes(); break;
     case 'limpar-filtros-historico': limparFiltrosHistorico(); break;
     case 'limpar-busca-cliente': limparBuscaCliente(); break;

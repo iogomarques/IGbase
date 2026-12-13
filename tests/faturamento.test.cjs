@@ -282,3 +282,100 @@ test('1.10.74: PDF de uso interno se chama "AAAA MM CLIENTE RESUMO", no mesmo pa
   assert.match(html, /interno\?'RESUMO':'FATURA'/);
   assert.doesNotMatch(html, /'FATURA COMPLETA'/);
 });
+
+function leitorFatura() {
+  const e = engine();
+  const cut = (a, b) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(b, i)); };
+  vm.runInContext(cut('function chaveUcSaldo(', 'function identidadeSaldo('), e);
+  vm.runInContext(cut('function normalizarTextoConta(', 'function importacaoContaHtml('), e);
+  vm.runInContext(cut('function ucEquivalenteConta(', 'function destinoUcConta('), e);
+  vm.runInContext(cut('function conferirTributosConta(', 'function tributosConferenciaHtml('), e);
+  vm.runInContext(cut('function dataFiltroValida(', '\n}\n') + '\n}', e);
+  vm.runInContext(cut('function perfilConsumoGD1(', '\n}\n') + '\n}', e);
+  return e;
+}
+const it = (str, x, y) => ({ str, transform: [1, 0, 0, 1, x, y] });
+
+test('1.10.76: número digitado aceita ponto ou vírgula como decimal', () => {
+  const e = leitorFatura();
+  for (const [t, n] of [['52.53', 52.53], ['52,53', 52.53], ['1.163773', 1.163773], ['8.086,97', 8086.97], ['8086.97', 8086.97], ['1.234.567', 1234567], ['0', 0], ['1500', 1500]]) assert.equal(e.numeroDigitado(t), n, t);
+  for (const t of ['abc', '1.2.3', '12,3,4', '']) assert.equal(e.numeroDigitado(t), null, t);
+  assert.equal(e.parseNumBR('52.53'), 52.53);
+  assert.equal(e.parseNumBR('1.234.567'), 1234567);
+  assert.equal(e.parseNumBR('1.234,5'), 1234.5);
+  assert.equal(e.numeroConta('1.500'), 1500, 'o texto do PDF segue o padrão brasileiro');
+});
+
+test('1.10.76: iluminação pública lida pela posição quando o histórico cai na mesma linha', () => {
+  const e = leitorFatura();
+  const items = [
+    it('CONTRIB. ILUM. PÚBLICA - MUNICIPAL', 20, 500), it('MÊS/ANO', 690, 500.5), it('CONSUMO FATURADO(kWh)', 720, 500.5),
+    it('52,53', 370, 498.5), it('817,31', 790, 498.5),
+  ];
+  const texto = e.linhasPdfConta(items) + '\nEQUATORIAL GOIAS';
+  assert.match(texto, /ILUMINACAO PUBLICA PDF \| 52,53/);
+  const r = e.analisarContaEquatorial(texto, e.presetGD1());
+  assert.equal(r.valores.iluminacao, 52.53);
+});
+
+test('1.10.76: tipo GD pela fatura e aviso quando não bate com o perfil', () => {
+  const e = leitorFatura();
+  assert.equal(e.tipoGdFatura('INJECAO SCEE - UC 0001 - GD I KWH 10,00 0,8 -8,00'), 'GD1');
+  assert.equal(e.tipoGdFatura('INJECAO SCEE - GD II 2 KWH 938,00 0,8 -754,22'), 'GD2');
+  assert.equal(e.tipoGdFatura('INJECAO SCEE - GD I KWH 1,00 1 -1\nINJECAO SCEE - GD II KWH 1,00 1 -1'), 'misto');
+  assert.equal(e.tipoGdFatura('CONSUMO KWH KWH 307,00 1,16 359,11'), '');
+  const gd2 = e.presetGD2ComFioBUnico();
+  const r = e.analisarContaEquatorial('EQUATORIAL\nINJEÇÃO SCEE - UC 000111 - GD I kWh 10,00 0,800000 -8,00', gd2);
+  assert.ok(r.avisos.some((a) => /indica usina GD1/.test(a)));
+});
+
+test('1.10.76: dados de cadastro e conta sem compensação', () => {
+  const e = leitorFatura();
+  const texto = ['EQUATORIAL GOIAS', 'CLIENTE EXEMPLO LTDA', 'CNPJ/CPF: 11.222.333/0001-44', '01/09/2026 01/10/2026 30 01/11/2026 RUA 1, Q. 2, L. 3', 'SETOR CENTRAL', 'CEP: 76000000 CIDADE GO BRASIL 123',
+    'RAMAL: 0% 1.234.567.012-89', 'SET/2026 R$*******359,11', 'CONSUMO kWh kWh 307,00 1,169735 359,11 17,09 359,11 19% 68,23 0,891810',
+    '1-1 ENERGIA ATIVA - KWH ÚNICO 100 407 1,000000 307'].join('\n');
+  const d = e.dadosCadastroFatura(texto);
+  assert.equal(d.titular, 'CLIENTE EXEMPLO LTDA');
+  assert.equal(d.documento, '11.222.333/0001-44');
+  assert.equal(d.endereco, 'RUA 1, Q. 2, L. 3, SETOR CENTRAL, CEP: 76000000 CIDADE GO');
+  assert.equal(d.uc, '1.234.567.012-89');
+  const r = e.analisarContaEquatorial(texto, e.presetGD1());
+  assert.equal(r.valores.energiaAtiva, 307);
+  assert.equal(r.valores.precoKwhFatura, 1.169735);
+  assert.equal(r.valores.compensadoKwh, 0);
+});
+
+test('1.10.76 (revisão): geração GD2 digitada aceita ponto decimal, igual ao restante do formulário', () => {
+  const e = leitorFatura();
+  assert.match(html, /gen\.value\.split\('\+'\)\.map\(numeroDigitado\)/);
+  assert.deepEqual('1234.56+10'.split('+').map(e.numeroDigitado), [1234.56, 10]);
+  assert.equal(e.numeroDigitado('1.500'), e.parseNumBR('1.500'), 'a mesma digitação vale o mesmo nos dois leitores');
+});
+
+test('1.10.76 (revisão): conta toda compensada, avisos de crédito, UC fora do ciclo e GD', () => {
+  const e = leitorFatura();
+  const base = ['EQUATORIAL GOIAS', 'INFORMAÇÕES DO SCEE: GERAÇÃO CICLO (10/2026) KWH: UC 0001 : 100,00, CRÉDITO RECEBIDO KWH 150,00, SALDO KWH: 0,00,',
+    'CONSUMO SCEE kWh 150,00 0,800000 120,00 1 120 19% 22,8 0,6',
+    'INJEÇÃO SCEE - UC 0001 - GD II kWh 100,00 0,800000 -80,00 -1 -80 19% -15,2 0,6',
+    'INJEÇÃO SCEE - UC 0002 - GD II kWh 50,00 0,800000 -40,00 -1 -40 19% -7,6 0,6',
+    'OCH_00001: DUPLICIDADE DE PAGAMENTO. -10,00',
+    '1-1 ENERGIA ATIVA - KWH ÚNICO 100 250 1,000000 150'].join('\n');
+  const r = e.analisarContaEquatorial(base, e.presetGD1());
+  assert.equal(r.valores.energiaAtiva, 0, 'medidor = compensado');
+  assert.equal(r.valores.gastoNaoCompensado, 0);
+  assert.ok(r.avisos.some((a) => /DUPLICIDADE DE PAGAMENTO/.test(a)));
+  assert.ok(r.avisos.some((a) => /UC 0002 .*GERAÇÃO CICLO/.test(a)));
+  assert.ok(!r.avisos.some((a) => /UC 0001 .*GERAÇÃO CICLO/.test(a)), 'a UC do ciclo não gera aviso');
+  assert.ok(r.avisos.some((a) => /indica usina GD2.*perfil deste cliente é de GD1/.test(a)));
+  const misto = e.analisarContaEquatorial('EQUATORIAL\nINJEÇÃO SCEE - UC 1 - GD I kWh 1,00 1,000000 -1,00\nINJEÇÃO SCEE - UC 2 - GD II kWh 1,00 1,000000 -1,00', e.presetGD1());
+  assert.ok(misto.avisos.some((a) => /GD1 \("GD I"\) e GD2/.test(a)));
+});
+
+test('1.10.76 (revisão): iluminação negativa vira aviso e CEP na mesma linha do bairro', () => {
+  const e = leitorFatura();
+  const r = e.analisarContaEquatorial('EQUATORIAL\nILUMINACAO PUBLICA PDF | -5,00', e.presetGD1());
+  assert.equal(r.valores.iluminacao, undefined);
+  assert.ok(r.avisos.some((a) => /Iluminação pública negativa/.test(a)));
+  const d = e.dadosCadastroFatura('FULANO DE TAL\nCNPJ/CPF: 123.456.789-09\nRUA 2, Q. 1, L. 1\nCENTRO CEP: 76000000 CIDADE GO BRASIL\nOUTRA COISA');
+  assert.equal(d.endereco, 'RUA 2, Q. 1, L. 1, CENTRO CEP: 76000000 CIDADE GO');
+});
