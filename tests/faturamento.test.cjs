@@ -438,3 +438,12 @@ test('1.10.77 (revisão): campo obrigatório dentro de blocos recolhidos abre os
   ctx.faltaCampo('#saldo-correcao-motivo', 'msg');
   assert.equal(dentro.open, true); assert.equal(fora.open, true); assert.deepEqual(marcados, ['#saldo-correcao-motivo']);
 });
+
+test('1.10.78: rascunho no modo fatura sem fatura aplicada não calcula sozinho ao abrir', () => {
+  const i = html.indexOf('function restaurarRascunhoSeExistir(');
+  const corpo = html.slice(i, html.indexOf('\n}\n', i));
+  const guarda = corpo.indexOf("if(modoLancamentoFormulario==='fatura' && !importacaoFormulario){toast(");
+  assert.ok(guarda > 0, 'guarda presente');
+  assert.ok(guarda < corpo.lastIndexOf('onCalcular();'), 'a guarda vem antes do cálculo automático');
+  assert.match(corpo.slice(guarda, corpo.indexOf('\n', guarda)), /return;\}$/);
+});
