@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.76">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.77">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -368,12 +368,29 @@
   @media print{.arquivo-pronto{display:none!important}}
 
 [hidden]{display:none !important}
-#lancamento-pendencias{border:1px solid #c7a958;background:#fff8df}
-#lancamento-avisos{margin:0;line-height:1.5}
+#lancamento-avisos{margin:0 0 10px;line-height:1.5;font-weight:600}
+#lancamento-checagem{border:2px solid var(--accent);background:var(--surface)}
+#lancamento-checagem .chk-bloco{border-top:1px solid var(--line);padding-top:12px;margin-top:12px}
+#lancamento-checagem h3{font-size:15px;margin:0 0 8px}
+.chk-saldo{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin:0}
+.chk-saldo div{background:var(--accent-soft);border-radius:var(--radius-s);padding:8px 10px}
+.chk-saldo dt{font-size:12px;color:var(--ink-soft)}
+.chk-saldo dd{margin:2px 0 0;font-size:18px;font-weight:700;font-variant-numeric:tabular-nums}
+.chk-opcoes{display:flex;flex-wrap:wrap;gap:8px}
+.chk-opcoes label{display:flex;align-items:center;gap:8px;border:1px solid var(--line);border-radius:var(--radius-s);padding:10px 12px;cursor:pointer;font-weight:600;flex:1 1 220px}
+.chk-opcoes label:has(input:checked){border-color:var(--accent);background:var(--accent-soft)}
+#chk-avisos-leitura{border-left:4px solid #a2670c;padding:8px 12px;background:#fff0c5;color:#624000;margin-bottom:4px}
+#chk-avisos-leitura ul{margin:6px 0 0;padding-left:18px}
+#chk-ajuste{border-left:4px solid #a2670c;padding:8px 12px;background:#fff0c5;color:#624000;font-weight:600;margin:0 0 4px}
+.chk-mais summary{cursor:pointer;font-size:13px;color:var(--accent)}
+.modo-abas{display:flex;gap:6px;background:var(--accent-soft);padding:4px;border-radius:calc(var(--radius-s) + 4px)}
+.modo-aba{flex:1;border:0;background:transparent;padding:10px 12px;border-radius:var(--radius-s);font:inherit;font-weight:600;color:var(--ink-soft);cursor:pointer}
+.modo-aba.ativo{background:var(--surface);color:var(--accent);box-shadow:0 1px 2px rgba(22,36,29,.12)}
+.modo-aba:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+#saldo-avancado summary .hint{font-weight:400}
 #saldo-alerta-topo{border-left:4px solid #a2670c;padding:8px 12px;background:#fff0c5;color:#624000;font-weight:600}
 #saldo-movimentos dt{font-weight:600;margin-top:8px}
 #saldo-movimentos dd{margin:2px 0 8px;overflow-wrap:anywhere}
-#lancamento-cobranca .checkbox-field{font-weight:600}
 #lancamento-escolha select{width:100%}
 
 /* 1.08.7 — organização visual; campos, fórmulas e eventos preservados. */
@@ -420,7 +437,6 @@
   #lancamento-dados:not([open])>fieldset{display:none}
   #lancamento-dados:has(>summary[hidden]){border:0;padding:0;background:transparent}
   #lancamento-dados:has(>summary[hidden])>fieldset{border:1px solid var(--line);background:#fff;padding:20px;border-radius:12px;margin-top:0}
-  #lancamento-pendencias{background:#f0f6f2;border:1px solid #c7dacd;border-left:4px solid var(--accent)}
   #lancamento-avisos{font-size:13px}
   #saldo-alerta-topo{border-radius:6px;margin-bottom:0;font-size:13px}
   #gd2-geracao-dados{border-color:#b7d0bf;background:#fafffb}
@@ -492,7 +508,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.76"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.76"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.76"><script src="/shared/account.js?v=1.10.76"></script><script src="/shared/login.js?v=1.10.76"></script><script src="/shared/falta.js?v=1.10.76"></script><script src="/shared/navegacao.js?v=1.10.76"></script><script src="/shared/version.js?v=1.10.76"></script></head>
+<script src="/shared/companies.js?v=1.10.77"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.77"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.77"><script src="/shared/account.js?v=1.10.77"></script><script src="/shared/login.js?v=1.10.77"></script><script src="/shared/falta.js?v=1.10.77"></script><script src="/shared/navegacao.js?v=1.10.77"></script><script src="/shared/version.js?v=1.10.77"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -507,7 +523,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.76</div>
+  <div class="version" data-ig-version>IG Base v1.10.77</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -642,7 +658,10 @@ function setReferenciaAtual(valor){
   if(anoEl && partes[1]) anoEl.value = partes[1];
 }
 /* Para o processo e leva ao campo que falta (shared/falta.js): aviso + destaque laranja no campo. */
-function faltaCampo(alvo,msg){toast(msg);if(window.IGFalta&&alvo)IGFalta.marcar(alvo,msg);}
+function faltaCampo(alvo,msg){toast(msg);
+  /* Campo dentro de blocos recolhidos (ex.: Opções avançadas do saldo): abre os blocos para o destaque e o foco aparecerem. */
+  var el=typeof alvo==='string'?document.querySelector(alvo):alvo;for(var d=el && el.parentElement;d;d=d.parentElement)if(d.tagName==='DETAILS')d.open=true;
+  if(window.IGFalta&&alvo)IGFalta.marcar(alvo,msg);}
 var avisoVaziosCalculo='';
 function toast(msg){
   var root = document.getElementById('toast-root');
@@ -1282,7 +1301,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.76#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.77#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1509,7 +1528,7 @@ function fixosEfetivos(client, profile, referencia){
 /* Dois caminhos de entrada, usando os mesmos campos e as mesmas fórmulas. */
 var modoLancamentoFormulario='manual';
 function modoLancamentoHtml(){
-  return '<fieldset id="lancamento-escolha"><legend>Como deseja lançar os dados?</legend><div class="field"><label for="lancamento-modo">Forma de lançamento</label><select id="lancamento-modo"><option value="manual">Lançamento manual</option><option value="fatura">Importar fatura da Equatorial</option></select></div><p class="hint" id="lancamento-orientacao"></p></fieldset>';
+  return '<fieldset id="lancamento-escolha"><legend>Como vai lançar este mês?</legend><div class="modo-abas" role="group" aria-label="Forma de lançamento"><button type="button" class="modo-aba" data-action="modo-lancamento" data-modo="fatura">Com a fatura (PDF)</button><button type="button" class="modo-aba" data-action="modo-lancamento" data-modo="manual">Digitar os dados</button></div><div class="field" hidden><label for="lancamento-modo">Forma de lançamento</label><select id="lancamento-modo"><option value="manual">Lançamento manual</option><option value="fatura">Importar fatura da Equatorial</option></select></div><p class="hint" id="lancamento-orientacao"></p></fieldset>';
 }
 function organizarLancamento(){
   var col=document.querySelector('.quote-form-col'),c=selectedClient(),p=c && getProfile(c.profileId);if(!col || !p)return;
@@ -1523,15 +1542,22 @@ function organizarLancamento(){
     if(name==='Consumo real')recolher(f,'lancamento-consumo','Conferência do consumo');
     if(name==='Observações / Adendo (entra no documento do cliente)')recolher(f,'lancamento-observacoes','Observações para o cliente');
   });
-  if(!document.getElementById('lancamento-cobranca')){
-    var cobranca=document.createElement('details');cobranca.id='lancamento-cobranca';cobranca.className='panel lancamento-recolhido';cobranca.innerHTML='<summary>Conferência da cobrança e tarifas</summary><p class="hint" id="lancamento-tarifas"></p><p class="hint" id="lancamento-seguranca-tarifas"><strong>Você controla os valores.</strong> O site usa as tarifas do cadastro e os dados lançados ou conferidos. Não cria valores de 2027: uma tarifa programada só é usada quando confirmada e válida para o mês escolhido. Na importação, confira os dados antes de aplicar; o PDF não fornece a geração total GD2 do APsystems.</p><div id="lancamento-condicao-saldo"></div><p class="hint" id="lancamento-saldo-explicacao" role="status"></p>';
-    var anchor=document.getElementById('lancamento-dados');if(anchor)anchor.before(cobranca);else col.append(cobranca);
+  /* 1.10.77 (pedido do usuário: tela mais simples, sobretudo para quem começa): o que muda o valor da fatura fica
+     num quadro sempre aberto logo acima do botão Calcular. Só a organização muda; campos, fórmulas e eventos são os mesmos. */
+  if(!document.getElementById('lancamento-checagem')){
+    var quadro=document.createElement('fieldset');quadro.id='lancamento-checagem';
+    quadro.innerHTML='<legend>Antes de calcular, confira</legend>'+
+      '<p id="lancamento-avisos" role="status" aria-live="polite"></p><p id="saldo-alerta-topo" role="status" aria-live="polite" hidden></p>'+
+      '<div id="chk-avisos-leitura" hidden></div><p id="chk-ajuste" hidden></p>'+
+      '<div class="chk-bloco"><h3>Saldo de energia</h3><dl class="chk-saldo" id="chk-saldo"></dl></div>'+
+      '<div class="chk-bloco" id="chk-cobrar" hidden><h3 id="chk-cobrar-titulo">Cobrar o saldo usado neste mês?</h3>'+
+        '<div class="chk-opcoes" role="radiogroup" aria-labelledby="chk-cobrar-titulo"><label><input type="radio" name="chk-cobrar" value="sim"> Sim, cobrar agora</label><label><input type="radio" name="chk-cobrar" value="nao"> Não cobrar (já foi cobrado antes ou não é saldo deste cliente)</label></div>'+
+        '<p class="hint" id="lancamento-saldo-explicacao" role="status"></p><div id="lancamento-condicao-saldo" hidden></div></div>'+
+      '<div class="chk-bloco"><h3>Preço aplicado</h3><p class="hint" id="lancamento-tarifas"></p><div id="chk-fixos"></div></div>';
     var check=col.querySelector('.in-mensal[data-chave="saldoCobreNegativo"],.in-mensal[data-chave="saldoJaCobrado"]');
-    if(check){var field=check.closest('.field');document.getElementById('lancamento-condicao-saldo').append(field);if(check.checked)cobranca.open=true;}
+    if(check){quadro.querySelector('#lancamento-condicao-saldo').append(check.closest('.field'));quadro.querySelector('#chk-cobrar').hidden=false;}
+    var botoes=col.querySelector(':scope > .btn-row');if(botoes)botoes.before(quadro);else col.append(quadro);
   }
-  var saldo=document.getElementById('saldo-dados'),cobranca=document.getElementById('lancamento-cobranca');if(saldo && cobranca)cobranca.before(saldo);
-  if(cobranca && !document.getElementById('lancamento-tarifas-detalhes')){var detalhes=document.createElement('details');detalhes.id='lancamento-tarifas-detalhes';detalhes.innerHTML='<summary>Tarifas e orientações da cobrança</summary>';cobranca.append(detalhes);['lancamento-tarifas','lancamento-seguranca-tarifas'].forEach(function(id){var el=document.getElementById(id);if(el)detalhes.append(el);});}
-  var tarefa=document.createElement('fieldset');tarefa.id='lancamento-pendencias';tarefa.innerHTML='<legend>O que preencher agora</legend><p id="lancamento-avisos" role="status" aria-live="polite"></p><p id="saldo-alerta-topo" role="status" aria-live="polite" hidden></p>';if(!document.getElementById('lancamento-pendencias'))col.prepend(tarefa);
   var consumoBase=col.querySelector('[data-chave="consumoTotal"]');if(consumoBase && p.possuiItensMultiplos){var label=consumoBase.closest('.field').querySelector('label');if(label)label.textContent='Base de consumo do modelo de rateio (kWh)';}
   var variacao=col.querySelector('.in-mensal[data-chave="saldoDelta"]');if(variacao){var rotulo=variacao.closest('.field').querySelector('label');if(rotulo)rotulo.textContent=p.possuiItensMultiplos?'Compensação menos injeção do ciclo (kWh)':perfilConsumoGD1(p)?'Variação na conta (kWh): negativo = uso de saldo':'Injeção do ciclo menos compensação (kWh)';}
   var seletor=document.getElementById('lancamento-modo');if(seletor)seletor.value=modoLancamentoFormulario;
@@ -1541,7 +1567,22 @@ function organizarLancamento(){
   var depoisDe=document.getElementById('gd2-geracao-dados')||document.getElementById('importacao-equatorial')||referencia;
   if(dadosBloco && depoisDe && depoisDe.parentNode===col){depoisDe.after(dadosBloco);if(pontosBloco)dadosBloco.after(pontosBloco);}
   var fixosBloco=document.getElementById('fixos-lancamento'),obsBloco=document.getElementById('lancamento-observacoes');fixosBloco=fixosBloco && fixosBloco.closest('details');
-  if(fixosBloco && obsBloco && fixosBloco.parentNode===col)obsBloco.before(fixosBloco);
+  var chkFixos=document.getElementById('chk-fixos');
+  if(fixosBloco && chkFixos && !chkFixos.contains(fixosBloco)){fixosBloco.removeAttribute('style');fixosBloco.className='chk-mais';var sf=fixosBloco.querySelector('summary');if(sf){sf.removeAttribute('style');sf.textContent='Ver todos os valores do contrato';}chkFixos.append(fixosBloco);}
+  var saldoField=document.getElementById('saldo-dados');
+  if(saldoField && !document.getElementById('saldo-avancado')){
+    var avancado=document.createElement('details');avancado.id='saldo-avancado';avancado.className='panel';avancado.innerHTML='<summary>Opções avançadas do saldo <span class="hint">(créditos novos, histórico e correções; raramente usadas)</span></summary>';
+    ['saldo-creditos-detalhes','saldo-rastreio','saldo-ajustes'].forEach(function(id){var el=document.getElementById(id);if(el)avancado.append(el);});
+    saldoField.append(avancado);
+    var dicaSaldo=saldoField.querySelector(':scope > p.hint');if(dicaSaldo && /Confira o saldo inicial/.test(dicaSaldo.textContent))dicaSaldo.remove();
+  }
+  var ajusteCampo=document.getElementById('f-ajuste');ajusteCampo=ajusteCampo && ajusteCampo.closest('.field');
+  var obsField=obsBloco && obsBloco.querySelector('fieldset');
+  if(ajusteCampo && obsField && !obsField.contains(ajusteCampo)){obsField.prepend(ajusteCampo);var so=obsBloco.querySelector('summary');if(so)so.textContent='Ajuste em R$ e observações para o cliente (opcional)';}
+  var consumoDet=document.getElementById('lancamento-consumo');if(consumoDet){var sc=consumoDet.querySelector('summary');if(sc)sc.textContent='Conferência do consumo (aparece depois de calcular)';}
+  /* Ordem final: dados da conta → saldo → conferência do consumo → ajuste/observações → quadro → Calcular. */
+  var quadroFim=document.getElementById('lancamento-checagem'),botoesFim=col.querySelector(':scope > .btn-row');
+  if(quadroFim && botoesFim){['lancamento-consumo','lancamento-observacoes'].forEach(function(id){var el=document.getElementById(id);if(el && el.parentNode===col)botoesFim.before(el);});botoesFim.before(quadroFim);}
   /* Depois de editar o cliente: aviso com o botão de sempre para refazer a fatura do mês com os dados novos. */
   if(avisoClienteEditado && c && avisoClienteEditado===c.id && !document.getElementById('aviso-cliente-editado')){
     var aviso=document.createElement('div');aviso.id='aviso-cliente-editado';aviso.className='aviso-cliente-editado';aviso.setAttribute('role','status');
@@ -1549,7 +1590,7 @@ function organizarLancamento(){
     aviso.innerHTML=qAtualizar
       ?'<p><strong>Dados do cliente atualizados.</strong> Atualize a fatura de '+escapeHtml(qAtualizar.referencia||'')+' com os dados novos, sem importar a fatura de novo. Você confere antes e depois antes de salvar.</p><button type="button" class="btn btn-primary" data-action="atualizar-fatura" data-id="'+escapeHtml(qAtualizar.id)+'">Atualizar fatura de '+escapeHtml(qAtualizar.referencia||'')+'</button>'
       :'<p><strong>Dados do cliente atualizados.</strong> Para a fatura do mês usar os dados novos, calcule de novo: a fatura do mesmo mês é substituída no histórico, sem duplicar.</p><button type="button" class="btn btn-primary" data-action="calcular">Calcular orçamento agora</button>';
-    var pend=document.getElementById('lancamento-pendencias');if(pend)pend.after(aviso);else col.prepend(aviso);
+    col.prepend(aviso);
   }
   avisoClienteEditado=null;
   atualizarModoLancamento();
@@ -1558,8 +1599,9 @@ var avisoClienteEditado=null;
 function atualizarModoLancamento(){
   renderExcedenteRecebido();
   var pdf=modoLancamentoFormulario==='fatura',importar=document.getElementById('importacao-equatorial');if(importar)importar.hidden=!pdf;
-  var dados=document.getElementById('lancamento-dados');if(dados){dados.open=!pdf;var summary=dados.querySelector('summary');if(summary)summary.hidden=!pdf;}
-  var dica=document.getElementById('lancamento-orientacao');if(dica)dica.textContent=pdf?'Leia a conta, confira os dados e aplique. No GD2, informe também a geração do APsystems e confira a cobrança do saldo.':'Digite os dados do mês. A leitura por PDF fica disponível ao escolher Importar fatura da Equatorial.';
+  var dados=document.getElementById('lancamento-dados');if(dados){dados.open=!pdf;var summary=dados.querySelector('summary');if(summary){summary.hidden=!pdf;summary.textContent=importacaoFormulario?'Dados da conta (preenchidos pela fatura) — ver ou ajustar':'Dados da conta — ver ou ajustar';}}
+  document.querySelectorAll('[data-action="modo-lancamento"]').forEach(function(b){var ativo=b.dataset.modo===(pdf?'fatura':'manual');b.classList.toggle('ativo',ativo);b.setAttribute('aria-pressed',ativo?'true':'false');});
+  var c0=selectedClient(),p0=c0 && getProfile(c0.profileId),dica=document.getElementById('lancamento-orientacao');if(dica)dica.textContent=pdf?'1. Leia a fatura e aplique os dados. 2. Confira o quadro "Antes de calcular". 3. Calcule.'+(p0 && !perfilConsumoGD1(p0)?' No GD2, informe também a geração do APsystems.':''):'1. Digite os dados do mês. 2. Confira o quadro "Antes de calcular". 3. Calcule.';
   var c=selectedClient(),p=c && getProfile(c.profileId),button=document.querySelector('[data-action="variacao-conta-gd2"]');if(button){button.hidden=!pdf && !(p && p.possuiItensMultiplos);button.textContent=pdf?'Aplicar geração ao modelo GD2':'Copiar geração para a base do rateio';}
   atualizarResumoLancamento();
 }
@@ -1573,9 +1615,8 @@ function atualizarResumoLancamento(){
   var fixos=tf?Object.assign({},tarifasPeriodo.valores,tf):Object.assign({},tarifasPeriodo.valores),dm=tarifasDoFormulario(),doMes=false;
   Object.keys(dm).forEach(function(k){if(isFinite(dm[k]) && dm[k]>=0){fixos[k]=dm[k];doMes=true;}});
   var preco=(fixos.precoBase || 0)*(1-(fixos.desconto || 0))+(fixos.taxaBandeira || 0);
-  host.textContent=(doMes?'Tarifas do mês (em Dados da conta): energia R$ ':'Tarifas do cadastro: energia R$ ')+Number(fixos.precoBase || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; bandeira R$ '+Number(fixos.taxaBandeira || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; desconto '+fmtNum((fixos.desconto || 0)*100,2)+'%. Valor com desconto R$ '+Number(preco).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh (a bandeira não recebe desconto). Preço e bandeira se ajustam em Dados da conta; o desconto, em Editar dados do cliente.';
+  host.textContent=(doMes?'Tarifas do mês (em Dados da conta): energia R$ ':'Tarifas do cadastro: energia R$ ')+Number(fixos.precoBase || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; bandeira R$ '+Number(fixos.taxaBandeira || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; desconto '+fmtNum((fixos.desconto || 0)*100,2)+'%. Valor com desconto R$ '+Number(preco).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh (a bandeira não recebe desconto). Preço e bandeira mudam em Dados da conta; o desconto, em Editar dados do cliente.';
   if(tarifasPeriodo.aplicadas.length)host.textContent+=' Programação conferida aplicada desde '+tarifasPeriodo.aplicadas[tarifasPeriodo.aplicadas.length-1].inicio+'.';
-  if(!tarifasPeriodo.aplicadas.length && !tarifasPeriodo.erro)host.textContent+=' Nenhuma alteração de tarifa por período aplicada a este mês.';
   if(tarifasPeriodo.erro)host.textContent='Confira a programação de tarifas: '+tarifasPeriodo.erro;
   if(tf && !doMes)host.textContent='Tarifas da fatura de '+getReferenciaAtual()+' (lidas e conferidas na importação): energia R$ '+Number(fixos.precoBase || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; bandeira R$ '+Number(fixos.taxaBandeira || 0).toLocaleString('pt-BR',{minimumFractionDigits:6,maximumFractionDigits:6})+'/kWh; desconto '+fmtNum((fixos.desconto || 0)*100,2)+'%. Valem só para este mês; o cadastro do cliente não muda.';
   var lista=document.getElementById('fixos-lancamento');if(lista)lista.innerHTML=Object.keys(fixos).map(function(k){var def=p.variaveis.find(function(v){return v.chave===k;});return '<div class="breakdown-row"><span class="lbl">'+escapeHtml(apresentacaoCampoFatura(def,p,null).rotulo)+'</span><span class="val tabular">'+formatarValorFatura(fixos[k],apresentacaoCampoFatura(def,p,null).formato,true)+'</span></div>';}).join('');
@@ -1583,7 +1624,30 @@ function atualizarResumoLancamento(){
   var v=readMensaisFromForm(),uso=p.distribuicaoAutomaticaPontos?Math.max(0,(v.energiaAtiva || 0)+(v.consumoTotal || 0)-(v.injecaoNaConta || 0)-(v.injecaoTotal || 0)):Math.max(0,-(v.saldoDelta || 0));
   if(p.distribuicaoAutomaticaPontos && importacaoFormulario && document.getElementById('gd2-geracao-base') && document.getElementById('gd2-geracao-base').checked){uso=Math.max(0,(v.energiaAtiva || 0)-(v.injecaoNaConta || 0));}
   var ja=!!(v.saldoCobreNegativo || v.saldoJaCobrado);
-  el.textContent=uso>0?'Saldo usado na cobrança: '+fmtKwh(uso)+'. '+(ja?'Opção marcada: esse saldo não será cobrado novamente.':'Se esse saldo já foi cobrado em meses anteriores, marque a opção acima para não cobrar novamente.')+(p.distribuicaoAutomaticaPontos && ja?' Redução automática no cálculo: '+fmtBRL(uso*preco)+'.':''):'Marque a opção somente se os créditos usados neste mês já tiverem sido cobrados anteriormente. A conta da Equatorial não informa essa condição comercial.';
+  el.textContent=uso>0?(ja?'Os '+fmtKwh(uso)+' usados não entram na cobrança deste mês.':'Os '+fmtKwh(uso)+' usados entram na cobrança deste mês.')+(p.distribuicaoAutomaticaPontos && ja?' Redução automática no cálculo: '+fmtBRL(uso*preco)+'.':''):'Neste mês não há saldo usado (ou faltam dados). A escolha só muda o valor quando há uso de saldo. A fatura da Equatorial não informa se o saldo já foi cobrado.';
+  atualizarQuadroChecagem(uso,ja);
+}
+/* Quadro "Antes de calcular" (1.10.77): mostra os números do saldo e repete a caixa "já cobrado" como pergunta Sim/Não.
+   A caixa original continua sendo o dado salvo e usado pela fórmula; os botões só a marcam ou desmarcam. */
+function atualizarQuadroChecagem(uso,ja){
+  var lista=document.getElementById('chk-saldo');if(!lista)return;
+  var d=lerEnergiaDocumento(),kwh=function(x){return x===null || x===undefined || !isFinite(x)?'—':fmtKwh(x);};
+  /* Mesma conta de conciliarSaldoConfirmado: uso conferido (se informado) e créditos novos confirmados. */
+  if(d.saldoUtilizadoKwh!==null && isFinite(d.saldoUtilizadoKwh))uso=d.saldoUtilizadoKwh;
+  var novos=d.creditoNovoKwh!==null && isFinite(d.creditoNovoKwh)?d.creditoNovoKwh:0;
+  var calc=d.saldoDisponivelKwh!==null && isFinite(d.saldoDisponivelKwh)?Math.max(0,d.saldoDisponivelKwh-uso)+novos:null;
+  /* Com o saldo da Equatorial conferido (caixa marcada), é ele que segue para o próximo mês, como no cálculo. */
+  var conf=document.getElementById('confirmar-saldo-conta'),usaConta=conf && conf.checked && d.saldoFinalContaKwh!==null && isFinite(d.saldoFinalContaKwh);
+  var linhas=[['Saldo do mês anterior',kwh(d.saldoDisponivelKwh)],['Usado neste mês',kwh(uso)]];if(novos)linhas.push(['Créditos novos confirmados',kwh(novos)]);linhas.push(['Fica para o próximo mês',usaConta?kwh(d.saldoFinalContaKwh)+' (Equatorial)':kwh(calc)]);
+  if(usaConta && calc!==null && Math.abs(calc-d.saldoFinalContaKwh)>0.5)linhas.push(['Pelo cálculo seria',kwh(calc)+': confira']);
+  lista.innerHTML=linhas.map(function(l){return '<div><dt>'+escapeHtml(l[0])+'</dt><dd class="tabular">'+escapeHtml(l[1])+'</dd></div>';}).join('');
+  document.querySelectorAll('input[name="chk-cobrar"]').forEach(function(r){r.checked=(r.value==='nao')===ja;});
+  var titulo=document.getElementById('chk-cobrar-titulo');if(titulo)titulo.textContent=uso>0?'Cobrar os '+fmtKwh(uso)+' de saldo usados neste mês?':'Cobrar o saldo usado neste mês?';
+  var ajEl=document.getElementById('f-ajuste'),obsEl=document.getElementById('f-observacoes'),aj=ajEl && ajEl.value.trim()?parseNumBR(ajEl.value):0,linhaAj=document.getElementById('chk-ajuste');
+  if((ajEl && ajEl.value.trim()) || (obsEl && obsEl.value.trim())){var bo=document.getElementById('lancamento-observacoes');if(bo && !bo.open)bo.open=true;}
+  if(linhaAj){linhaAj.hidden=!aj;linhaAj.textContent=aj?'Ajuste do mês: '+fmtBRL(Math.abs(aj))+(aj>0?' de desconto no valor final.':' acrescentado ao valor final.')+' Confira em "Ajuste em R$ e observações".':'';}
+  var host=document.getElementById('chk-avisos-leitura'),m=importacaoFormulario,av=m && m.referencia===getReferenciaAtual() && m.avisosLeitura || [];
+  if(host){host.hidden=!av.length;host.innerHTML=av.length?'<strong>A leitura da fatura deixou '+(av.length===1?'1 aviso':av.length+' avisos')+':</strong><ul>'+av.map(function(a){return '<li>'+escapeHtml(a)+(/GERAÇÃO CICLO/.test(a)?' <b>Se essa energia não é saldo deste cliente, escolha "Não cobrar" abaixo.</b>':'')+'</li>';}).join('')+'</ul>':'';}
 }
 
 function renderNovoOrcamento(){
@@ -1671,7 +1735,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.76#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.77#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -1923,7 +1987,7 @@ function refletirValoresCalculadosNoFormulario(profile, itens){
 }
 
 function onCalcular(){var opcoes=arguments[0];
-  if(modoLancamentoFormulario==='fatura' && !importacaoFormulario){faltaCampo(document.getElementById('eq-arquivo')&&document.getElementById('eq-arquivo').closest('fieldset'),'Leia a fatura e aplique os dados conferidos antes de calcular, ou escolha Lançamento manual.');return;}
+  if(modoLancamentoFormulario==='fatura' && !importacaoFormulario){faltaCampo(document.getElementById('eq-arquivo')&&document.getElementById('eq-arquivo').closest('fieldset'),'Leia a fatura e aplique os dados conferidos antes de calcular, ou escolha Digitar os dados.');return;}
   if(completarVariacaoContaGd2(true)===false)return;
   /* Campo do mês vazio conta como 0. Antes de calcular, destaca os vazios: o usuário preenche ou clica de novo para usar 0. */
   var vazios=[].slice.call(document.querySelectorAll('.in-mensal:not(.in-tarifa)')).filter(function(i){return i.type!=='checkbox'&&!i.disabled&&i.offsetParent!==null&&!i.value.trim();}),assinaturaVazios=vazios.map(function(i){return i.dataset.chave;}).join(',');
@@ -2269,7 +2333,7 @@ function atualizarSaldoAnterior(forcar){
   var motivo=document.getElementById('saldo-correcao-motivo');if(motivo)motivo.value='';
   /* Trocar mês/UC não reutiliza a leitura de uso de outro período. */
   var uso=document.querySelector('[data-chave="saldoUtilizadoKwh"]');if(uso)uso.value='';
-  renderOrigemSaldo();atualizarPendenciasLancamento();
+  renderOrigemSaldo();atualizarResumoLancamento();
 }
 function renderOrigemSaldo(){
   var meta=saldoContextoFormulario, status=document.getElementById('saldo-origem-status');
@@ -2654,6 +2718,7 @@ function aplicarContaEquatorial(){
   importacaoFormulario={schema:'importacao-equatorial-v1',metodo:imported.metodo,arquivo:imported.nomeArquivo,titular:imported.dados.titular || '',uc:chosen.uc,identidade:identidadeSaldoFormulario(),referencia:getReferenciaAtual(),leituraInicio:chosen.leituraInicio || '',leituraFim:chosen.leituraFim || '',usarGeracaoBase:true,vinculoUcPonto:vincular?{indice:dest.indice,uc:chosen.uc,nome:dest.nome}:null,camposConferidos:copiarDados(chosen),conferidoEm:new Date().toISOString()};
   /* 1.10.68: o PDF original fica na memória até a fatura ser salva no histórico (aí vai para a pasta privada). */
   pdfEquatorialPendente=imported.arquivoPdf?{arquivo:imported.arquivoPdf,nome:imported.nomeArquivo,clientId:imported.clientId,referencia:importacaoFormulario.referencia}:null;
+  if(imported.dados.avisos && imported.dados.avisos.length)importacaoFormulario.avisosLeitura=imported.dados.avisos.slice(0,12);
   if(imported.dados.tributosConferencia && imported.dados.tributosConferencia.length)importacaoFormulario.tributosConferencia=copiarDados(imported.dados.tributosConferencia);
   if(!imported.dados.gd2 && (chosen.precoKwhFatura!==undefined || chosen.taxaBandeiraFatura!==undefined)){importacaoFormulario.tarifasFatura={};if(chosen.precoKwhFatura!==undefined)importacaoFormulario.tarifasFatura.precoBase=chosen.precoKwhFatura;if(chosen.taxaBandeiraFatura!==undefined)importacaoFormulario.tarifasFatura.taxaBandeira=chosen.taxaBandeiraFatura;}
   if(chosen.excedenteRecebidoKwh!==undefined){importacaoFormulario.excedenteRecebidoKwh=chosen.excedenteRecebidoKwh;importacaoFormulario.excedentesRecebidos=copiarDados(imported.dados.excedentesRecebidos || []);importacaoFormulario.exibirExcedenteResumo=true;importacaoFormulario.exibirExcedenteInterno=true;}
@@ -2671,7 +2736,7 @@ function renderExcedenteRecebido(){
   var m=importacaoFormulario,host=document.getElementById('excedente-recebido-painel');
   if(!m || m.excedenteRecebidoKwh===undefined){if(host)host.remove();return;}
   if(!host){host=document.createElement('fieldset');host.id='excedente-recebido-painel';var saldo=document.getElementById('saldo-dados');if(!saldo)return;saldo.before(host);}
-  host.innerHTML='<legend>Excedente recebido — Equatorial</legend><p class="hint">Dado extraído de EXCEDENTE RECEBIDO KWH e aplicado após a conferência. Separado da geração e do crédito recebido; não soma novamente ao saldo confirmado.</p>'+
+  host.innerHTML='<legend>Excedente recebido — Equatorial</legend><p class="hint">Lido da fatura. Só informativo: não soma ao saldo.</p>'+
     '<label class="checkbox-field"><input type="checkbox" id="excedente-exibir-resumo"'+(m.exibirExcedenteResumo!==false?' checked':'')+'> Mostrar no resumo Equatorial</label>'+
     '<label class="checkbox-field"><input type="checkbox" id="excedente-exibir-interno"'+(m.exibirExcedenteInterno!==false?' checked':'')+'> Incluir no PDF interno</label>'+
     '<div id="excedente-resumo-equatorial"'+(m.exibirExcedenteResumo===false?' hidden':'')+'><strong>Resumo Equatorial</strong>'+linhasExcedenteRecebido(m).map(function(it){return '<p>'+escapeHtml(it.rotulo)+': <b>'+escapeHtml(it.valor)+'</b></p>';}).join('')+
@@ -3452,7 +3517,7 @@ function duplicarQuote(id){
   saldoContextoFormulario=q.saldoTransferencia ? copiarDados(q.saldoTransferencia) : {modo:'manual',identidade:identidadeSaldoFormulario(),referencia:getReferenciaAtual(),motivo:'Fatura anterior usada como base',aviso:'Saldo inicial da base preservado. Troque o mês para recuperar o saldo cronologicamente anterior.'};
   setIf('saldo-correcao-motivo',saldoContextoFormulario.motivo || '');renderOrigemSaldo();
   importacaoFormulario=q.importacaoEquatorial ? copiarDados(q.importacaoEquatorial) : null;modoLancamentoFormulario=q.modoLancamento || (importacaoFormulario?'fatura':'manual');var modo=document.getElementById('lancamento-modo');if(modo)modo.value=modoLancamentoFormulario;atualizarModoLancamento();
-  document.getElementById('confirmar-saldo-conta').checked=!!q.confirmarSaldoConta;
+  document.getElementById('confirmar-saldo-conta').checked=!!q.confirmarSaldoConta;atualizarResumoLancamento();
   setIf('motivo-conciliacao-saldo',q.motivoConciliacaoSaldo || '');renderPeriodoConta();
   toast('Dados carregados como base. O novo cálculo usará o perfil e as configurações atuais.');
 }
@@ -5381,9 +5446,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.76';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.76-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.77';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.77-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.77: Organization: lançamento mais simples — abas “Com a fatura (PDF)” e “Digitar os dados”; quadro “Antes de calcular” sempre aberto acima do botão, com o saldo em números, a pergunta Sim/Não sobre cobrar o saldo usado, o preço aplicado e os avisos da leitura; opções raras do saldo agrupadas e ajuste em R$ junto das observações. Cálculo sem mudança.",
   "1.10.76: Organization: novo cliente agora entra por “Iniciar novo aluguel”, em 3 passos (fatura → dados → cobrança): o site lê da fatura o nome, a UC, o CPF/CNPJ, o endereço e se a usina é GD1 ou GD2 (sugere o perfil, você confere), e a UC passa a ser obrigatória. A fatura lida já fica anexada para a primeira conferência. Leitura da fatura: iluminação pública lida pela posição (antes falhava ou pegava número do gráfico), conta toda compensada e conta sem compensação reconhecidas, avisos de crédito por duplicidade de pagamento, de energia de outra UC e de perfil GD diferente do da fatura. Nos números digitados, o ponto também vale como decimal (52.53 = 52,53).",
   "1.10.75: visual: as novidades mostram só as 3 mais recentes (as anteriores ficam recolhidas) e só aparecem para quem entrou; o rodapé do IG Base não mostra mais um aviso fixo de sistemas operacionais; cartões do IG Base alinhados pelo topo; tela de entrada do Organization com o subtítulo certo (faturamento); campos e foco do teclado mais claros no login, no Budget e no Suporte.",
   "1.10.74: Organization: campos de preço do kWh e bandeira alinhados com os demais em Dados do mês; histórico em ordem pelo mês da fatura (mais recente primeiro), não pela ordem em que foi salva; PDF de uso interno passa a se chamar AAAA MM CLIENTE RESUMO. Distribution: rateios salvos em ordem de data.",
@@ -5582,6 +5648,7 @@ document.addEventListener('input', function(e){
 document.addEventListener('change', function(e){
   atualizarFiltroLista(e.target);
   var t = e.target;
+  if(t.name==='chk-cobrar'){var caixa=document.querySelector('#lancamento-condicao-saldo .in-mensal');if(caixa && caixa.checked!==(t.value==='nao')){caixa.checked=t.value==='nao';caixa.dispatchEvent(new Event('change',{bubbles:true}));}return;}
   if(t.id==='lancamento-modo'){modoLancamentoFormulario=t.value==='fatura'?'fatura':'manual';if(modoLancamentoFormulario==='manual' && (leituraEquatorial || leituraPreparando))cancelarLeituraConta();atualizarModoLancamento();marcarFaturaDesatualizada();salvarRascunhoAtual();return;}
   atualizarResumoLancamento();
   if((t.id==='excedente-exibir-resumo' || t.id==='excedente-exibir-interno') && importacaoFormulario){importacaoFormulario[t.id==='excedente-exibir-resumo'?'exibirExcedenteResumo':'exibirExcedenteInterno']=t.checked;renderExcedenteRecebido();marcarFaturaDesatualizada();salvarRascunhoAtual();return;}
@@ -5631,6 +5698,7 @@ document.addEventListener('click', function(e){
     case 'select-client': selectClient(id); break;
     case 'new-client': openClientModal(null); break;
     case 'na-ler': lerFaturaNovoAluguel(); break;
+    case 'modo-lancamento': {var sel=document.getElementById('lancamento-modo');if(sel && sel.value!==el.dataset.modo){sel.value=el.dataset.modo;sel.dispatchEvent(new Event('change',{bubbles:true}));}break;}
     case 'na-pular': novoAluguelLeitura++; limparLeituraNovoAluguel(); irPassoNovoAluguel(2); break;
     case 'na-ir': irPassoNovoAluguel(Number(el.dataset.passo)); break;
     case 'limpar-filtros-clientes': limparFiltrosClientes(); break;

@@ -379,3 +379,62 @@ test('1.10.76 (revisão): iluminação negativa vira aviso e CEP na mesma linha 
   const d = e.dadosCadastroFatura('FULANO DE TAL\nCNPJ/CPF: 123.456.789-09\nRUA 2, Q. 1, L. 1\nCENTRO CEP: 76000000 CIDADE GO BRASIL\nOUTRA COISA');
   assert.equal(d.endereco, 'RUA 2, Q. 1, L. 1, CENTRO CEP: 76000000 CIDADE GO');
 });
+
+/* 1.10.77: quadro "Antes de calcular" com um DOM mínimo de mentira (só os elementos que a função lê ou escreve). */
+function quadroChecagem(valores) {
+  const e = engine();
+  const cut = (a) => { const i = html.indexOf(a); return html.slice(i, html.indexOf('\n}\n', i)) + '\n}'; };
+  const els = {};
+  const el = (id, extra) => (els[id] = Object.assign({ id, value: '', checked: false, hidden: false, open: false, textContent: '', innerHTML: '' }, extra));
+  ['chk-saldo', 'chk-cobrar-titulo', 'chk-avisos-leitura', 'chk-ajuste', 'lancamento-observacoes'].forEach((id) => el(id));
+  el('confirmar-saldo-conta', { checked: !!valores.confirmado });
+  el('f-ajuste', { value: valores.ajuste || '' }); el('f-observacoes');
+  const radios = [{ value: 'sim', checked: false }, { value: 'nao', checked: false }];
+  Object.assign(e, {
+    document: { getElementById: (id) => els[id] || null, querySelectorAll: () => radios },
+    importacaoFormulario: null, getReferenciaAtual: () => '10/2026',
+    lerEnergiaDocumento: () => Object.assign({ saldoDisponivelKwh: null, saldoUtilizadoKwh: null, creditoNovoKwh: null, saldoFinalContaKwh: null }, valores.energia),
+    fmtKwh: (x) => x.toFixed(2) + ' kWh', fmtBRL: (x) => 'R$ ' + x.toFixed(2), escapeHtml: (x) => String(x),
+  });
+  vm.runInContext(cut('function parseNumBR('), e);
+  vm.runInContext(cut('function atualizarQuadroChecagem('), e);
+  e.atualizarQuadroChecagem(valores.uso, !!valores.ja);
+  return { els, radios };
+}
+
+test('1.10.77: quadro soma créditos novos, respeita uso conferido e saldo confirmado da Equatorial', () => {
+  let r = quadroChecagem({ uso: 100, energia: { saldoDisponivelKwh: 500, creditoNovoKwh: 50 } });
+  assert.match(r.els['chk-saldo'].innerHTML, /Créditos novos confirmados.*50\.00 kWh/);
+  assert.match(r.els['chk-saldo'].innerHTML, /Fica para o próximo mês<\/dt><dd class="tabular">450\.00 kWh/);
+  r = quadroChecagem({ uso: 100, energia: { saldoDisponivelKwh: 500, saldoUtilizadoKwh: 200 } });
+  assert.match(r.els['chk-saldo'].innerHTML, /Usado neste mês<\/dt><dd class="tabular">200\.00 kWh/);
+  r = quadroChecagem({ uso: 100, confirmado: true, energia: { saldoDisponivelKwh: 500, creditoNovoKwh: 50, saldoFinalContaKwh: 450 } });
+  assert.match(r.els['chk-saldo'].innerHTML, /450\.00 kWh \(Equatorial\)/);
+  assert.doesNotMatch(r.els['chk-saldo'].innerHTML, /Pelo cálculo seria/, 'sem falso alerta quando bate com os créditos novos');
+});
+
+test('1.10.77: Sim/Não espelha a caixa "já cobrado" e o ajuste em R$ aparece no quadro', () => {
+  assert.equal(quadroChecagem({ uso: 10, ja: true }).radios.find((x) => x.checked).value, 'nao');
+  assert.equal(quadroChecagem({ uso: 10, ja: false }).radios.find((x) => x.checked).value, 'sim');
+  const r = quadroChecagem({ uso: 0, ajuste: '25,50' });
+  assert.equal(r.els['chk-ajuste'].hidden, false);
+  assert.match(r.els['chk-ajuste'].textContent, /R\$ 25\.50 de desconto/);
+  assert.equal(r.els['lancamento-observacoes'].open, true, 'bloco do ajuste abre quando preenchido');
+  assert.equal(quadroChecagem({ uso: 0 }).els['chk-ajuste'].hidden, true);
+  // Os controles novos só repassam para os originais (mesmo dado salvo e mesma fórmula).
+  assert.match(html, /t\.name==='chk-cobrar'\)\{var caixa=document\.querySelector\('#lancamento-condicao-saldo \.in-mensal'\);if\(caixa && caixa\.checked!==\(t\.value==='nao'\)\)/);
+  assert.match(html, /case 'modo-lancamento': \{var sel=document\.getElementById\('lancamento-modo'\);/);
+});
+
+test('1.10.77 (revisão): campo obrigatório dentro de blocos recolhidos abre os blocos antes de destacar', () => {
+  const i = html.indexOf('function faltaCampo(');
+  const ctx = vm.createContext({});
+  const fora = { tagName: 'DETAILS', open: false, parentElement: null };
+  const dentro = { tagName: 'DETAILS', open: false, parentElement: { tagName: 'FIELDSET', parentElement: fora } };
+  const campo = { tagName: 'INPUT', parentElement: { tagName: 'DIV', parentElement: dentro } };
+  const marcados = [];
+  Object.assign(ctx, { toast() {}, window: { IGFalta: true }, IGFalta: { marcar: (a) => marcados.push(a) }, document: { querySelector: () => campo } });
+  vm.runInContext(html.slice(i, html.indexOf('\nvar avisoVaziosCalculo', i)), ctx);
+  ctx.faltaCampo('#saldo-correcao-motivo', 'msg');
+  assert.equal(dentro.open, true); assert.equal(fora.open, true); assert.deepEqual(marcados, ['#saldo-correcao-motivo']);
+});
