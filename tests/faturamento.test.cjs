@@ -367,6 +367,17 @@ test('1.10.76 (revisão): conta toda compensada, avisos de crédito, UC fora do 
   assert.ok(r.avisos.some((a) => /UC 0002 .*GERAÇÃO CICLO/.test(a)));
   assert.ok(!r.avisos.some((a) => /UC 0001 .*GERAÇÃO CICLO/.test(a)), 'a UC do ciclo não gera aviso');
   assert.ok(r.avisos.some((a) => /indica usina GD2.*perfil deste cliente é de GD1/.test(a)));
+  assert.equal(r.valores.injecaoTotal, 150, '1.10.79: crédito da UC fora do ciclo soma à injeção do GD1');
+  assert.equal(r.valores.injecaoCicloKwh, 100, 'injeção na rede (GD2) continua só a do ciclo');
+  assert.equal(r.valores.injecaoTotal - r.valores.compensadoKwh, 0, 'sem saldo utilizado');
+  const r2 = e.analisarContaEquatorial(base, e.presetGD2ComFioBUnico());
+  assert.equal(r2.valores.injecaoTotal, undefined, 'GD2 não usa a injeção da conta como geração');
+  const saldoAntigo = e.analisarContaEquatorial(base.replace('CRÉDITO RECEBIDO KWH 150,00', 'CRÉDITO RECEBIDO KWH 100,00'), e.presetGD1());
+  assert.equal(saldoAntigo.valores.injecaoTotal, 100, 'R1: crédito recebido não cobre a outra usina → não soma (pode ser saldo antigo)');
+  assert.ok(saldoAntigo.avisos.some((a) => /UC 0002 .*Não foi somado/.test(a)));
+  const semCredito = e.analisarContaEquatorial(base.replace('CRÉDITO RECEBIDO KWH 150,00, ', ''), e.presetGD1());
+  assert.equal(semCredito.valores.injecaoTotal, 100, 'R1: sem CRÉDITO RECEBIDO não soma');
+  assert.ok(r.avisos.some((a) => /UC 0002 .*Somado à injeção do mês/.test(a)));
   const misto = e.analisarContaEquatorial('EQUATORIAL\nINJEÇÃO SCEE - UC 1 - GD I kWh 1,00 1,000000 -1,00\nINJEÇÃO SCEE - UC 2 - GD II kWh 1,00 1,000000 -1,00', e.presetGD1());
   assert.ok(misto.avisos.some((a) => /GD1 \("GD I"\) e GD2/.test(a)));
 });
@@ -392,7 +403,7 @@ function quadroChecagem(valores) {
   const radios = [{ value: 'sim', checked: false }, { value: 'nao', checked: false }];
   Object.assign(e, {
     document: { getElementById: (id) => els[id] || null, querySelectorAll: () => radios },
-    importacaoFormulario: null, getReferenciaAtual: () => '10/2026',
+    importacaoFormulario: valores.importacao || null, getReferenciaAtual: () => '10/2026',
     lerEnergiaDocumento: () => Object.assign({ saldoDisponivelKwh: null, saldoUtilizadoKwh: null, creditoNovoKwh: null, saldoFinalContaKwh: null }, valores.energia),
     fmtKwh: (x) => x.toFixed(2) + ' kWh', fmtBRL: (x) => 'R$ ' + x.toFixed(2), escapeHtml: (x) => String(x),
   });
@@ -401,6 +412,16 @@ function quadroChecagem(valores) {
   e.atualizarQuadroChecagem(valores.uso, !!valores.ja);
   return { els, radios };
 }
+
+test('1.10.79 (revisão R2): aviso da outra usina não manda escolher "Não cobrar" quando já foi somado à injeção', () => {
+  const avisos = ['A fatura compensou 50,00 kWh da UC 0002 (INJEÇÃO SCEE), que não aparece na GERAÇÃO CICLO: crédito de outra usina, confirmado pelo CRÉDITO RECEBIDO. Somado à injeção do mês, não ao saldo utilizado. Confira o rateio antes de faturar.',
+    'A fatura compensou 50,00 kWh da UC 0003 (INJEÇÃO SCEE), que não aparece na GERAÇÃO CICLO: pode ser crédito de outra usina ou saldo acumulado. Não foi somado à injeção do mês: confira o rateio antes de faturar.'];
+  const h = quadroChecagem({ uso: 50, importacao: { referencia: '10/2026', avisosLeitura: avisos } }).els['chk-avisos-leitura'].innerHTML;
+  const [somado, naoSomado] = h.split('</li>');
+  assert.match(somado, /ajuste "Geração\/injeção do ciclo"/);
+  assert.doesNotMatch(somado, /Não cobrar/);
+  assert.match(naoSomado, /escolha "Não cobrar" abaixo/);
+});
 
 test('1.10.77: quadro soma créditos novos, respeita uso conferido e saldo confirmado da Equatorial', () => {
   let r = quadroChecagem({ uso: 100, energia: { saldoDisponivelKwh: 500, creditoNovoKwh: 50 } });
