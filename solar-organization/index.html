@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.79">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.80">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -508,7 +508,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.79"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.79"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.79"><script src="/shared/account.js?v=1.10.79"></script><script src="/shared/login.js?v=1.10.79"></script><script src="/shared/falta.js?v=1.10.79"></script><script src="/shared/navegacao.js?v=1.10.79"></script><script src="/shared/version.js?v=1.10.79"></script></head>
+<script src="/shared/companies.js?v=1.10.80"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.80"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.80"><script src="/shared/account.js?v=1.10.80"></script><script src="/shared/login.js?v=1.10.80"></script><script src="/shared/falta.js?v=1.10.80"></script><script src="/shared/navegacao.js?v=1.10.80"></script><script src="/shared/version.js?v=1.10.80"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -523,7 +523,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.79</div>
+  <div class="version" data-ig-version>IG Base v1.10.80</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1301,7 +1301,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.79#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.80#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1735,7 +1735,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.79#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.80#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -2525,6 +2525,11 @@ function analisarContaEquatorial(texto, profile){
      a parcela fica como uso de saldo (pode ser saldo acumulado antigo) e o aviso pede conferência. */
   var somarOutras=!gd2 && generation.length>0 && outrasUsinas.length>0 && valores.creditoRecebidoKwh!==undefined && (somaCiclo+somaOutras)<=valores.creditoRecebidoKwh+0.02;
   if(!gd2 && generation.length){put('injecaoTotal',Math.round((somaCiclo+(somarOutras?somaOutras:0))*1e6)/1e6,'Geração ciclo informada no SCEE, por UC geradora'+(somarOutras?textoOutras+', confirmada pelo CRÉDITO RECEBIDO KWH':''));}
+  /* 1.10.80: usinas que formam a injeção do GD1 (ciclo + outras somadas), agrupadas por UC e sem as zeradas; só com 2 ou mais. */
+  var fontesInjecao=[],fontesPorUc={};
+  if(!gd2 && generation.length)generation.concat(somarOutras?outrasUsinas:[]).forEach(function(f){var k=String(f.uc).replace(/\D/g,'').replace(/^0+/,'');if(!k || !(f.kwh>0))return;
+    if(!fontesPorUc[k]){fontesPorUc[k]={uc:f.uc,kwh:0};fontesInjecao.push(fontesPorUc[k]);}fontesPorUc[k].kwh=Math.round((fontesPorUc[k].kwh+f.kwh)*1e6)/1e6;});
+  if(fontesInjecao.length<2)fontesInjecao=[];
   if(gd2)avisos.push('GD2: consulte a geração total no APsystems para o intervalo de leitura. A energia injetada ou compensada da conta não substitui a produção total.');
   /* 1.10.76: sem CONSUMO SCEE e sem crédito recebido (ou sem SCEE nenhum), nada foi compensado neste mês. */
   if(valores.compensadoKwh===undefined && !ambiguos.compensadoKwh && !/CONSUMO\s+SCEE/.test(t) && valores.energiaAtiva!==undefined && (valores.consumoRealKwh===undefined || Math.abs(valores.consumoRealKwh-valores.energiaAtiva)<0.000001) && (valores.creditoRecebidoKwh===0 || !/SCEE/.test(t)))put('compensadoKwh',0,!/SCEE/.test(t)?'Fatura sem SCEE: nada compensado':'CRÉDITO RECEBIDO KWH 0,00 e nenhuma linha de CONSUMO SCEE');
@@ -2552,7 +2557,7 @@ function analisarContaEquatorial(texto, profile){
   if(profile && tipoGd==='GD1' && gd2)avisos.push('A fatura indica usina GD1 ("GD I" nas linhas SCEE), mas o perfil deste cliente é de GD2. Confira o perfil em "Editar dados do cliente" antes de faturar.');
   if(tipoGd==='misto')avisos.push('A fatura tem linhas SCEE de usinas GD1 ("GD I") e GD2 ("GD II"). Confira com o contrato qual usina é deste aluguel e o perfil do cliente.');
   if(profile && tipoGd==='GD2' && !gd2)avisos.push('A fatura indica usina GD2 ("GD II" nas linhas SCEE), mas o perfil deste cliente é de GD1. Confira o perfil em "Editar dados do cliente" antes de faturar.');
-  return {titular:titular,tributosConferencia:conferirTributosConta(texto),schema:'equatorial-v1',valores:valores,evidencias:evidencias,avisos:avisos,geradoras:generation,excedentesRecebidos:excedentes,gd2:gd2,tipoGd:tipoGd};
+  return {titular:titular,tributosConferencia:conferirTributosConta(texto),schema:'equatorial-v1',valores:valores,evidencias:evidencias,avisos:avisos,geradoras:generation,excedentesRecebidos:excedentes,fontesInjecao:fontesInjecao,gd2:gd2,tipoGd:tipoGd};
 }
 /* GD1/GD2 pela fatura: a Equatorial escreve a modalidade da usina no fim das linhas SCEE ("INJEÇÃO SCEE - UC ... - GD I").
    Devolve 'GD1', 'GD2', 'misto' (as duas na mesma conta) ou '' (a fatura não diz). Recebe texto já normalizado. */
@@ -2730,6 +2735,9 @@ function aplicarContaEquatorial(){
   /* 1.10.68: o PDF original fica na memória até a fatura ser salva no histórico (aí vai para a pasta privada). */
   pdfEquatorialPendente=imported.arquivoPdf?{arquivo:imported.arquivoPdf,nome:imported.nomeArquivo,clientId:imported.clientId,referencia:importacaoFormulario.referencia}:null;
   if(imported.dados.avisos && imported.dados.avisos.length)importacaoFormulario.avisosLeitura=imported.dados.avisos.slice(0,12);
+  /* 1.10.80: crédito de usinas diferentes no mesmo mês; o resumo mostra a parte de cada uma. Só se a injeção conferida ainda é a soma delas. */
+  var fontesInj=imported.dados.fontesInjecao || [];
+  if(fontesInj.length>1 && chosen.injecaoTotal!==undefined && Math.abs(fontesInj.reduce(function(a,b){return a+b.kwh;},0)-chosen.injecaoTotal)<0.02)importacaoFormulario.fontesInjecao=copiarDados(fontesInj);
   if(imported.dados.tributosConferencia && imported.dados.tributosConferencia.length)importacaoFormulario.tributosConferencia=copiarDados(imported.dados.tributosConferencia);
   if(!imported.dados.gd2 && (chosen.precoKwhFatura!==undefined || chosen.taxaBandeiraFatura!==undefined)){importacaoFormulario.tarifasFatura={};if(chosen.precoKwhFatura!==undefined)importacaoFormulario.tarifasFatura.precoBase=chosen.precoKwhFatura;if(chosen.taxaBandeiraFatura!==undefined)importacaoFormulario.tarifasFatura.taxaBandeira=chosen.taxaBandeiraFatura;}
   if(chosen.excedenteRecebidoKwh!==undefined){importacaoFormulario.excedenteRecebidoKwh=chosen.excedenteRecebidoKwh;importacaoFormulario.excedentesRecebidos=copiarDados(imported.dados.excedentesRecebidos || []);importacaoFormulario.exibirExcedenteResumo=true;importacaoFormulario.exibirExcedenteInterno=true;}
@@ -2964,7 +2972,9 @@ function construirResumoEnergia(profile, draft){
       Math.abs(conferenciaGD1.compensadoKwh-Math.max(0,Number(sc.injecaoTotal)-Number(sc.saldoDelta))) > 0.000001) ||
     (injInformada !== null && sc.injecaoTotal !== undefined && Math.abs(injInformada-Number(sc.injecaoTotal)) > 0.000001) ||
     (saldoInformado !== null && saldoAutomatico !== null && Math.abs(saldoInformado-saldoAutomatico) > 0.000001);
-  return conciliarSaldoConfirmado({schema:'fluxo-energia-v2', consumoRealKwh:consumo, injecaoMesKwh:injecao,
+  var imp = draft.importacaoEquatorial, fontes = imp && imp.fontesInjecao && imp.fontesInjecao.length > 1 && injecao !== null &&
+    Math.abs(imp.fontesInjecao.reduce(function(a,b){return a+(Number(b.kwh) || 0);},0) - injecao) < 0.02 ? copiarDados(imp.fontesInjecao) : null;
+  return conciliarSaldoConfirmado({schema:'fluxo-energia-v2', consumoRealKwh:consumo, injecaoMesKwh:injecao, fontesInjecao:fontes,
     injecaoMesUtilizadaKwh:mesUtilizado, saldoDisponivelKwh:disponivel, saldoUtilizadoKwh:saldo,
     saldoRestanteKwh:restante, saldoNaoCobradoKwh:isento,
     saldoCobradoKwh:isento === null || saldo === null ? null : Math.max(0,saldo-isento),
@@ -2992,6 +3002,8 @@ function notaResumoEnergia(r){
   var partes = r.consumoRealKwh === null || r.injecaoMesKwh === null
     ? ['Informe consumo bruto e injeção do mês para completar o resumo de energia.']
     : ['Compensação: ' + energiaTexto(r.injecaoMesUtilizadaKwh) + ' do mês + ' + energiaTexto(r.saldoUtilizadoKwh) + ' de saldo.'];
+  if(r.fontesInjecao && r.fontesInjecao.length > 1 && r.injecaoMesKwh !== null)
+    partes.push('A injeção do mês veio de ' + r.fontesInjecao.length + ' usinas diferentes: ' + r.fontesInjecao.map(function(f){return 'UC ' + (String(f.uc || '').replace(/^0+/,'') || String(f.uc || '')) + ' (' + energiaTexto(f.kwh) + ')';}).join(' + ') + '.');
   if(r.energiaNaoCompensadaKwh > 0) partes.push(energiaTexto(r.energiaNaoCompensadaKwh) + ' de energia não compensada na concessionária.');
   if(r.saldoUtilizadoKwh > 0){
     if(r.saldoNaoCobradoKwh === null) partes.push('Cobrança do saldo conforme o perfil de faturamento.');
@@ -5457,9 +5469,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.79';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.79-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.80';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.80-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.80: Organization: quando a injeção do mês vem de usinas diferentes, o resumo do cliente mostra a parte de cada usina.",
   "1.10.79: Organization: fatura com crédito de mais de uma usina (GD1). A injeção de uma usina que não aparece na GERAÇÃO CICLO agora soma à injeção do mês e não é mais lida como saldo utilizado.",
   "1.10.78: Organization: ao abrir um cliente com lançamento não salvo no modo fatura, sem a fatura aplicada, o site não calcula mais sozinho (o aviso “Leia a fatura…” aparecia sem você clicar em Calcular); agora só pede para ler a fatura.",
   "1.10.77: Organization: lançamento mais simples — abas “Com a fatura (PDF)” e “Digitar os dados”; quadro “Antes de calcular” sempre aberto acima do botão, com o saldo em números, a pergunta Sim/Não sobre cobrar o saldo usado, o preço aplicado e os avisos da leitura; opções raras do saldo agrupadas e ajuste em R$ junto das observações. Cálculo sem mudança.",

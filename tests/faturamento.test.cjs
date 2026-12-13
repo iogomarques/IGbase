@@ -378,6 +378,8 @@ test('1.10.76 (revisão): conta toda compensada, avisos de crédito, UC fora do 
   const semCredito = e.analisarContaEquatorial(base.replace('CRÉDITO RECEBIDO KWH 150,00, ', ''), e.presetGD1());
   assert.equal(semCredito.valores.injecaoTotal, 100, 'R1: sem CRÉDITO RECEBIDO não soma');
   assert.ok(r.avisos.some((a) => /UC 0002 .*Somado à injeção do mês/.test(a)));
+  assert.equal(JSON.stringify(r.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 50 }]), '1.10.80: usinas de origem da injeção');
+  assert.equal(saldoAntigo.fontesInjecao.length, 0, 'sem soma, sem lista de usinas');
   const misto = e.analisarContaEquatorial('EQUATORIAL\nINJEÇÃO SCEE - UC 1 - GD I kWh 1,00 1,000000 -1,00\nINJEÇÃO SCEE - UC 2 - GD II kWh 1,00 1,000000 -1,00', e.presetGD1());
   assert.ok(misto.avisos.some((a) => /GD1 \("GD I"\) e GD2/.test(a)));
 });
@@ -467,4 +469,43 @@ test('1.10.78: rascunho no modo fatura sem fatura aplicada não calcula sozinho 
   assert.ok(guarda > 0, 'guarda presente');
   assert.ok(guarda < corpo.lastIndexOf('onCalcular();'), 'a guarda vem antes do cálculo automático');
   assert.match(corpo.slice(guarda, corpo.indexOf('\n', guarda)), /return;\}$/);
+});
+
+test('1.10.80: resumo deixa claro que a injeção veio de usinas diferentes', () => {
+  const e = engine();
+  const cut = (a) => { const i = html.indexOf(a); return html.slice(i, html.indexOf('\n}\n', i)) + '\n}'; };
+  vm.runInContext(cut('function energiaTexto('), e);
+  vm.runInContext(cut('function notaResumoEnergia('), e);
+  const base = { consumoRealKwh: 2000, injecaoMesKwh: 1500, injecaoMesUtilizadaKwh: 1500, saldoUtilizadoKwh: 0, saldoDisponivelKwh: null, energiaNaoCompensadaKwh: 500 };
+  const nota = e.notaResumoEnergia(Object.assign({ fontesInjecao: [{ uc: '0001001', kwh: 1000 }, { uc: '0002002', kwh: 500 }] }, base));
+  assert.match(nota, /veio de 2 usinas diferentes: UC 1001 \(1\.000,00 kWh\) \+ UC 2002 \(500,00 kWh\)/);
+  assert.match(e.notaResumoEnergia(Object.assign({ fontesInjecao: [{ uc: '000', kwh: 1 }, { uc: '0002002', kwh: 1 }] }, base)), /UC 000 /, 'UC só de zeros não fica vazia');
+  assert.doesNotMatch(e.notaResumoEnergia(base), /usinas diferentes/, 'uma usina só: texto de sempre');
+});
+
+test('1.10.80 (revisão): usinas do ciclo, UC repetida e ponte até o resumo', () => {
+  const e = leitorFatura();
+  const ciclo2 = ['EQUATORIAL GOIAS', 'INFORMAÇÕES DO SCEE: GERAÇÃO CICLO (10/2026) KWH: UC 0001 : 100,00, UC 0002 : 60,00, UC 0003 : 0,00, CRÉDITO RECEBIDO KWH 160,00, SALDO KWH: 0,00,',
+    'CONSUMO SCEE kWh 160,00 0,800000 128,00 1 128 19% 24,3 0,6'].join('\n');
+  const r = e.analisarContaEquatorial(ciclo2, e.presetGD1());
+  assert.equal(JSON.stringify(r.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 60 }]), 'M1: 2 usinas no ciclo, zerada fora');
+  const repetida = ['EQUATORIAL GOIAS', 'INFORMAÇÕES DO SCEE: GERAÇÃO CICLO (10/2026) KWH: UC 0001 : 100,00, CRÉDITO RECEBIDO KWH 160,00, SALDO KWH: 0,00,',
+    'CONSUMO SCEE kWh 160,00 0,800000 128,00 1 128 19% 24,3 0,6',
+    'INJEÇÃO SCEE - UC 0001 - GD I kWh 100,00 0,800000 -80,00',
+    'INJEÇÃO SCEE - UC 0009 - GD I kWh 40,00 0,800000 -32,00',
+    'INJEÇÃO SCEE - UC 00009 - GD I kWh 20,00 0,800000 -16,00'].join('\n');
+  const rr = e.analisarContaEquatorial(repetida, e.presetGD1());
+  assert.equal(rr.valores.injecaoTotal, 160);
+  assert.equal(JSON.stringify(rr.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100 }, { uc: '0009', kwh: 60 }]), 'M2: mesma UC agrupada');
+  assert.equal(e.analisarContaEquatorial(ciclo2, e.presetGD2ComFioBUnico()).fontesInjecao.length, 0, 'GD2 não lista usinas');
+  /* M3: construirResumoEnergia só leva as usinas quando a injeção ainda é a soma delas. */
+  const g = engine();
+  const cutAte = (a, b) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(b, i)); };
+  vm.runInContext(cutAte('function valorEnergiaInformado(', '\n}\n') + '\n}', g);
+  vm.runInContext(cutAte('function conciliarSaldoConfirmado(', 'function resumoEnergiaHtml('), g);
+  const perfil = g.presetGD1();
+  const fontes = [{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 60 }];
+  const draft = (inj) => ({ scope: { injecaoTotal: inj, energiaAtiva: 0, saldoDelta: 0 }, energiaDocumentoInputs: { consumoRealKwh: 160 }, importacaoEquatorial: { fontesInjecao: fontes } });
+  assert.equal(g.construirResumoEnergia(perfil, draft(160)).fontesInjecao.length, 2);
+  assert.equal(g.construirResumoEnergia(perfil, draft(150)).fontesInjecao, null, 'injeção mudada à mão: sem a lista');
 });
