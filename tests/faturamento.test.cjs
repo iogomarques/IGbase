@@ -650,3 +650,13 @@ test('1.10.82 (revisão M1/M3): pelo enviado, faturado = injeção e a sobra nã
   assert.equal(r.faturadoKwh, 2000);
   assert.doesNotMatch(g.notaResumoEnergia(r), /Injeção do mês não utilizada/);
 });
+
+test('1.10.83: fatura sem linha de bandeira propõe bandeira zero (não há mais bandeira mínima)', () => {
+  const g = vm.createContext({ resolverTarifasPeriodo: () => ({ valores: { precoBase: 1.1 } }), getReferenciaAtual: () => 'Outubro/2026' });
+  const i = html.indexOf('var BANDEIRA_SEM_LINHA_PADRAO');
+  vm.runInContext(html.slice(i, html.indexOf('function renderRevisaoConta(', i)), g);
+  const out = g.tarifasPropostasConta({ gd2: false, valores: { precoKwhFatura: 1.2 } }, {}, {});
+  assert.equal(out.taxaBandeiraFatura.valor, 0);
+  assert.match(out.taxaBandeiraFatura.texto, /sem bandeira/);
+  assert.equal(g.tarifasPropostasConta({ gd2: false, valores: { precoKwhFatura: 1.2, taxaBandeiraFatura: 0.03 } }, {}, {}).taxaBandeiraFatura, undefined, 'bandeira lida da fatura não é trocada');
+});
