@@ -378,7 +378,7 @@ test('1.10.76 (revisão): conta toda compensada, avisos de crédito, UC fora do 
   const semCredito = e.analisarContaEquatorial(base.replace('CRÉDITO RECEBIDO KWH 150,00, ', ''), e.presetGD1());
   assert.equal(semCredito.valores.injecaoTotal, 100, 'R1: sem CRÉDITO RECEBIDO não soma');
   assert.ok(r.avisos.some((a) => /UC 0002 .*Somado à injeção do mês/.test(a)));
-  assert.equal(JSON.stringify(r.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 50 }]), '1.10.80: usinas de origem da injeção');
+  assert.equal(JSON.stringify(r.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100, origem: 'ciclo' }, { uc: '0002', kwh: 50, origem: 'outra' }]), '1.10.80: usinas de origem da injeção');
   assert.equal(saldoAntigo.fontesInjecao.length, 0, 'sem soma, sem lista de usinas');
   const misto = e.analisarContaEquatorial('EQUATORIAL\nINJEÇÃO SCEE - UC 1 - GD I kWh 1,00 1,000000 -1,00\nINJEÇÃO SCEE - UC 2 - GD II kWh 1,00 1,000000 -1,00', e.presetGD1());
   assert.ok(misto.avisos.some((a) => /GD1 \("GD I"\) e GD2/.test(a)));
@@ -488,7 +488,7 @@ test('1.10.80 (revisão): usinas do ciclo, UC repetida e ponte até o resumo', (
   const ciclo2 = ['EQUATORIAL GOIAS', 'INFORMAÇÕES DO SCEE: GERAÇÃO CICLO (10/2026) KWH: UC 0001 : 100,00, UC 0002 : 60,00, UC 0003 : 0,00, CRÉDITO RECEBIDO KWH 160,00, SALDO KWH: 0,00,',
     'CONSUMO SCEE kWh 160,00 0,800000 128,00 1 128 19% 24,3 0,6'].join('\n');
   const r = e.analisarContaEquatorial(ciclo2, e.presetGD1());
-  assert.equal(JSON.stringify(r.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 60 }]), 'M1: 2 usinas no ciclo, zerada fora');
+  assert.equal(JSON.stringify(r.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100, origem: 'ciclo' }, { uc: '0002', kwh: 60, origem: 'ciclo' }]), 'M1: 2 usinas no ciclo, zerada fora');
   const repetida = ['EQUATORIAL GOIAS', 'INFORMAÇÕES DO SCEE: GERAÇÃO CICLO (10/2026) KWH: UC 0001 : 100,00, CRÉDITO RECEBIDO KWH 160,00, SALDO KWH: 0,00,',
     'CONSUMO SCEE kWh 160,00 0,800000 128,00 1 128 19% 24,3 0,6',
     'INJEÇÃO SCEE - UC 0001 - GD I kWh 100,00 0,800000 -80,00',
@@ -496,16 +496,121 @@ test('1.10.80 (revisão): usinas do ciclo, UC repetida e ponte até o resumo', (
     'INJEÇÃO SCEE - UC 00009 - GD I kWh 20,00 0,800000 -16,00'].join('\n');
   const rr = e.analisarContaEquatorial(repetida, e.presetGD1());
   assert.equal(rr.valores.injecaoTotal, 160);
-  assert.equal(JSON.stringify(rr.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100 }, { uc: '0009', kwh: 60 }]), 'M2: mesma UC agrupada');
+  assert.equal(JSON.stringify(rr.fontesInjecao), JSON.stringify([{ uc: '0001', kwh: 100, origem: 'ciclo' }, { uc: '0009', kwh: 60, origem: 'outra' }]), 'M2: mesma UC agrupada');
   assert.equal(e.analisarContaEquatorial(ciclo2, e.presetGD2ComFioBUnico()).fontesInjecao.length, 0, 'GD2 não lista usinas');
   /* M3: construirResumoEnergia só leva as usinas quando a injeção ainda é a soma delas. */
   const g = engine();
   const cutAte = (a, b) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(b, i)); };
   vm.runInContext(cutAte('function valorEnergiaInformado(', '\n}\n') + '\n}', g);
+  vm.runInContext(cutAte('function somaKwh(', '\n'), g);
   vm.runInContext(cutAte('function conciliarSaldoConfirmado(', 'function resumoEnergiaHtml('), g);
   const perfil = g.presetGD1();
   const fontes = [{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 60 }];
   const draft = (inj) => ({ scope: { injecaoTotal: inj, energiaAtiva: 0, saldoDelta: 0 }, energiaDocumentoInputs: { consumoRealKwh: 160 }, importacaoEquatorial: { fontesInjecao: fontes } });
   assert.equal(g.construirResumoEnergia(perfil, draft(160)).fontesInjecao.length, 2);
   assert.equal(g.construirResumoEnergia(perfil, draft(150)).fontesInjecao, null, 'injeção mudada à mão: sem a lista');
+});
+
+/* 1.10.81: cobrança por usina. */
+function motorUsinas() {
+  const g = engine();
+  const cutAte = (a, b) => { const i = html.indexOf(a); return html.slice(i, html.indexOf(b, i)); };
+  vm.runInContext(cutAte('function valorEnergiaInformado(', '\n}\n') + '\n}', g);
+  vm.runInContext(cutAte('function saldoDeltaUsinas(', 'function linhasExcedenteRecebido('), g);
+  vm.runInContext(cutAte('function linhasExcedenteRecebido(', 'function renderExcedenteRecebido('), g);
+  vm.runInContext(cutAte('function conciliarSaldoConfirmado(', 'function resumoEnergiaHtml('), g);
+  g.escapeHtml = (x) => String(x);
+  return g;
+}
+
+test('1.10.81: usina não cobrada sai da injeção cobrada e não vira saldo utilizado', () => {
+  const g = motorUsinas();
+  const fontes = [{ uc: '0001001', kwh: 1000, origem: 'ciclo', cobrar: true }, { uc: '0002002', kwh: 500, origem: 'outra', cobrar: false }];
+  /* Conta: compensado 1.500 (= 1.000 + 500), não compensado 400. Aplicada: injeção cobrada 1.000, variação 0. */
+  const draft = { scope: { injecaoTotal: 1000, energiaAtiva: 400, saldoDelta: 0 }, energiaDocumentoInputs: { consumoRealKwh: 1900, consumoCompensadoKwh: 1500 },
+    importacaoEquatorial: { fontesInjecao: fontes, injecaoUsinasTotalKwh: 1500, injecaoNaoCobradaKwh: 500, camposConferidos: { compensadoKwh: 1500 } } };
+  const r = g.construirResumoEnergia(g.presetGD1(), draft);
+  assert.equal(r.injecaoMesKwh, 1000);
+  assert.equal(r.injecaoNaoCobradaKwh, 500);
+  assert.equal(r.saldoUtilizadoKwh, 0, 'a usina não cobrada não é saldo');
+  assert.equal(r.consumoNaoCobertoKwh, 0);
+  assert.equal(r.dadosDivergemDoCalculo, false, 'compensado da leitura confere descontando a usina não cobrada');
+  const nota = g.notaResumoEnergia(r);
+  assert.match(nota, /1\.000,00 kWh do mês \(usinas cobradas\) \+ 500,00 kWh de usina não cobrada \+ 0,00 kWh de saldo/);
+  assert.match(nota, /UC 1001 \(1\.000,00 kWh, cobrada\) \+ UC 2002 \(500,00 kWh, não cobrada\)/);
+  assert.equal(g.linhasResumoEnergia(r)[1].rotulo, 'Injeção cobrada do mês (kWh)');
+  assert.equal(g.linhasResumoEnergia(r).length, 4, 'o PDF do cliente desenha 4 métricas');
+  const painel = g.linhasExcedenteRecebido(draft.importacaoEquatorial).map((l) => l.rotulo + ': ' + l.valor);
+  assert.equal(JSON.stringify(painel), JSON.stringify(['Energia enviada pelas 2 usinas (kWh): 1.500,00 kWh', 'UC 1001 · cobrada: 1.000,00 kWh', 'UC 2002 · não cobrada: 500,00 kWh', 'Compensado na conta (kWh): 1.500,00 kWh']));
+  /* Injeção mudada à mão: some a divisão por usina. */
+  draft.scope.injecaoTotal = 900;
+  assert.equal(g.construirResumoEnergia(g.presetGD1(), draft).fontesInjecao, null);
+});
+
+test('1.10.81: escolha por usina mostra o que falta e o total de cada lado', () => {
+  const g = motorUsinas();
+  const fontes = [{ uc: '0001', kwh: 1000, origem: 'ciclo' }, { uc: '0002', kwh: 500, origem: 'outra' }];
+  let h = g.usinasCobrancaHtml(fontes, 1500, 'eq-usina');
+  assert.equal((h.match(/type="radio"/g) || []).length, 4);
+  assert.doesNotMatch(h, /checked/, 'nada vem marcado: o usuário precisa escolher');
+  assert.match(h, /Falta escolher/);
+  assert.match(h, /Total enviado pelas usinas<\/dt><dd class="tabular">1\.500,00 kWh/);
+  fontes[0].cobrar = true; fontes[1].cobrar = false;
+  h = g.usinasTotaisHtml(fontes, 1500);
+  assert.match(h, /Entra na cobrança<\/dt><dd class="tabular">1\.000,00 kWh/);
+  assert.match(h, /Não cobrado<\/dt><dd class="tabular">500,00 kWh/);
+});
+
+test('1.10.81: janela só fecha pelo fundo com clique inteiro no fundo e sem dados digitados', () => {
+  const g = engine();
+  const i = html.indexOf('function fecharPeloFundo(');
+  vm.runInContext('var inicioCliqueFundo=null;var avisos=[];function toast(m){avisos.push(m);}' + html.slice(i, html.indexOf('\n}\n', i)) + '\n}', g);
+  const fundo = { dataset: {}, clientWidth: 1000, clientHeight: 800 };
+  const clique = (alvo, x = 10, y = 10) => ({ target: alvo, clientX: x, clientY: y });
+  g.inicioCliqueFundo = fundo;
+  assert.equal(g.fecharPeloFundo(fundo, clique(fundo)), true);
+  g.inicioCliqueFundo = { dentro: true };
+  assert.equal(g.fecharPeloFundo(fundo, clique(fundo)), false, 'arrastou de dentro para fora');
+  g.inicioCliqueFundo = fundo;
+  assert.equal(g.fecharPeloFundo(fundo, clique(fundo, 1005)), false, 'barra de rolagem');
+  fundo.dataset.alterado = '1';
+  assert.equal(g.fecharPeloFundo(fundo, clique(fundo)), false, 'dados digitados');
+  assert.equal(g.avisos.length, 1);
+});
+
+test('1.10.81 (revisão R1): sobra no mês com usina não cobrada nunca dá cobrança negativa', () => {
+  const g = motorUsinas();
+  const perfil = g.presetGD1();
+  const cobrar = (injecaoTotal, saldoDelta) => {
+    const inputs = Object.fromEntries(perfil.variaveis.map((v) => [v.chave, v.valorPadrao]));
+    Object.assign(inputs, { precoBase: 1, taxaBandeira: 0, desconto: 0.1, injecaoTotal, saldoDelta, ajuste: 0 });
+    const r = g.avaliarPerfil(perfil, inputs, null);
+    assert.equal(r.ok, true);
+    return Math.round(r.scope.injecaoEfetiva * 1e6) / 1e6;
+  };
+  /* Cobrada 800 + não cobrada 1.500, compensado 1.200: a não cobrada cobre tudo. */
+  assert.equal(g.saldoDeltaUsinas(2300, 1500, 1200), 800);
+  assert.equal(cobrar(800, g.saldoDeltaUsinas(2300, 1500, 1200)), 0);
+  /* Cobrada 2.000 + não cobrada 1.000, compensado 2.500: cobra 1.500 (compensado − não cobrada). */
+  assert.equal(cobrar(2000, g.saldoDeltaUsinas(3000, 1000, 2500)), 1500);
+  /* Todas não cobradas, com sobra: zero. */
+  assert.equal(cobrar(0, g.saldoDeltaUsinas(1000, 1000, 600)), 0);
+  /* Uso de saldo (compensado maior que o total): continua a variação da conta. */
+  assert.equal(g.saldoDeltaUsinas(1500, 500, 1800), -300);
+  /* Resumo e nota não passam do consumo. */
+  const draft = { scope: { injecaoTotal: 800, energiaAtiva: 0, saldoDelta: 800 }, energiaDocumentoInputs: { consumoRealKwh: 1200, consumoCompensadoKwh: 1200 },
+    importacaoEquatorial: { fontesInjecao: [{ uc: '0001', kwh: 800, cobrar: true }, { uc: '0002', kwh: 1500, cobrar: false }], injecaoUsinasTotalKwh: 2300, injecaoNaoCobradaKwh: 1500 } };
+  const r = g.construirResumoEnergia(perfil, draft);
+  assert.equal(r.dadosDivergemDoCalculo, false);
+  assert.equal(r.injecaoNaoCobradaCompensadaKwh, 1200);
+  assert.match(g.notaResumoEnergia(r), /0,00 kWh do mês \(usinas cobradas\) \+ 1\.200,00 kWh de usina não cobrada/);
+});
+
+test('1.10.81 (revisão R2): usinas de registro da 1.10.80 contam como cobradas', () => {
+  const g = motorUsinas();
+  const legado = [{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 50 }];
+  assert.equal(JSON.stringify(g.fontesComEscolha(legado).map((f) => f.cobrar)), '[true,true]');
+  assert.doesNotMatch(g.usinasTotaisHtml(g.fontesComEscolha(legado), 150), /Falta escolher/);
+  const novo = [{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 50, cobrar: false }];
+  assert.equal(g.fontesComEscolha(novo), novo, 'lista com escolha não muda');
 });
