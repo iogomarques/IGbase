@@ -660,3 +660,9 @@ test('1.10.83: fatura sem linha de bandeira propõe bandeira zero (não há mais
   assert.match(out.taxaBandeiraFatura.texto, /sem bandeira/);
   assert.equal(g.tarifasPropostasConta({ gd2: false, valores: { precoKwhFatura: 1.2, taxaBandeiraFatura: 0.03 } }, {}, {}).taxaBandeiraFatura, undefined, 'bandeira lida da fatura não é trocada');
 });
+
+test('1.10.84: pelo enviado sem sobra nem saldo usado não repete a frase da cobrança', () => {
+  const g = motorUsinas();
+  const r = g.construirResumoEnergia(g.presetGD1(), { scope: { injecaoTotal: 2979, energiaAtiva: 0, saldoDelta: 0, saldoJaCobrado: 1, cobrancaPeloEnviado: 1 }, energiaDocumentoInputs: { consumoRealKwh: 2979 } });
+  assert.doesNotMatch(g.notaResumoEnergia(r), /Cobrança pelo total enviado/);
+});
