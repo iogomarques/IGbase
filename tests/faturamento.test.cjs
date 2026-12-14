@@ -80,7 +80,7 @@ test('faturamento bloqueia total ausente e estouro após repasse da concessioná
       validarTransferenciaSaldo: () => true, validarConciliacaoSaldo: () => true,
       getReferenciaAtual: () => '10/2026', num: () => 0, txt: () => '',
       resolverTarifasPeriodo: () => ({ valores: {}, aplicadas: [] }),
-      readMensaisFromForm: () => ({}), perfilConsumoGD1: () => false,
+      readMensaisFromForm: () => ({}), perfilConsumoGD1: () => false, clienteCobraEnviado: () => false,
       lerEnergiaDocumento: () => ({}), toast: message => messages.push(message),
       renderPreview: () => assert.fail('Não deve criar uma prévia para total inválido'),
     });
@@ -613,4 +613,40 @@ test('1.10.81 (revisão R2): usinas de registro da 1.10.80 contam como cobradas'
   assert.doesNotMatch(g.usinasTotaisHtml(g.fontesComEscolha(legado), 150), /Falta escolher/);
   const novo = [{ uc: '0001', kwh: 100 }, { uc: '0002', kwh: 50, cobrar: false }];
   assert.equal(g.fontesComEscolha(novo), novo, 'lista com escolha não muda');
+});
+
+test('1.10.82: cliente cobrado pelo enviado paga toda a injeção, inclusive a sobra, e não paga o saldo usado', () => {
+  const g = motorUsinas();
+  if (typeof g.clienteCobraEnviado !== 'function') vm.runInContext(cut('function clienteCobraEnviado('), g);
+  if (typeof g.perfilConsumoGD1 !== 'function') vm.runInContext(cut('function perfilConsumoGD1('), g);
+  const perfil = g.presetGD1();
+  assert.equal(g.clienteCobraEnviado({ modoCobranca: 'enviado' }, perfil), true);
+  assert.equal(g.clienteCobraEnviado({ modoCobranca: 'consumido' }, perfil), false);
+  assert.equal(g.clienteCobraEnviado({}, perfil), false, 'padrão continua pelo consumido');
+  const efetiva = (injecaoTotal, saldoDelta, enviado) => {
+    const inputs = Object.fromEntries(perfil.variaveis.map((v) => [v.chave, v.valorPadrao]));
+    Object.assign(inputs, { precoBase: 1, taxaBandeira: 0, desconto: 0.1, injecaoTotal, saldoDelta, ajuste: 0 });
+    if (enviado) Object.assign(inputs, { saldoDelta: Math.min(saldoDelta, 0), saldoJaCobrado: 1 });
+    const r = g.avaliarPerfil(perfil, inputs, null);
+    assert.equal(r.ok, true);
+    return Math.round(r.scope.injecaoEfetiva * 1e6) / 1e6;
+  };
+  /* Enviou 2.000, compensou 1.500 (sobra 500). */
+  assert.equal(efetiva(2000, 500, false), 1500);
+  assert.equal(efetiva(2000, 500, true), 2000);
+  /* Enviou 1.000, usou 300 de saldo: pelo consumido cobra 1.300; pelo enviado, 1.000. */
+  assert.equal(efetiva(1000, -300, false), 1300);
+  assert.equal(efetiva(1000, -300, true), 1000);
+  const draft = { scope: { injecaoTotal: 2000, energiaAtiva: 0, saldoDelta: 500, saldoJaCobrado: 1, cobrancaPeloEnviado: 1 }, energiaDocumentoInputs: { consumoRealKwh: 1500 } };
+  const r = g.construirResumoEnergia(perfil, draft);
+  assert.equal(r.cobrancaPeloEnviado, true);
+  assert.match(g.notaResumoEnergia(r), /Cobrança pelo total enviado no mês, incluindo 500,00 kWh que foram para o saldo/);
+});
+
+test('1.10.82 (revisão M1/M3): pelo enviado, faturado = injeção e a sobra não se repete na nota', () => {
+  const g = motorUsinas();
+  const perfil = g.presetGD1();
+  const r = g.construirResumoEnergia(perfil, { scope: { injecaoTotal: 2000, energiaAtiva: 0, saldoDelta: 500, saldoJaCobrado: 1, cobrancaPeloEnviado: 1 }, energiaDocumentoInputs: { consumoRealKwh: 1500 } });
+  assert.equal(r.faturadoKwh, 2000);
+  assert.doesNotMatch(g.notaResumoEnergia(r), /Injeção do mês não utilizada/);
 });

@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.81">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.82">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -526,7 +526,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.81"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.81"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.81"><script src="/shared/account.js?v=1.10.81"></script><script src="/shared/login.js?v=1.10.81"></script><script src="/shared/falta.js?v=1.10.81"></script><script src="/shared/navegacao.js?v=1.10.81"></script><script src="/shared/version.js?v=1.10.81"></script></head>
+<script src="/shared/companies.js?v=1.10.82"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.82"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.82"><script src="/shared/account.js?v=1.10.82"></script><script src="/shared/login.js?v=1.10.82"></script><script src="/shared/falta.js?v=1.10.82"></script><script src="/shared/navegacao.js?v=1.10.82"></script><script src="/shared/version.js?v=1.10.82"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -541,7 +541,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.81</div>
+  <div class="version" data-ig-version>IG Base v1.10.82</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -1319,7 +1319,7 @@ function clientRowsHtml(){
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.81#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.82#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1568,6 +1568,7 @@ function organizarLancamento(){
       '<p id="lancamento-avisos" role="status" aria-live="polite"></p><p id="saldo-alerta-topo" role="status" aria-live="polite" hidden></p>'+
       '<div id="chk-avisos-leitura" hidden></div><p id="chk-ajuste" hidden></p>'+
       '<div class="chk-bloco" id="chk-usinas" hidden><h3>Energia de mais de uma usina</h3><p class="hint">Confira o que entra na cobrança. Para mudar, escolha aqui.</p><div id="chk-usinas-corpo"></div></div>'+
+      '<div class="chk-bloco" id="chk-modo" hidden><h3 id="chk-modo-titulo">Como cobrar a energia deste cliente</h3><div class="chk-opcoes" role="radiogroup" aria-labelledby="chk-modo-titulo"><label><input type="radio" name="chk-modo" value="consumido"> Pelo consumido (compensado; saldo cobrado quando usado)</label><label><input type="radio" name="chk-modo" value="enviado"> Pelo enviado no mês (inclui a sobra; saldo usado não é cobrado de novo)</label></div><p class="hint">Fica salvo no cadastro do cliente e pode ser trocado quando quiser, aqui ou em Editar cliente.</p></div>'+
       '<div class="chk-bloco"><h3>Saldo de energia</h3><dl class="chk-saldo" id="chk-saldo"></dl></div>'+
       '<div class="chk-bloco" id="chk-cobrar" hidden><h3 id="chk-cobrar-titulo">Cobrar o saldo usado neste mês?</h3>'+
         '<div class="chk-opcoes" role="radiogroup" aria-labelledby="chk-cobrar-titulo"><label><input type="radio" name="chk-cobrar" value="sim"> Sim, cobrar agora</label><label><input type="radio" name="chk-cobrar" value="nao"> Não cobrar (já foi cobrado antes ou não é saldo deste cliente)</label></div>'+
@@ -1642,7 +1643,13 @@ function atualizarResumoLancamento(){
   var el=document.getElementById('lancamento-saldo-explicacao');if(!el)return;
   var v=readMensaisFromForm(),uso=p.distribuicaoAutomaticaPontos?Math.max(0,(v.energiaAtiva || 0)+(v.consumoTotal || 0)-(v.injecaoNaConta || 0)-(v.injecaoTotal || 0)):Math.max(0,-(v.saldoDelta || 0));
   if(p.distribuicaoAutomaticaPontos && importacaoFormulario && document.getElementById('gd2-geracao-base') && document.getElementById('gd2-geracao-base').checked){uso=Math.max(0,(v.energiaAtiva || 0)-(v.injecaoNaConta || 0));}
-  var ja=!!(v.saldoCobreNegativo || v.saldoJaCobrado);
+  var ja=!!(v.saldoCobreNegativo || v.saldoJaCobrado),enviado=clienteCobraEnviado(selectedClient(),p);
+  var blocoModo=document.getElementById('chk-modo');
+  if(blocoModo){blocoModo.hidden=!clienteCobraEnviado({modoCobranca:'enviado'},p);blocoModo.querySelectorAll('input[name="chk-modo"]').forEach(function(r){r.checked=r.value===(enviado?'enviado':'consumido');});}
+  var opcoesCobrar=document.querySelector('#chk-cobrar .chk-opcoes'),tituloCobrar=document.getElementById('chk-cobrar-titulo');
+  if(opcoesCobrar)opcoesCobrar.hidden=enviado;
+  if(tituloCobrar)tituloCobrar.textContent=enviado?'Cliente cobrado pelo enviado':'Cobrar o saldo usado neste mês?';
+  if(enviado){var sobra=Math.max(0,v.saldoDelta || 0);el.textContent='Este cliente paga toda a energia enviada no mês ('+fmtKwh(v.injecaoTotal || 0)+')'+(sobra>0?', inclusive os '+fmtKwh(sobra)+' que sobraram e vão para o saldo':'')+'. '+(uso>0?'Os '+fmtKwh(uso)+' de saldo usados não entram de novo.':'Saldo usado nunca é cobrado de novo.')+' Para mudar, use "Como cobrar a energia deste cliente" acima.';atualizarQuadroChecagem(uso,true);return;}
   el.textContent=uso>0?(ja?'Os '+fmtKwh(uso)+' usados não entram na cobrança deste mês.':'Os '+fmtKwh(uso)+' usados entram na cobrança deste mês.')+(p.distribuicaoAutomaticaPontos && ja?' Redução automática no cálculo: '+fmtBRL(uso*preco)+'.':''):'Neste mês não há saldo usado (ou faltam dados). A escolha só muda o valor quando há uso de saldo. A fatura da Equatorial não informa se o saldo já foi cobrado.';
   atualizarQuadroChecagem(uso,ja);
 }
@@ -1668,7 +1675,7 @@ function atualizarQuadroChecagem(uso,ja){
   if(usaConta && calc!==null && Math.abs(calc-d.saldoFinalContaKwh)>0.5)linhas.push(['Pelo cálculo seria',kwh(calc)+': confira']);
   lista.innerHTML=linhas.map(function(l){return '<div><dt>'+escapeHtml(l[0])+'</dt><dd class="tabular">'+escapeHtml(l[1])+'</dd></div>';}).join('');
   document.querySelectorAll('input[name="chk-cobrar"]').forEach(function(r){r.checked=(r.value==='nao')===ja;});
-  var titulo=document.getElementById('chk-cobrar-titulo');if(titulo)titulo.textContent=uso>0?'Cobrar os '+fmtKwh(uso)+' de saldo usados neste mês?':'Cobrar o saldo usado neste mês?';
+  var titulo=document.getElementById('chk-cobrar-titulo'),opc=typeof document.querySelector==='function'?document.querySelector('#chk-cobrar .chk-opcoes'):null;if(titulo)titulo.textContent=opc && opc.hidden?'Saldo usado: já entra na cobrança pelo enviado':uso>0?'Cobrar os '+fmtKwh(uso)+' de saldo usados neste mês?':'Cobrar o saldo usado neste mês?';
   var ajEl=document.getElementById('f-ajuste'),obsEl=document.getElementById('f-observacoes'),aj=ajEl && ajEl.value.trim()?parseNumBR(ajEl.value):0,linhaAj=document.getElementById('chk-ajuste');
   if((ajEl && ajEl.value.trim()) || (obsEl && obsEl.value.trim())){var bo=document.getElementById('lancamento-observacoes');if(bo && !bo.open)bo.open=true;}
   if(linhaAj){linhaAj.hidden=!aj;linhaAj.textContent=aj?'Ajuste do mês: '+fmtBRL(Math.abs(aj))+(aj>0?' de desconto no valor final.':' acrescentado ao valor final.')+' Confira em "Ajuste em R$ e observações".':'';}
@@ -1761,7 +1768,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.81#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.82#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -2056,6 +2063,11 @@ function onCalcular(){var opcoes=arguments[0];
     var n = energiaDocumentoInputs[k]; return n !== null && (!isFinite(n) || n < 0);
   })){ toast('Consumo, injeção e saldo do documento precisam ser números iguais ou maiores que zero.'); return; }
   var valoresEntrada = Object.assign({}, fixos, mensais, { ajuste: ajuste });
+  /* 1.10.82 (pedido do usuário): cliente cobrado "pelo enviado" paga toda a injeção do mês, inclusive a sobra que vai
+     para o saldo; o saldo usado depois não é cobrado de novo. A fórmula do perfil não muda: o cálculo recebe a sobra
+     zerada e "saldo já cobrado" marcado; depois a variação real volta ao resultado (resumo e saldo usam a real). */
+  var cobrarEnviado = clienteCobraEnviado(c, profile), saldoDeltaReal = valoresEntrada.saldoDelta;
+  if(cobrarEnviado){ valoresEntrada.saldoDelta = Math.min(Number(saldoDeltaReal) || 0, 0); valoresEntrada.saldoJaCobrado = 1; }
 
   var itensInputRaw = profile.possuiItensMultiplos ? readItemRows() : null;
   var excedenteKwh = 0;
@@ -2068,6 +2080,12 @@ function onCalcular(){var opcoes=arguments[0];
   }
 
   var resultado = avaliarPerfil(profile, valoresEntrada, itensInputRaw);
+  if(resultado.ok && cobrarEnviado){
+    if(Math.abs((Number(resultado.scope.injecaoEfetiva) || 0) - (Number(valoresEntrada.injecaoTotal) || 0)) > 0.000001){
+      toast('O perfil deste cliente não aceita a cobrança "pelo enviado". Troque para "pelo consumido" em Editar cliente ou use o perfil GD1 padrão.'); return;
+    }
+    resultado.scope.saldoDelta = saldoDeltaReal; resultado.scope.cobrancaPeloEnviado = 1;
+  }
   if(!resultado.ok){
     toast('Erro na fórmula do perfil — ' + mensagemErroAvaliacao(resultado.erro));
     return;
@@ -2778,7 +2796,7 @@ function aplicarContaEquatorial(){
   if(imported.dados.avisos && imported.dados.avisos.length)importacaoFormulario.avisosLeitura=imported.dados.avisos.slice(0,12);
   /* 1.10.80/1.10.81: usinas do mês com a escolha de cobrança; o resumo mostra a parte de cada uma. */
   if(usinas){importacaoFormulario.fontesInjecao=copiarDados(usinas);importacaoFormulario.injecaoUsinasTotalKwh=chosen.injecaoTotal;importacaoFormulario.injecaoNaoCobradaKwh=naoCobradaKwh;
-    if(naoCobradaKwh>0 && chosen.compensadoKwh!==undefined && chosen.injecaoTotal>chosen.compensadoKwh)(importacaoFormulario.avisosLeitura=importacaoFormulario.avisosLeitura || []).push('Sobrou energia neste mês ('+fmtKwh(chosen.injecaoTotal-chosen.compensadoKwh)+'). A usina não cobrada foi usada primeiro; a cobrada entra só no que faltou para o compensado.');}
+    if(naoCobradaKwh>0 && chosen.compensadoKwh!==undefined && chosen.injecaoTotal>chosen.compensadoKwh && !clienteCobraEnviado(selectedClient(),p))(importacaoFormulario.avisosLeitura=importacaoFormulario.avisosLeitura || []).push('Sobrou energia neste mês ('+fmtKwh(chosen.injecaoTotal-chosen.compensadoKwh)+'). A usina não cobrada foi usada primeiro; a cobrada entra só no que faltou para o compensado.');}
   if(imported.dados.tributosConferencia && imported.dados.tributosConferencia.length)importacaoFormulario.tributosConferencia=copiarDados(imported.dados.tributosConferencia);
   if(!imported.dados.gd2 && (chosen.precoKwhFatura!==undefined || chosen.taxaBandeiraFatura!==undefined)){importacaoFormulario.tarifasFatura={};if(chosen.precoKwhFatura!==undefined)importacaoFormulario.tarifasFatura.precoBase=chosen.precoKwhFatura;if(chosen.taxaBandeiraFatura!==undefined)importacaoFormulario.tarifasFatura.taxaBandeira=chosen.taxaBandeiraFatura;}
   if(chosen.excedenteRecebidoKwh!==undefined || usinas){importacaoFormulario.excedenteRecebidoKwh=chosen.excedenteRecebidoKwh;importacaoFormulario.excedentesRecebidos=copiarDados(imported.dados.excedentesRecebidos || []);importacaoFormulario.exibirExcedenteResumo=true;importacaoFormulario.exibirExcedenteInterno=true;}
@@ -2968,6 +2986,17 @@ function atualizarConsumoAutomatico(profile, draft){
   var resetSaldo = document.getElementById('saldo-reset-automatico');
   if(resetSaldo) resetSaldo.hidden = resumo.origemSaldo !== 'informado';
 }
+/* 1.10.82: troca a forma de cobrança do cliente pelo quadro "Antes de calcular" (salva no cadastro, como em Editar cliente). */
+var salvandoModoCobranca=false;
+async function mudarModoCobranca(modo){
+  var c=selectedClient();if(!c)return;if(salvandoModoCobranca){atualizarResumoLancamento();return;}modo=modo==='enviado'?'enviado':'consumido';if((c.modoCobranca==='enviado'?'enviado':'consumido')===modo)return;
+  var clients=state.clients.map(function(x){return x.id===c.id?Object.assign({},x,{modoCobranca:modo}):x;});
+  salvandoModoCobranca=true;var ok;try{ok=await saveClients(clients);}finally{salvandoModoCobranca=false;}
+  if(!ok){toast('Não foi possível salvar a forma de cobrança. Confira a conexão e tente novamente.');atualizarResumoLancamento();return;}
+  state.clients=clients;marcarFaturaDesatualizada();atualizarResumoLancamento();
+  toast(modo==='enviado'?'Este cliente passa a ser cobrado pelo enviado no mês. Calcule de novo.':'Este cliente passa a ser cobrado pelo consumido. Calcule de novo. Atenção: o saldo que ele já pagou no regime "pelo enviado" não deve ser cobrado de novo; quando for usado, marque "Não cobrar" em "Cobrar o saldo usado".');
+}
+function clienteCobraEnviado(c, profile){ return !!(c && c.modoCobranca === 'enviado' && profile && perfilConsumoGD1(profile) && (profile.variaveis || []).some(function(v){ return v.chave === 'saldoJaCobrado'; })); }
 function perfilConsumoGD1(profile){
   var vars = profile.variaveis || [];
   return !profile.possuiItensMultiplos && !/GD2/i.test(profile.nome || '') &&
@@ -3067,11 +3096,11 @@ function construirResumoEnergia(profile, draft){
       Math.abs(Math.max(0,conferenciaGD1.compensadoKwh-naoCobrada)-Math.max(0,Number(sc.injecaoTotal)-Number(sc.saldoDelta))) > 0.000001) ||
     (injInformada !== null && sc.injecaoTotal !== undefined && Math.abs(injInformada-Number(sc.injecaoTotal)) > 0.000001) ||
     (saldoInformado !== null && saldoAutomatico !== null && Math.abs(saldoInformado-saldoAutomatico) > 0.000001);
-  return conciliarSaldoConfirmado({schema:'fluxo-energia-v2', consumoRealKwh:consumo, injecaoMesKwh:injecao, fontesInjecao:fontes, injecaoNaoCobradaKwh:naoCobrada, injecaoNaoCobradaCompensadaKwh:naoCobradaComp,
+  return conciliarSaldoConfirmado({schema:'fluxo-energia-v2', consumoRealKwh:consumo, injecaoMesKwh:injecao, fontesInjecao:fontes, injecaoNaoCobradaKwh:naoCobrada, injecaoNaoCobradaCompensadaKwh:naoCobradaComp, cobrancaPeloEnviado:!!sc.cobrancaPeloEnviado, sobraParaSaldoKwh:sc.cobrancaPeloEnviado ? Math.max(0, Number(sc.saldoDelta) || 0) : 0,
     injecaoMesUtilizadaKwh:mesUtilizado, saldoDisponivelKwh:disponivel, saldoUtilizadoKwh:saldo,
     saldoRestanteKwh:restante, saldoNaoCobradoKwh:isento,
     saldoCobradoKwh:isento === null || saldo === null ? null : Math.max(0,saldo-isento),
-    faturadoKwh:conhecida && isento !== null ? mesUtilizado + saldo - isento : null,
+    faturadoKwh:conhecida && sc.cobrancaPeloEnviado ? injecao : conhecida && isento !== null ? mesUtilizado + saldo - isento : null,
     energiaNaoCompensadaKwh:naoCompensado, consumoNaoCobertoKwh:descoberto,
     creditoMesNaoUtilizadoKwh:conhecida ? Math.max(0,injecao-mesUtilizado) : null,
     origemConsumo:realInformado !== null ? 'informado' : realCalculo !== null ? 'apurado nos dados do perfil' : 'não informado',
@@ -3097,6 +3126,7 @@ function notaResumoEnergia(r){
     : ['Compensação: ' + energiaTexto(r.injecaoMesUtilizadaKwh) + ' do mês' + (r.injecaoNaoCobradaKwh > 0 ? ' (usinas cobradas) + ' + energiaTexto(r.injecaoNaoCobradaCompensadaKwh !== undefined ? r.injecaoNaoCobradaCompensadaKwh : r.injecaoNaoCobradaKwh) + ' de usina não cobrada' : '') + ' + ' + energiaTexto(r.saldoUtilizadoKwh) + ' de saldo.'];
   if(r.fontesInjecao && r.fontesInjecao.length > 1 && r.injecaoMesKwh !== null)
     partes.push('A energia do mês veio de ' + r.fontesInjecao.length + ' usinas diferentes: ' + r.fontesInjecao.map(function(f){return 'UC ' + (String(f.uc || '').replace(/^0+/,'') || String(f.uc || '')) + ' (' + energiaTexto(f.kwh) + (f.cobrar === true ? ', cobrada' : f.cobrar === false ? ', não cobrada' : '') + ')';}).join(' + ') + '.');
+  if(r.cobrancaPeloEnviado) partes.push('Cobrança pelo total enviado no mês' + (r.sobraParaSaldoKwh > 0 ? ', incluindo ' + energiaTexto(r.sobraParaSaldoKwh) + ' que foram para o saldo' : '') + '; o saldo usado depois não é cobrado de novo.');
   if(r.energiaNaoCompensadaKwh > 0) partes.push(energiaTexto(r.energiaNaoCompensadaKwh) + ' de energia não compensada na concessionária.');
   if(r.saldoUtilizadoKwh > 0){
     if(r.saldoNaoCobradoKwh === null) partes.push('Cobrança do saldo conforme o perfil de faturamento.');
@@ -3109,7 +3139,7 @@ function notaResumoEnergia(r){
   if(r.saldoDisponivelKwh === null) partes.push(r.conciliacaoSaldo && r.saldoRestanteKwh !== null ? 'Saldo inicial não informado.' : 'Saldo antes do uso e saldo final não informados.');
   else if(!r.conciliacaoSaldo)partes.push('Saldo: ' + energiaTexto(r.saldoDisponivelKwh) + ' antes do uso − ' + energiaTexto(r.saldoUtilizadoKwh) + ' utilizado = ' + energiaTexto(r.saldoRestanteKwh) + ' disponível após a fatura.');
   if(r.conciliacaoSaldo)partes.push(notaConciliacaoSaldo(r));
-  if(r.creditoMesNaoUtilizadoKwh > 0) partes.push('Injeção do mês não utilizada: ' + energiaTexto(r.creditoMesNaoUtilizadoKwh) + ' (separada do saldo anterior).');
+  if(r.creditoMesNaoUtilizadoKwh > 0 && !(r.cobrancaPeloEnviado && r.sobraParaSaldoKwh > 0)) partes.push('Injeção do mês não utilizada: ' + energiaTexto(r.creditoMesNaoUtilizadoKwh) + ' (separada do saldo anterior).');
   return partes.join(' ');
 }
 function resumoEnergiaHtml(profile, draft, cor){
@@ -5155,6 +5185,10 @@ function openClientModal(id){
         '<label class="checkbox-field" style="margin:4px 0 4px"><input type="checkbox" id="m-gerar-qr-pix"' + (editing&&editing.gerarQrCodePix?' checked':'') + '> Gerar QR Code do Pix nos documentos deste cliente</label>' +
         '<p class="hint" style="margin:0 0 12px">Precisa da Chave Pix, do nome do beneficiário e da cidade preenchidos. O QR já sai com o valor certo de cada mês — o cliente só escaneia e confirma.</p>' +
         '<div class="field"><label>Condição de pagamento (opcional, uso interno)</label><input type="text" id="m-condicao" value="' + (editing?escapeHtml(editing.condicaoPagamento):'') + '" placeholder="Ex.: Débito automático"></div>' +
+        '<div class="field"><label for="m-modo-cobranca">Como cobrar a energia (GD1)</label><select id="m-modo-cobranca" aria-describedby="m-modo-cobranca-hint">'+
+          '<option value="consumido"'+(!editing || editing.modoCobranca!=='enviado'?' selected':'')+'>Pelo consumido: cobra o compensado; o saldo é cobrado quando for usado</option>'+
+          '<option value="enviado"'+(editing && editing.modoCobranca==='enviado'?' selected':'')+'>Pelo enviado: cobra tudo o que foi enviado no mês; o saldo usado depois não é cobrado de novo</option>'+
+        '</select><span class="hint" id="m-modo-cobranca-hint">Vale para perfis GD1. "Pelo enviado" inclui na fatura do mês a energia que sobrou e foi para o saldo.</span></div>' +
         '<label class="checkbox-field" style="margin:4px 0 4px"><input type="checkbox" id="m-paga-fatura"' + (editing&&editing.locadorPagaFatura?' checked':'') + '> Eu pago a fatura da concessionária deste cliente</label>' +
         '<p class="hint" style="margin:0 0 12px">Quando marcado, o valor da fatura (campo "Valor da fatura" do mês) é somado ao total cobrado do cliente, sem margem — é só repasse, porque essa é a parte que eu uso pra pagar a conta. Desmarcado (padrão): o cliente paga a fatura direto pra concessionária, e eu só cobro a locação da usina.</p>';
   if(!editing){ abrirNovoAluguel(root, blocoDados, blocoCobranca); return; }
@@ -5324,6 +5358,7 @@ async function saveClientFromModal(existingId){
     vigenciasTarifarias: programacao.rows,
     chavePix: txt('m-pix'), banco: txt('m-banco'), beneficiario: txt('m-beneficiario'), condicaoPagamento: txt('m-condicao'),
     locadorPagaFatura: !!(document.getElementById('m-paga-fatura') && document.getElementById('m-paga-fatura').checked),
+    modoCobranca: document.getElementById('m-modo-cobranca') && document.getElementById('m-modo-cobranca').value==='enviado' ? 'enviado' : 'consumido',
     cidadePix: txt('m-cidade-pix'),
     gerarQrCodePix: !!(document.getElementById('m-gerar-qr-pix') && document.getElementById('m-gerar-qr-pix').checked),
     camposVisiveisPadrao: existente ? existente.camposVisiveisPadrao : undefined
@@ -5562,9 +5597,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.81';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.81-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.82';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.82-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.82: Organization: cada cliente GD1 tem a forma de cobrança da energia: pelo consumido (como antes: cobra o compensado e o saldo quando for usado) ou pelo enviado (cobra tudo o que foi enviado no mês, inclusive a sobra; o saldo usado depois não é cobrado de novo). Escolha em Editar cliente ou no quadro Antes de calcular, e pode ser trocada quando quiser.",
   "1.10.81: Organization: conta com energia de 2 ou mais usinas: na conferência da fatura você escolhe, usina por usina, o que entra na cobrança (obrigatório antes de aplicar), com o total enviado, o compensado e o cobrado; o painel das usinas mostra o total de todas; a janela de editar cliente não fecha mais sozinha.",
   "1.10.80: Organization: quando a injeção do mês vem de usinas diferentes, o resumo do cliente mostra a parte de cada usina.",
   "1.10.79: Organization: fatura com crédito de mais de uma usina (GD1). A injeção de uma usina que não aparece na GERAÇÃO CICLO agora soma à injeção do mês e não é mais lida como saldo utilizado.",
@@ -5768,6 +5804,7 @@ document.addEventListener('input', function(e){
 document.addEventListener('change', function(e){
   atualizarFiltroLista(e.target);
   var t = e.target;
+  if(t.name==='chk-modo'){mudarModoCobranca(t.value);return;}
   if(t.matches('[data-usina-idx]')){var idx=Number(t.dataset.usinaIdx),sim=t.value==='sim';
     if(t.closest('#eq-usinas') && importacaoEquatorial && importacaoEquatorial.usinasEscolha && importacaoEquatorial.usinasEscolha[idx]){importacaoEquatorial.usinasEscolha[idx].cobrar=sim;var tot=document.querySelector('#eq-usinas [data-usinas-totais]');if(tot)tot.innerHTML=usinasTotaisHtml(importacaoEquatorial.usinasEscolha,importacaoEquatorial.dados.valores.compensadoKwh);}
     else if(t.closest('#chk-usinas'))definirCobrancaUsina(idx,sim);
