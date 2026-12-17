@@ -1,0 +1,410 @@
+/* Solar Monitoring: telas. Só mostra: não grava nada no banco nem mexe nas usinas.
+   Os números são preparados em dados.js; o gráfico fica em grafico.js. */
+(function () {
+  'use strict';
+  const M = SolarMonitoring;
+  const { FABRICANTES, soma, semAcento } = M;
+  const $ = (seletor) => document.querySelector(seletor);
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+  const icone = (nome, classe = '') => `<svg class="i ${classe}" aria-hidden="true"><use href="#i-${nome}"/></svg>`;
+  const n = (v, casas = 0) => v.toLocaleString('pt-BR', { minimumFractionDigits: casas, maximumFractionDigits: casas });
+  const dm = (dia) => dia.split('-').reverse().slice(0, 2).join('/');
+  const dma = (dia) => dia.split('-').reverse().join('/');
+  const tipo = (u) => u.problema?.tipo ?? 'ok';
+  const tela = { filtro: 'atencao', ordem: 'rendimento', fila: [] };
+  let dados = null;
+
+  const GRUPOS = {
+    atencao: ['Precisam de atenção', (u) => u.problema],
+    falha: ['Com falha', (u) => tipo(u) === 'falha'],
+    rede: ['Sem internet', (u) => tipo(u) === 'rede'],
+    ok: ['Normais', (u) => !u.problema],
+    todas: ['Todas', () => true],
+  };
+
+  const haTexto = (d) => (d === 0 ? 'Hoje' : d === 1 ? 'Ontem' : `Há ${n(d)} dias`);
+  const desdeData = (u) => (u.problema.desde.slice(0, 4) === dados.hoje.slice(0, 4) ? dm(u.problema.desde) : dma(u.problema.desde));
+  function desdeFrase(u) {
+    if (u.ha === null) return 'O fabricante não informa desde quando.';
+    if (u.problema.desdeNoMinimo) return `Desde ${desdeData(u)} ou antes.`;
+    return `${haTexto(u.ha)}${u.ha > 1 ? `, desde ${desdeData(u)}` : ''}.`;
+  }
+  function quando(momento) {
+    const dia = M.diaLocal(momento);
+    const hora = new Date(momento).toLocaleTimeString('pt-BR', { timeZone: 'America/Sao_Paulo', hour: '2-digit', minute: '2-digit' });
+    const dias = Math.round((Date.parse(dados.hoje) - Date.parse(dia)) / 86400000);
+    return `${dias === 0 ? 'Hoje' : dias === 1 ? 'Ontem' : dm(dia)}, ${hora}`;
+  }
+
+  function visiveis() {
+    const texto = semAcento($('#busca').value);
+    const fontes = [...document.querySelectorAll('#fontes input:checked')].map((c) => c.value);
+    const cidade = $('#cidade').value;
+    return dados.usinas.filter((u) => fontes.includes(u.fonte) && (!cidade || u.cidade === cidade)
+      && semAcento(`${u.nome} ${u.cidade} ${u.ecus.join(' ')}`).includes(texto));
+  }
+
+  const vazio = `<div class="vazio"><h3>Nada encontrado com esses filtros</h3>
+    <button type="button" class="botao" data-limpar>Limpar filtros</button></div>`;
+  const celulaUsina = (u) => `<td><button type="button" class="nome">${esc(u.nome)}</button><small>${esc(u.cidade)}, ${FABRICANTES[u.fonte]}</small></td>`;
+  const eRuim = (u, d) => tipo(u) === 'falha' && u.dias[d] !== null && u.esperado[d] !== null && u.dias[d] < u.esperado[d] * 0.8
+    && (!u.problema.desde || dados.datas[d] >= u.problema.desde);
+
+  /* ---------- Situação ---------- */
+  function linhaCidade({ cidade, usinas, ruins }) {
+    const ordem = { falha: 0, rede: 1, ok: 2 };
+    const casas = [...usinas].sort((a, b) => ordem[tipo(a)] - ordem[tipo(b)]).map((u) => {
+      const texto = esc(`${u.nome}: ${u.problema?.titulo ?? 'Normal'}`);
+      return `<button type="button" class="casa ${tipo(u)}" data-id="${u.id}" title="${texto}" aria-label="${texto}">${u.problema ? icone(tipo(u)) : ''}</button>`;
+    });
+    return `<div><dt>${esc(cidade)}</dt><dd class="casas">${casas.join('')}</dd><dd class="suave num">${ruins ? `${ruins} de ${usinas.length}` : usinas.length}</dd></div>`;
+  }
+
+  function mapaCidades(lista) {
+    const grupos = new Map();
+    for (const u of lista) grupos.set(u.cidade, [...(grupos.get(u.cidade) ?? []), u]);
+    const cidades = [...grupos].map(([cidade, usinas]) => ({ cidade, usinas, ruins: usinas.filter((u) => u.problema).length }))
+      .sort((a, b) => b.ruins - a.ruins || b.usinas.length - a.usinas.length || a.cidade.localeCompare(b.cidade));
+    const resto = cidades.slice(7);
+    const classe = `cidades${lista.length > 60 ? ' densa' : ''}`;
+    return `<dl class="${classe}">${cidades.slice(0, 7).map(linhaCidade).join('')}</dl>${resto.length
+      ? `<details class="mais-cidades"><summary>Ver mais ${resto.length} ${resto.length === 1 ? 'cidade' : 'cidades'}</summary><dl class="${classe}">${resto.map(linhaCidade).join('')}</dl></details>` : ''}`;
+  }
+
+  function linhaSituacao(u) {
+    const p = u.problema;
+    const maior = Math.max(...u.dias, 1);
+    const mini = u.dias.map((v, d) => (v === null ? '<i class="sem"></i>' : `<i class="${eRuim(u, d) ? 'ruim' : ''}" style="height:${(v / maior) * 100}%"></i>`));
+    const textoPerda = u.perda !== null ? (u.perda >= 0.5 ? `<div>${n(u.perda, 1)} kWh <small>por dia</small></div>` : '<span class="suave">Quase nada</span>')
+      : `<span class="suave">${!p ? 'Nenhuma' : tipo(u) === 'rede' ? 'Sem como saber' : 'Ainda sem dados'}</span>`;
+    const desde = !p ? '<span class="suave">Sem falhas</span>' : u.ha === null ? '<span class="suave">Não informado</span>'
+      : `<div>${haTexto(u.ha)} <small class="num">${desdeData(u)}</small></div>`;
+    return `<tr data-id="${u.id}">${celulaUsina(u)}
+      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `<small>${esc(p.curto)}</small>` : ''}</div></div></td>
+      <td data-l="Desde">${desde}</td>
+      <td data-l="Geração"><div class="mini" aria-hidden="true">${mini.join('')}</div></td>
+      <td class="dir num" data-l="Perda estimada">${textoPerda}</td><td class="seta">${icone('seta')}</td></tr>`;
+  }
+
+  function mudancasRecentes(lista) {
+    const ids = new Set(lista.map((u) => u.id));
+    const textos = { normal: ['ok', 'voltou ao normal'], alarme: ['falha', 'entrou em alarme'], sem_rede: ['rede', 'ficou sem internet'] };
+    const itens = dados.mudancas.filter((m) => ids.has(m.usina_id)).slice(0, 6).map((m) => {
+      const [t, frase] = textos[m.para] ?? ['rede', 'deixou de informar a situação'];
+      return `<li data-id="${m.usina_id}"><span class="selo ${t}">${icone(t)}</span><span><button type="button" class="nome">${esc(m.nome)}</button> ${frase}.<br>
+        <span class="suave">${quando(m.detectada_em)}</span></span></li>`;
+    });
+    return `<section class="mudou"><h2>O que mudou nos últimos 7 dias</h2>${itens.length ? `<ol>${itens.join('')}</ol>`
+      : '<p class="nota">Nenhuma usina mudou de situação.</p>'}</section>`;
+  }
+
+  function desenharSituacao(lista) {
+    const conta = (t) => lista.filter((u) => tipo(u) === t).length;
+    const ruins = lista.length - conta('ok');
+    const titulo = !lista.length ? 'Nenhuma usina encontrada' : ruins === 0 ? 'Todas as usinas estão normais'
+      : `${ruins} de ${lista.length} ${lista.length === 1 ? 'usina' : 'usinas'} ${ruins === 1 ? 'precisa' : 'precisam'} de atenção`;
+    const comPerda = lista.filter((u) => u.perda !== null);
+    const perdido = soma(comPerda.map((u) => u.perda));
+    const partes = [['falha', 'Com falha'], ['rede', 'Sem internet'], ['ok', 'Normais']];
+    const linhas = lista.filter(GRUPOS[tela.filtro][1]).sort((a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0)
+      || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome));
+    tela.fila = linhas.map((u) => u.id);
+    const botoes = Object.entries(GRUPOS).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === tela.filtro}">
+      ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : ''}${nome} <span class="num">${lista.filter(regra).length}</span></button>`);
+    const ultima = dados.leituras.map((l) => l.quando).filter(Boolean).sort().at(-1);
+
+    $('#situacao').innerHTML = `<div class="abertura"><div class="frase"><h2>${titulo}</h2>
+        ${perdido >= 1 ? `<p>${comPerda.length === 1 ? 'A que tem' : 'As que têm'} falha ${comPerda.length === 1 ? 'deixa' : 'deixam'} de gerar cerca de <b class="num">${n(perdido)} kWh por dia</b>.</p>` : ''}
+        <div class="partes" aria-hidden="true">${partes.map(([t]) => (conta(t) ? `<i style="flex:${conta(t)};background:var(--m-${t})"></i>` : '')).join('')}</div>
+        <dl class="legenda">${partes.map(([t, nome]) => `<div><dt><i style="background:var(--m-${t})"></i>${nome}</dt><dd class="num">${conta(t)}</dd></div>`).join('')}</dl>
+        <p class="rodape">${ultima ? `Última leitura: ${quando(ultima).toLowerCase()}. ` : ''}Próxima ${M.proximaLeitura(new Date())}.</p></div>
+      <div class="detalhe"><h3>Usinas por cidade</h3><p class="suave">Cada quadrado é uma usina. Clique para abrir.</p>${mapaCidades(lista)}</div></div>
+      <div class="linha-titulo"><div class="filtros" role="group" aria-label="Mostrar usinas">${botoes.join('')}</div></div>
+      <div class="quadro">${linhas.length ? `<table><thead><tr><th>Usina</th><th>Situação</th><th>Desde</th><th>Geração por dia</th><th class="dir">Perda estimada</th>
+        <th aria-label="Abrir"></th></tr></thead><tbody>${linhas.map(linhaSituacao).join('')}</tbody></table>` : vazio}</div>
+      ${mudancasRecentes(lista)}`;
+  }
+
+  /* ---------- Geração ---------- */
+  const ORDENS = {
+    rendimento: ['Menor rendimento', (a, b) => a.rende - b.rende || a.nome.localeCompare(b.nome)],
+    total: ['Maior geração', (a, b) => b.total - a.total],
+    nome: ['Nome', (a, b) => a.nome.localeCompare(b.nome)],
+  };
+
+  function desenharGeracao(lista) {
+    const ultimoDia = dados.datas.at(-1);
+    const mes = ultimoDia.slice(0, 7);
+    const doMes = dados.datas.map((d, i) => i).filter((i) => dados.datas[i].startsWith(mes));
+    const nomeMes = new Date(`${mes}-15T12:00:00`).toLocaleDateString('pt-BR', { month: 'long' });
+    const linhasDados = lista.map((u) => {
+      const lidos = doMes.map((i) => u.dias[i]).filter((v) => v !== null);
+      const total = soma(lidos);
+      return { ...u, total, lidos: lidos.length, rende: lidos.length && u.kwp ? total / lidos.length / u.kwp : Infinity };
+    }).sort(ORDENS[tela.ordem][1]);
+    const comDados = linhasDados.filter((u) => u.rende < Infinity);
+    const normal = comDados.length ? M.mediana(comDados.map((u) => u.rende)) : 0;
+    const maior = Math.max(...comDados.map((u) => u.rende), normal, 0.01);
+    const baixa = (u) => u.rende < normal * 0.85;
+    const fracas = linhasDados.filter(baixa).length;
+    const linhas = linhasDados.map((u) => `<tr data-id="${u.id}" class="${baixa(u) ? 'baixa' : ''}">${celulaUsina(u)}
+      <td class="dir num" data-l="Potência">${n(u.kwp, 1)} kWp</td>
+      <td class="dir num" data-l="Geração">${u.lidos ? `${n(u.total)} kWh` : '<span class="suave">Sem dados</span>'}</td>
+      <td class="dir num" data-l="Dias lidos">${u.lidos} de ${doMes.length}</td>
+      <td data-l="kWh por kWp">${u.rende < Infinity ? `<div class="barra"><div><i style="width:${(u.rende / maior) * 100}%"></i><u style="left:${(normal / maior) * 100}%"></u></div><span class="num">${n(u.rende, 2)}</span></div>`
+    : `<span class="suave">${tipo(u) === 'rede' ? 'Sem internet no período' : 'Aguardando a leitura'}</span>`}</td></tr>`);
+
+    // Só os dias em que quase todas as usinas já enviaram os dados: os outros pareceriam uma queda
+    const lidasNoDia = doMes.map((i) => lista.filter((u) => u.dias[i] !== null));
+    const maisLidas = Math.max(...lidasNoDia.map((l) => l.length), 0);
+    const pontos = doMes.map((i, k) => {
+      const comparaveis = lidasNoDia[k].filter((u) => u.esperado[i] !== null);
+      return { completo: lidasNoDia[k].length > 0 && lidasNoDia[k].length >= maisLidas * 0.8, rotulo: dm(dados.datas[i]), valor: soma(lidasNoDia[k].map((u) => u.dias[i])),
+        esperado: comparaveis.length >= lidasNoDia[k].length * 0.9 ? soma(comparaveis.map((u) => u.esperado[i])) : null };
+    }).filter((p) => p.completo);
+    const fontes = new Set(lista.map((u) => u.fonte));
+
+    $('#geracao').innerHTML = `<div class="abertura"><div class="frase"><h2>${n(soma(linhasDados.map((u) => u.total)))} kWh gerados em ${nomeMes}</h2>
+        <p>De 1º a ${dma(ultimoDia)}, somando ${n(linhasDados.filter((u) => u.lidos).length)} de ${n(lista.length)} usinas com dados.</p>
+        ${fracas ? `<p><b>${fracas} ${fracas === 1 ? 'usina rendeu' : 'usinas renderam'}</b> pelo menos 15% menos que o normal do grupo.</p>` : ''}
+        <p class="rodape">${[fontes.has('solaredge') && 'SolarEdge: atualizada todo dia.', fontes.has('apsystems') && 'APsystems: dias 2 e 16.'].filter(Boolean).join(' ')}</p></div>
+      <div class="detalhe"><h3>Geração por dia, em kWh</h3>${pontos.length ? `<p class="chave"><span><i style="background:var(--m-ok)"></i>Geração</span><span><i class="traco"></i>Esperado para o sol do dia</span></p>
+        <div id="grafico-frota"></div>` : '<p class="nota">Ainda não há geração lida neste mês para estas usinas.</p>'}</div></div>
+      <div class="linha-titulo"><h2>Rendimento de cada usina</h2><label class="ordenar"><span>Ordenar por</span><select id="ordem">${Object.entries(ORDENS).map(([k, [t]]) =>
+    `<option value="${k}"${k === tela.ordem ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <div class="quadro">${linhas.length ? `<table><thead><tr><th>Usina</th><th class="dir">Potência</th><th class="dir">Geração no mês</th>
+        <th class="dir">Dias lidos</th><th class="rendimento">kWh por kWp, por dia</th></tr></thead><tbody>${linhas.join('')}</tbody></table>` : vazio}</div>
+      <p class="nota">Dividir a geração pelo tamanho da usina permite comparar uma pequena com uma grande. A linha tracejada marca o normal do grupo: ${n(normal, 2)} kWh por kWp.
+        O esperado é uma estimativa: quanto renderam, no mesmo dia, as usinas normais da mesma cidade.</p>`;
+    if (pontos.length) desenharColunas($('#grafico-frota'), pontos, 230);
+  }
+
+  /* ---------- Créditos ---------- */
+  function desenharCreditos() {
+    $('#creditos').innerHTML = `<div class="quadro vazio"><h2>Os créditos ainda não chegaram</h2>
+      <p class="nota">Esta aba vai mostrar o saldo de cada geradora, quanto foi para cada beneficiária e o que está para vencer. Os números virão das faturas
+        em PDF que a Equatorial envia por e-mail.</p></div>`;
+  }
+
+  /* ---------- Ficha da usina ---------- */
+  function mensagemCliente(u) {
+    const p = u.problema;
+    if (p.titulo === 'Sem internet') {
+      return `Olá! Aqui é da IG Solar. ${p.desde ? `Desde ${desdeData(u)} o` : 'O'} monitoramento da usina de ${u.nome} está sem internet, e não conseguimos acompanhar a geração. `
+        + 'O Wi-Fi foi trocado ou desligado? Se a senha mudou, nos avise que ajudamos a reconectar.';
+    }
+    return `Olá! Aqui é da IG Solar. Nosso monitoramento encontrou um aviso na usina de ${u.nome}${p.desde ? `, desde ${desdeData(u)}` : ''}. `
+      + 'Vamos verificar e gostaríamos de combinar uma visita. Qual o melhor dia e horário?';
+  }
+
+  function abrirFicha(id) {
+    const u = dados.usinas.find((x) => x.id === Number(id));
+    if (!u) return;
+    const p = u.problema;
+    const ultimo = u.dias.reduce((m, v, i) => (v === null ? m : i), -1);
+    const validos = u.dias.filter((v) => v !== null);
+    const media = validos.length ? soma(validos) / validos.length : null;
+    const medida = (nome, valor, apoio) => `<div><dt>${nome}</dt><dd class="num">${valor}<small>${apoio}</small></dd></div>`;
+    const fila = tela.fila.includes(u.id) ? tela.fila : dados.usinas.map((x) => x.id);
+    const pos = fila.indexOf(u.id);
+    const vizinha = (passo, nome, desenho) => `<button type="button" class="quadrado" data-vai="${fila[pos + passo] ?? ''}" aria-label="${nome}" title="${nome}" ${fila[pos + passo] === undefined ? 'disabled' : ''}>${icone(desenho)}</button>`;
+    const outros = u.avisos.filter((a) => a.titulo !== p?.titulo);
+    const perda = u.perda !== null ? (u.perda >= 0.5 ? [`${n(u.perda, 1)} kWh`, 'por dia'] : ['Quase nada', 'por dia'])
+      : !p ? ['Nenhuma', 'tudo certo'] : ['Sem dados', tipo(u) === 'rede' ? 'sem internet' : 'aguardando leitura'];
+    $('#ficha').innerHTML = `<div class="barra-ficha"><p class="suave num">${pos + 1} de ${fila.length}</p>${vizinha(-1, 'Usina anterior', 'volta')}${vizinha(1, 'Próxima usina', 'seta')}
+        <button type="button" class="quadrado" aria-label="Fechar" title="Fechar" data-fechar autofocus>${icone('fechar')}</button></div>
+      <h2 id="ficha-nome">${esc(u.nome)}</h2><p class="suave">${esc(u.cidade)}. ${FABRICANTES[u.fonte]}, ${n(u.kwp, 1)} kWp${u.ecus.length ? `. ECU ${esc(u.ecus.join(', '))}` : ''}.</p>
+      <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : 'Nenhuma falha aberta na última leitura.'}
+        ${outros.length ? `<ul>${outros.map((a) => `<li>${esc(a.titulo)} (${esc(a.curto.toLowerCase())}), desde ${dma(a.desde)}</li>`).join('')}</ul>` : ''}</div></div>
+      <dl class="medidas">${medida('Última geração', ultimo < 0 ? 'Sem dados' : `${n(u.dias[ultimo], 1)} kWh`, ultimo < 0 ? 'no período' : dm(dados.datas[ultimo]))}
+        ${medida('Média por dia', media === null ? 'Sem dados' : `${n(media, 1)} kWh`, `${validos.length} ${validos.length === 1 ? 'dia lido' : 'dias lidos'}`)}
+        ${medida('Rendimento', media === null || !u.kwp ? 'Sem dados' : n(media / u.kwp, 2), 'kWh por kWp')}
+        ${medida('Perda estimada', ...perda)}</dl>
+      <section><h3>Geração por dia, em kWh</h3>${validos.length ? `<p class="chave"><span><i style="background:var(--m-ok)"></i>Geração</span>
+        ${u.dias.some((v, d) => eRuim(u, d)) ? '<span><i style="background:var(--m-falha)"></i>Abaixo do esperado</span>' : ''}<span><i class="traco"></i>Esperado</span></p><div id="grafico-usina"></div>`
+    : '<p class="nota">Nenhum dia lido nesse período.</p>'}</section>
+      ${p ? `<section><h3>Mensagem para o cliente</h3><div class="mensagem"><p id="texto-cliente">${esc(mensagemCliente(u))}</p>
+        <button type="button" class="botao" data-copiar><span class="copia-icone" aria-hidden="true"><svg class="clipe" viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="10" height="10" rx="2.5"/>
+        <path d="M13.5 6.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5"/></svg><svg class="certo" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span>
+        <span>Copiar mensagem</span></button></div></section>` : ''}`;
+    if (!$('#ficha').open) $('#ficha').showModal();
+    $('#ficha').scrollTop = 0;
+    if (validos.length) desenharColunas($('#grafico-usina'), u.dias.map((valor, d) => ({ rotulo: dm(dados.datas[d]), valor, esperado: u.esperado[d], ruim: eRuim(u, d) })));
+  }
+
+  async function copiar(botao) {
+    const rotulo = botao.lastElementChild;
+    try {
+      await navigator.clipboard.writeText($('#texto-cliente').textContent);
+      botao.dataset.feito = '';
+      rotulo.textContent = 'Mensagem copiada';
+    } catch {
+      getSelection().selectAllChildren($('#texto-cliente'));
+      rotulo.textContent = 'Texto selecionado: use Ctrl+C';
+    }
+    $('#aviso').textContent = rotulo.textContent;
+    setTimeout(() => { delete botao.dataset.feito; rotulo.textContent = 'Copiar mensagem'; }, 2200);
+  }
+
+  /* ---------- Montagem ---------- */
+  function desenhar() {
+    const lista = visiveis();
+    desenharSituacao(lista);
+    desenharGeracao(lista);
+  }
+
+  function prepararFiltros() {
+    const escolhida = $('#cidade').value;
+    const desligadas = [...document.querySelectorAll('#fontes input:not(:checked)')].map((c) => c.value);
+    $('#cidade').innerHTML = `<option value="">Todas</option>${[...new Set(dados.usinas.map((u) => u.cidade))].sort((a, b) => a.localeCompare(b)).map((c) => `<option>${esc(c)}</option>`).join('')}`;
+    $('#cidade').value = escolhida;
+    if ($('#cidade').selectedIndex < 0) $('#cidade').value = '';
+    $('#fontes').innerHTML = `<legend>Fabricante</legend>${dados.leituras.map(({ fonte }) => `<label><input type="checkbox" value="${fonte}" ${desligadas.includes(fonte) ? '' : 'checked'}>
+      ${FABRICANTES[fonte]}<span class="num">${dados.usinas.filter((u) => u.fonte === fonte).length}</span></label>`).join('')}`;
+    $('#leituras').innerHTML = `<b>Última leitura</b><dl>${dados.leituras.map((l) => `<dt>${FABRICANTES[l.fonte]}</dt><dd class="num">${l.quando ? quando(l.quando) : 'Nenhuma'}</dd>`).join('')}</dl>`;
+    const atrasadas = dados.leituras.filter((l) => l.atrasada).map((l) => FABRICANTES[l.fonte]);
+    $('#atraso').hidden = !atrasadas.length;
+    $('#atraso').textContent = atrasadas.length ? `A leitura da ${atrasadas.join(' e da ')} está atrasada. A situação abaixo pode estar desatualizada.` : '';
+  }
+
+  function trocarAba(aba) {
+    for (const b of document.querySelectorAll('[role=tab]')) {
+      const ativa = b === aba;
+      b.setAttribute('aria-selected', ativa);
+      b.tabIndex = ativa ? 0 : -1;
+      $(`#${b.getAttribute('aria-controls')}`).hidden = !ativa;
+    }
+    $('#filtros').hidden = aba.id === 't-creditos';
+  }
+
+  document.addEventListener('input', (e) => {
+    if (!dados) return;
+    if (e.target.id === 'ordem') {
+      tela.ordem = e.target.value;
+      desenharGeracao(visiveis());
+      $('#ordem').focus();
+    } else if (e.target.closest('#filtros')) desenhar();
+  });
+  document.addEventListener('click', (e) => {
+    const perto = (seletor) => e.target.closest(seletor);
+    if (perto('[data-filtro]')) {
+      tela.filtro = perto('[data-filtro]').dataset.filtro;
+      desenharSituacao(visiveis());
+      $(`[data-filtro=${tela.filtro}]`).focus();
+    } else if (perto('[data-id]')) abrirFicha(perto('[data-id]').dataset.id);
+    else if (perto('[data-vai]')) abrirFicha(perto('[data-vai]').dataset.vai);
+    else if (perto('[data-copiar]')) copiar(perto('[data-copiar]'));
+    else if (perto('[role=tab]')) trocarAba(perto('[role=tab]'));
+    else if (perto('[data-fechar]') || e.target.id === 'ficha') $('#ficha').close();
+    else if (perto('[data-limpar]')) {
+      $('#busca').value = '';
+      $('#cidade').value = '';
+      document.querySelectorAll('#fontes input').forEach((c) => { c.checked = true; });
+      tela.filtro = 'todas';
+      desenhar();
+    }
+  });
+  $('.abas').addEventListener('keydown', (e) => {
+    const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+    if (!passo) return;
+    const abas = [...document.querySelectorAll('[role=tab]')];
+    const nova = abas[(abas.indexOf(document.activeElement) + passo + abas.length) % abas.length];
+    nova.focus();
+    trocarAba(nova);
+  });
+
+  /* ---------- Sessão (a mesma conta do IG Base) ---------- */
+  let db = null;
+  let pessoa = null;
+  let vez = 0; // descarta respostas de uma sessão ou carga antiga
+  let carregadoEm = 0;
+
+  function mostrar(parte, texto = '') { // carregando | entrar | recado | painel
+    for (const id of ['carregando', 'entrar', 'recado', 'painel']) $(`#${id}`).hidden = id !== parte;
+    $('#filtros').hidden = parte !== 'painel' || $('#t-creditos').getAttribute('aria-selected') === 'true';
+    $('.abas').hidden = parte !== 'painel';
+    if (parte === 'recado') $('#recado p').textContent = texto;
+  }
+
+  async function carregarPainel() {
+    const minha = vez;
+    try {
+      const novos = await M.carregar(db);
+      if (minha !== vez) return;
+      dados = novos;
+      carregadoEm = Date.now();
+      if (!dados.usinas.length) { mostrar('recado', 'Nenhuma usina foi lida ainda.'); return; }
+      prepararFiltros();
+      mostrar('painel');
+      desenhar();
+      desenharCreditos();
+    } catch (erro) {
+      if (minha !== vez || dados) return; // numa atualização que falhou, mantém o que já está na tela
+      $('#tentar').hidden = false;
+      mostrar('recado', `Não foi possível carregar as usinas. Confira sua internet e tente de novo. (${erro.message})`);
+    }
+  }
+
+  async function entrou(user) {
+    if (user && await IGAccount.bloquearSemAcesso(db, user)) return;
+    vez += 1;
+    const minha = vez;
+    pessoa = user;
+    dados = null;
+    if ($('#ficha').open) $('#ficha').close();
+    $('#conta').innerHTML = '';
+    $('#tentar').hidden = true;
+    if (!user) { mostrar('entrar'); return; }
+    mostrar('carregando');
+    const [perfil, acesso] = await Promise.all([
+      db.from('perfis_usuario').select('username').eq('user_id', user.id).maybeSingle(),
+      db.from('igbase_acessos').select('admin,monitoramento').eq('email', String(user.email).trim().toLowerCase()).maybeSingle(),
+    ]);
+    if (minha !== vez) return;
+    const nome = perfil.data?.username || user.user_metadata?.username;
+    $('#conta').innerHTML = IGAccount.html(nome, '<button type="button" id="ajustes">Configurações</button><a href="/#configuracoes">Configurações da conta no IG Base</a><button type="button" id="sair">Sair da conta</button>');
+    $('#ajustes').onclick = () => IGAccount.openSettings(nome, 'solar-monitoring');
+    $('#sair').onclick = () => db.auth.signOut();
+    if (acesso.data && !acesso.data.admin && !acesso.data.monitoramento) {
+      mostrar('recado', 'Sua conta ainda não pode ver o Solar Monitoring. Peça ao administrador da IG Solar para liberar.');
+      return;
+    }
+    await carregarPainel();
+  }
+
+  async function carregarBiblioteca() {
+    for (const url of ['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js', 'https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js']) {
+      if (window.supabase?.createClient) return;
+      await new Promise((ok) => { const s = document.createElement('script'); s.src = url; s.onload = ok; s.onerror = ok; document.head.append(s); });
+    }
+    if (!window.supabase?.createClient) throw new Error('sem conexão com o IG Base');
+  }
+
+  async function iniciar() {
+    mostrar('carregando');
+    try {
+      await carregarBiblioteca();
+      if (!db) {
+        db = supabase.createClient('https://zhkolwskpqhlovvdrbmv.supabase.co', 'sb_publishable_3bqhMMM6CndF6MKl5N1FoA_GaS_mq7E');
+        db.auth.onAuthStateChange((evento, s) => {
+          if (evento === 'SIGNED_OUT') setTimeout(() => entrou(null), 0);
+          else if (evento === 'SIGNED_IN' && pessoa && s?.user?.id !== pessoa.id) setTimeout(() => entrou(s.user), 0);
+        });
+      }
+      const { data, error } = await db.auth.getSession();
+      if (error) throw error;
+      await entrou(data.session?.user ?? null);
+    } catch (erro) {
+      $('#tentar').hidden = false;
+      mostrar('recado', `Não foi possível conectar. Confira sua internet e tente de novo. (${erro.message})`);
+    }
+  }
+
+  $('#tentar').onclick = iniciar;
+  // Painel que ficou aberto: atualiza ao voltar para ele depois de 15 minutos
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden && dados && !$('#ficha').open && Date.now() - carregadoEm > 15 * 60000) carregarPainel();
+  });
+  if (matchMedia('(max-width:1010px)').matches) $('#mais').open = false;
+  iniciar();
+})();

@@ -1,0 +1,90 @@
+/* Solar Monitoring: preparação dos números da tela. Dados fictícios. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const M = require('../solar-monitoring/dados.js');
+
+const AGORA = new Date('2026-12-17T15:00:00-03:00');
+const INICIO = '2026-12-17T13:17:00-03:00';
+const usina = (id, extra = {}) => ({ id, fonte: 'apsystems', codigo: `C${id}`, nome: `Usina ${id}`, cidade: 'GOIANIA', potencia_kw: '10', ecus: [], situacao: 'normal', situacao_desde: INICIO, ...extra });
+const dias = (id, kwh, de = 10, ate = 16) => Array.from({ length: ate - de + 1 }, (_, i) => ({ usina_id: id, dia: `2026-12-${de + i}`, kwh: String(kwh) }));
+const montar = (partes) => M.montar({ usinas: [], geracao: [], alertas: [], mudancas: [], execucoes: [], ...partes }, AGORA);
+const normais = [1, 2, 3].map((id) => usina(id));
+const geracaoNormais = [1, 2, 3].flatMap((id) => dias(id, 40));
+
+test('cidades escritas de jeitos diferentes viram uma só, com acento', () => {
+  const r = montar({ usinas: ['NOVA CRIXAS', 'Nova Crixás', 'nova crixas ', 'APARECIDA DE GOIANIA', 'Goiânia', null].map((cidade, i) => usina(i + 1, { cidade })) });
+  assert.deepEqual(r.usinas.map((u) => u.cidade), ['Nova Crixás', 'Nova Crixás', 'Nova Crixás', 'Aparecida de Goiânia', 'Goiânia', 'Sem cidade']);
+});
+
+test('perda: compara com as usinas normais da mesma cidade, pelo tamanho', () => {
+  const r = montar({ usinas: [...normais, usina(9, { situacao: 'alarme', potencia_kw: '20', cidade: 'Goiânia' })], geracao: [...geracaoNormais, ...dias(9, 50)] });
+  const u = r.usinas[3];
+  assert.equal(u.esperado.at(-1), 80); // 40/10 por kWp x 20 kWp
+  assert.equal(u.perda, 30);
+  assert.equal(u.ha, null); // a APsystems não diz desde quando: já estava assim na primeira leitura
+});
+
+test('perda: só conta os dias depois do início conhecido da falha', () => {
+  const alerta = { usina_id: 9, tipo: 'INVERTER_BELOW_THRESHOLD_GENERAL', impacto: 6, componente: 'Inverter 2', erros: ['9', '8'], aberto_em: '2026-12-15T09:00:00-03:00' };
+  const r = montar({ usinas: [...normais, usina(9, { situacao: 'alarme', fonte: 'solaredge' })], alertas: [alerta],
+    geracao: [...geracaoNormais, ...dias(9, 40, 10, 14), ...dias(9, 10, 15, 16)] });
+  assert.equal(r.usinas[3].perda, 30);
+  assert.equal(r.usinas[3].ha, 2);
+  assert.equal(r.usinas[3].problema.titulo, 'Inversor 2 gerando abaixo do esperado');
+  assert.equal(r.usinas[3].problema.curto, 'Erros 8 e 9');
+});
+
+test('sem internet: zero do fabricante é falta de dados, e a perda não é inventada', () => {
+  const u = montar({ usinas: [usina(1, { situacao: 'sem_rede' })], geracao: dias(1, 0) }).usinas[0];
+  assert.ok(u.dias.every((v) => v === null));
+  assert.equal(u.perda, null);
+  assert.equal(u.problema.tipo, 'rede');
+});
+
+test('portal diz normal, mas 3 ou mais leituras seguidas deram zero: vira falha', () => {
+  const r = montar({ usinas: [...normais, usina(8), usina(9)], geracao: [...geracaoNormais, ...dias(8, 40, 10, 13), ...dias(8, 0, 14, 16), ...dias(9, 40, 10, 14), ...dias(9, 0, 15, 16)] });
+  assert.equal(r.usinas[3].problema.titulo, 'Geração zerada');
+  assert.equal(r.usinas[3].ha, 3);
+  assert.equal(r.usinas[3].perda, 40);
+  assert.equal(r.usinas[4].problema, null);
+});
+
+test('mudança vista pelo robô tem data; alerta desconhecido não quebra; poucas usinas = sem esperado', () => {
+  const r = montar({ usinas: [usina(1), usina(2, { situacao: 'alarme', situacao_desde: '2026-12-17T14:00:00-03:00' }), usina(3, { fonte: 'solaredge', situacao: 'alarme' })],
+    geracao: dias(2, 5), alertas: [{ usina_id: 3, tipo: 'NEW_THING', impacto: null, componente: null, erros: null, aberto_em: '2026-12-01T00:00:00Z' }] });
+  assert.equal(r.usinas[1].ha, 0);
+  assert.equal(r.usinas[1].perda, null);
+  assert.match(r.usinas[2].problema.titulo, /new thing/);
+});
+
+test('janela: no máximo 30 dias, terminando ontem; sem geração nenhuma não quebra', () => {
+  const r = montar({ usinas: normais, geracao: [{ usina_id: 1, dia: '2026-10-01', kwh: 5 }] });
+  assert.equal(r.datas.length, 30);
+  assert.equal(r.datas.at(-1), '2026-12-16');
+  assert.equal(montar({ usinas: normais }).usinas[0].dias[0], null);
+});
+
+test('leitura atrasada e próxima leitura, no horário de Brasília', () => {
+  const r = montar({ usinas: [usina(1), usina(2, { fonte: 'solaredge' })], execucoes: [
+    { fonte: 'apsystems', tarefa: 'situacao', ok: true, inicio: '2026-12-17T17:00:00Z' },
+    { fonte: 'apsystems', tarefa: 'situacao', ok: false, inicio: '2026-12-17T17:30:00Z' },
+    { fonte: 'solaredge', tarefa: 'situacao', ok: true, inicio: '2026-12-16T11:00:00Z' }] });
+  assert.deepEqual(r.leituras.map((l) => l.atrasada), [false, true]);
+  assert.equal(M.proximaLeitura(AGORA), 'às 17h');
+  assert.equal(M.proximaLeitura(new Date('2026-12-17T22:00:00-03:00')), 'amanhã às 8h');
+});
+
+test('carregar: busca todas as páginas da geração (limite de 1.000 linhas) e repassa o erro do banco', async () => {
+  const geracao = Array.from({ length: 2300 }, (_, i) => ({ usina_id: 1 + (i % 100), dia: `2026-12-${String(1 + (i % 16)).padStart(2, '0')}`, kwh: 1 }));
+  const faixas = [];
+  const db = (falha) => ({ from: (tabela) => {
+    const q = { then: (ok) => ok(falha ? { error: { message: 'negado' } } : { data: tabela === 'monit_geracao' ? geracao.slice(q.de, q.ate + 1) : tabela === 'monit_usinas' ? normais : [], count: geracao.length }) };
+    for (const m of ['select', 'gte', 'order', 'limit', 'is', 'eq']) q[m] = () => q;
+    q.range = (de, ate) => { q.de = de; q.ate = ate; faixas.push(de); return q; };
+    return q;
+  } });
+  const r = await M.carregar(db(false), AGORA);
+  assert.deepEqual(faixas, [0, 1000, 2000]);
+  assert.equal(r.usinas.length, 3);
+  await assert.rejects(M.carregar(db(true), AGORA), /negado/);
+});

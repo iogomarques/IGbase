@@ -17,5 +17,29 @@ async function signIn(client,identifier,password,waitMs=20000){
  if(!result?.data?.user)throw Error('Não foi possível confirmar seu acesso. Tente novamente.');
  return result;
 }
-const api={signIn};if(typeof module!=='undefined'&&module.exports)module.exports=api;if(typeof window!=='undefined')window.IGLogin=api;
+/* Criar conta (só e-mail liberado). Devolve 'codigo' (falta confirmar o e-mail) ou 'pronta'. */
+async function salvarUsuario(client,user,dados){const r=await client.from('perfis_usuario').upsert({user_id:user.id,username:dados.username,email:dados.email},{onConflict:'user_id'});if(r?.error)console.warn('Nome de usuário não reservado.',r.error.message);}
+async function signUp(client,dados,password,waitMs=20000){
+ const {username,email}=dados;
+ if(!/^[A-Za-z][A-Za-z0-9_.]{2,29}$/.test(username||''))throw Error('Nome de usuário: use de 3 a 30 letras, números, ponto ou _, começando com letra.');
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email||''))throw Error('Informe um e-mail válido.');
+ if(String(password||'').length<6)throw Error('A senha precisa ter pelo menos 6 caracteres.');
+ if(!client?.auth?.signUp)throw Error('Conexão indisponível. Tente novamente.');
+ const livre=await timed(client.rpc('username_disponivel',{p_username:username}),waitMs);
+ if(livre?.error)throw Error('Não foi possível verificar o nome de usuário. Tente novamente.');
+ if(livre?.data===false)throw Error('Esse nome de usuário já está em uso. Escolha outro.');
+ const r=await timed(client.auth.signUp({email,password,options:{data:{username}}}),waitMs);
+ if(r?.error)throw Error(/IGBASE_EMAIL_NAO_LIBERADO|Database error saving new user/i.test(r.error.message||'')?'Este e-mail não foi liberado pela IG Solar. Peça a liberação ao administrador e use exatamente o e-mail cadastrado.':r.error.message||'Não foi possível criar a conta. Tente novamente.');
+ const user=r?.data?.user;if(!user)throw Error('Não foi possível criar a conta. Tente novamente.');
+ if(Array.isArray(user.identities)&&!user.identities.length)throw Error('Este e-mail já tem conta. Volte e clique em Entrar.');
+ if(!r.data.session)return 'codigo';
+ await salvarUsuario(client,user,dados);return 'pronta';
+}
+async function confirmSignUp(client,dados,code,waitMs=20000){
+ const token=String(code||'').trim();if(!token)throw Error('Digite o código recebido por e-mail.');
+ const r=await timed(client.auth.verifyOtp({email:dados.email,token,type:'signup'}),waitMs);
+ if(r?.error||!r?.data?.user)throw Error('Código inválido ou vencido. Confira o número ou peça outro.');
+ await salvarUsuario(client,r.data.user,dados);return r;
+}
+const api={signIn,signUp,confirmSignUp};if(typeof module!=='undefined'&&module.exports)module.exports=api;if(typeof window!=='undefined')window.IGLogin=api;
 })();

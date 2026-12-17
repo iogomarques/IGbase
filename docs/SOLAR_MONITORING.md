@@ -1,0 +1,15 @@
+# Solar Monitoring
+
+Painel só de leitura com a situação e a geração das usinas dos clientes (APsystems e SolarEdge; a Hoymiles entra depois). No ar como "Em teste" desde a 1.10.85.
+
+- **De onde vêm os dados:** um robô fora deste repositório grava as tabelas `monit_*` no Supabase. O site só lê e nunca comanda equipamentos.
+- **Quem vê:** o administrador sempre vê. Os demais, só quem tem `igbase_acessos.monitoramento = true`, marcado em Configurações > Acessos da IG Solar. A regra está no banco (`igbase_ve_monitoramento()`), não só na tela.
+- **Arquivos:** `solar-monitoring/dados.js` (busca e contas, testado em `tests/monitoring.test.cjs`), `app.js` (telas), `grafico.js` (colunas por dia).
+
+## Regras dos números
+- **Esperado do dia:** mediana de kWh por kWp das usinas normais da mesma cidade (pelo menos 3); se forem poucas, de todas (pelo menos 5). É estimativa.
+- **Perda:** média de `esperado - gerado` nos últimos 7 dias lidos, só para usinas com falha. Sem dados, não inventa número.
+- **Zero em usina sem internet** é falta de dados, não geração zero.
+- **"Geração zerada":** o portal diz normal, mas as 3 últimas leituras ou mais deram zero.
+- **Desde quando:** a SolarEdge informa. Na APsystems só há data se o robô viu a mudança acontecer.
+- **Créditos:** aba vazia até existirem faturas da Equatorial.

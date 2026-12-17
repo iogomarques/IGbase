@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Situação e geração das usinas monitoradas pela IG Solar.">
+<meta name="robots" content="noindex">
+<title>Solar Monitoring | IG Base</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.85">
+<link rel="stylesheet" href="/shared/presentation.css?v=1.10.85">
+<link rel="stylesheet" href="styles.css?v=1.10.85">
+<script src="/shared/account.js?v=1.10.85"></script>
+<script src="/shared/navegacao.js?v=1.10.85"></script><script src="/shared/version.js?v=1.10.85"></script>
+<script defer src="dados.js?v=1.10.85"></script>
+<script defer src="grafico.js?v=1.10.85"></script>
+<script defer src="app.js?v=1.10.85"></script>
+</head><body class="monitoring-page">
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+ <symbol id="i-falha" viewBox="0 0 24 24"><path d="M12 4 2.8 19.5h18.4z" fill="currentColor" fill-opacity=".16"/><path d="M12 10v4.2M12 17v.1"/></symbol>
+ <symbol id="i-rede" viewBox="0 0 24 24"><path d="M4 4l16 16M8.6 15.4a5 5 0 0 1 6.2-.4M5.2 12a10 10 0 0 1 4.6-2.6M14.4 9.4a10 10 0 0 1 4.4 2.6M12 19v.1"/></symbol>
+ <symbol id="i-ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.6" fill="currentColor" fill-opacity=".16"/><path d="m8.4 12.2 2.5 2.5 4.8-5.2"/></symbol>
+ <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+ <symbol id="i-volta" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+ <symbol id="i-fechar" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+</svg>
+<div class="app">
+ <aside class="lateral" aria-label="Busca e filtros">
+  <a href="/" class="brand" aria-label="Retornar ao IG Base"><img draggable="false" src="/assets/logo-ig-base.png" width="713" height="340" alt="IG Base"></a>
+  <div id="filtros" hidden>
+   <label class="campo"><span>Buscar</span><input id="busca" type="search" placeholder="Cliente, cidade ou ECU" autocomplete="off"></label>
+   <details id="mais" open><summary>Filtros</summary>
+    <label class="campo"><span>Cidade</span><select id="cidade"></select></label>
+    <fieldset id="fontes"></fieldset>
+   </details>
+   <div id="leituras"></div>
+  </div>
+ </aside>
+ <div class="principal">
+  <header class="topo"><div><h1>Solar Monitoring</h1><p>Situação, geração e créditos das usinas dos clientes.</p></div><div id="conta"></div></header>
+  <div class="abas" role="tablist" aria-label="Áreas do Solar Monitoring" hidden>
+   <button type="button" role="tab" id="t-situacao" aria-controls="situacao" aria-selected="true">Situação</button>
+   <button type="button" role="tab" id="t-geracao" aria-controls="geracao" aria-selected="false" tabindex="-1">Geração</button>
+   <button type="button" role="tab" id="t-creditos" aria-controls="creditos" aria-selected="false" tabindex="-1">Créditos</button>
+  </div>
+  <main>
+   <section id="carregando" class="ig-startup"><div class="ig-startup-card" aria-busy="true"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"><div class="ig-startup-spinner" aria-hidden="true"></div><h2>Carregando o sistema</h2><p role="status">Buscando a situação das usinas…</p></div></section>
+   <section id="entrar" class="quadro aviso-quadro" hidden><h2>Entre com sua conta IG Base</h2><p>Depois de entrar, você volta para cá.</p><p><a class="botao cheio" href="/?voltar=/solar-monitoring/#entrar">Entrar pelo IG Base</a></p></section>
+   <section id="recado" class="quadro aviso-quadro" role="status" hidden><p></p><button type="button" class="botao" id="tentar" hidden>Tentar de novo</button></section>
+   <div id="painel" hidden>
+    <p id="atraso" class="atraso" role="status" hidden></p>
+    <section id="situacao" role="tabpanel" aria-labelledby="t-situacao"></section>
+    <section id="geracao" role="tabpanel" aria-labelledby="t-geracao" hidden></section>
+    <section id="creditos" role="tabpanel" aria-labelledby="t-creditos" hidden></section>
+   </div>
+  </main>
+  <footer class="rodape-site ig-footer"><div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div><div class="version" data-ig-version>IG Base v1.10.85</div></footer>
+ </div>
+</div>
+<dialog id="ficha" aria-labelledby="ficha-nome"></dialog>
+<p id="aviso" class="so-leitor" aria-live="polite"></p>
+</body></html>

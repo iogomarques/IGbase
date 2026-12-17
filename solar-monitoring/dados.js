@@ -1,0 +1,172 @@
+/* Solar Monitoring: lê as tabelas monit_* (só leitura) e prepara os números da tela.
+   montar() é pura (testada em tests/monitoring.test.cjs); carregar() busca no Supabase. */
+(function (raiz) {
+  'use strict';
+  const FUSO = 'America/Sao_Paulo';
+  const JANELA = 30; // dias mostrados
+  const HORAS = [8, 11, 14, 17]; // leituras da situação
+  const FABRICANTES = { apsystems: 'APsystems', solaredge: 'SolarEdge', hoymiles: 'Hoymiles' };
+  const DIA_MS = 86400000;
+
+  const soma = (lista) => lista.reduce((s, v) => s + v, 0);
+  const diaLocal = (momento) => new Intl.DateTimeFormat('en-CA', { timeZone: FUSO, year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(momento));
+  const horaLocal = (momento) => Number(new Intl.DateTimeFormat('en-GB', { timeZone: FUSO, hour: '2-digit', hourCycle: 'h23' }).format(new Date(momento)));
+  const somaDias = (dia, n) => new Date(Date.parse(`${dia}T00:00:00Z`) + n * DIA_MS).toISOString().slice(0, 10);
+  const diasEntre = (de, ate) => Math.round((Date.parse(`${ate}T00:00:00Z`) - Date.parse(`${de}T00:00:00Z`)) / DIA_MS);
+  const semAcento = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  const mediana = (lista) => [...lista].sort((a, b) => a - b)[Math.floor(lista.length / 2)];
+
+  /* Os portais escrevem a mesma cidade de vários jeitos (NOVA CRIXAS, Nova Crixás). Junta tudo e usa a grafia com acento. */
+  function arrumarCidades(nomes) {
+    const palavras = new Map();
+    for (const p of nomes.flatMap((c) => String(c ?? '').toLowerCase().split(/\s+/)).filter(Boolean)) {
+      const chave = semAcento(p);
+      if (!palavras.has(chave) || p !== chave) palavras.set(chave, p);
+    }
+    const menores = ['de', 'do', 'da', 'dos', 'das', 'e'];
+    return (cidade) => semAcento(cidade ?? '').split(' ').filter(Boolean).map((chave) => {
+      const p = palavras.get(chave) ?? chave;
+      return menores.includes(p) ? p : p[0].toUpperCase() + p.slice(1);
+    }).join(' ') || 'Sem cidade';
+  }
+
+  const peca = (nome) => String(nome ?? '').replace('Inverter', 'Inversor').replace('Optimizer', 'Otimizador').trim();
+  const gravidade = (v) => `Gravidade ${v >= 7 ? 'alta' : v >= 4 ? 'média' : 'baixa'}`;
+
+  // Alertas da SolarEdge em português. Um tipo desconhecido aparece com o nome original.
+  function traduzirAlerta(a) {
+    const onde = peca(a.componente);
+    const erros = a.erros?.length ? `${a.erros.length > 1 ? 'Erros' : 'Erro'} ${[...a.erros].sort((x, y) => x - y).join(' e ')}` : '';
+    const textos = {
+      INVERTER_BELOW_THRESHOLD_GENERAL: [`${onde || 'Inversor'} gerando abaixo do esperado`, `Conferir ${onde ? `o ${onde.toLowerCase()}` : 'o inversor'}${erros ? ` (${erros.toLowerCase()})` : ''} e comparar com os outros.`],
+      PANEL_COMMUNICATION_FAULT: ['Um otimizador sem comunicação', 'Acompanhar. Se continuar, verificar esse otimizador na próxima visita.'],
+      STRING_COMMUNICATION_FAULT: ['Uma série de placas sem comunicação', 'Verificar a série de placas na próxima visita.'],
+      VOLTAGE_MISMATCH: ['Diferença de tensão entre as séries de placas', 'Verificar as séries de placas na próxima visita.'],
+      SITE_COMMUNICATION_FAULT: ['Sem internet', 'Pedir ao cliente para conferir o Wi-Fi.'],
+    };
+    const [titulo, fazer] = textos[a.tipo] ?? [`Alerta da SolarEdge: ${a.tipo.toLowerCase().replace(/_/g, ' ')}`, 'Abrir o portal da SolarEdge para ver os detalhes.'];
+    const curto = erros || (a.tipo === 'PANEL_COMMUNICATION_FAULT' && onde) || gravidade(a.impacto ?? 0);
+    return { titulo, curto, fazer, impacto: a.impacto ?? 0, desde: diaLocal(a.aberto_em) };
+  }
+
+  function acharProblema(u, alertas, primeiraLeitura, dias, datas) {
+    const desdeLeitura = Date.parse(u.situacao_desde) > primeiraLeitura ? diaLocal(u.situacao_desde) : null; // null: já estava assim quando o robô começou
+    if (u.situacao === 'sem_rede') {
+      const aviso = alertas.find((a) => a.tipo === 'SITE_COMMUNICATION_FAULT');
+      return { tipo: 'rede', peso: 4, titulo: 'Sem internet', curto: 'Pode estar gerando sem aparecer aqui', fazer: 'Pedir ao cliente para conferir o Wi-Fi.',
+        desde: aviso ? diaLocal(aviso.aberto_em) : desdeLeitura };
+    }
+    if (u.situacao === 'sem_dados' || u.situacao === 'desconhecida') {
+      return { tipo: 'rede', peso: 3.5, titulo: 'Fabricante não informou a situação', curto: 'Sem leitura do equipamento', fazer: 'Conferir no portal do fabricante.', desde: desdeLeitura };
+    }
+    if (u.situacao === 'alarme') {
+      const aviso = alertas.filter((a) => a.tipo !== 'SITE_COMMUNICATION_FAULT').sort((a, b) => (b.impacto ?? 0) - (a.impacto ?? 0))[0];
+      if (aviso) {
+        const t = traduzirAlerta(aviso);
+        return { tipo: 'falha', peso: t.impacto >= 5 ? 6 : 3, ...t };
+      }
+      return { tipo: 'falha', peso: 5, titulo: 'Alarme no equipamento', curto: 'Motivo só no portal do fabricante', desde: desdeLeitura,
+        fazer: `Abrir o portal da ${FABRICANTES[u.fonte]} para ver o motivo. Ele não envia essa informação para o painel.` };
+    }
+    // O portal diz "normal", mas as últimas leituras deram zero
+    const lidos = dias.map((v, i) => [v, datas[i]]).filter(([v]) => v !== null);
+    let zeros = 0;
+    while (zeros < lidos.length && lidos[lidos.length - 1 - zeros][0] === 0) zeros += 1;
+    if (zeros >= 3) {
+      return { tipo: 'falha', peso: 5.5, titulo: 'Geração zerada', curto: 'O portal marca a usina como normal', desde: lidos[lidos.length - zeros][1], desdeNoMinimo: zeros === lidos.length,
+        fazer: 'Conferir se a usina está ligada e com internet. O portal do fabricante não abriu alerta.' };
+    }
+    return null;
+  }
+
+  // bruto: { usinas, geracao, alertas, mudancas, execucoes } como vêm do banco
+  function montar(bruto, agora = new Date()) {
+    const hoje = diaLocal(agora);
+    const ontem = somaDias(hoje, -1);
+    const primeiro = bruto.geracao.reduce((m, g) => (g.dia < m ? g.dia : m), ontem);
+    const inicio = [primeiro, somaDias(ontem, 1 - JANELA)].sort()[1];
+    const datas = Array.from({ length: diasEntre(inicio, ontem) + 1 }, (_, i) => somaDias(inicio, i));
+    const posicao = new Map(datas.map((d, i) => [d, i]));
+    const agrupar = (lista) => lista.reduce((m, x) => m.set(x.usina_id, [...(m.get(x.usina_id) ?? []), x]), new Map());
+
+    const leituras = new Map(bruto.usinas.map((u) => [u.id, datas.map(() => null)]));
+    const semRede = new Set(bruto.usinas.filter((u) => u.situacao === 'sem_rede').map((u) => u.id));
+    for (const g of bruto.geracao) {
+      const i = posicao.get(g.dia);
+      const kwh = Number(g.kwh);
+      // sem internet, o fabricante manda zero: é falta de dados, não falta de geração
+      if (i !== undefined && leituras.has(g.usina_id) && !(kwh === 0 && semRede.has(g.usina_id))) leituras.get(g.usina_id)[i] = kwh;
+    }
+
+    const cidade = arrumarCidades(bruto.usinas.map((u) => u.cidade));
+    const primeiraLeitura = {};
+    for (const u of bruto.usinas) primeiraLeitura[u.fonte] = Math.min(primeiraLeitura[u.fonte] ?? Infinity, Date.parse(u.situacao_desde));
+    const alertas = agrupar(bruto.alertas);
+    const usinas = bruto.usinas.map((u) => {
+      const dias = leituras.get(u.id);
+      const avisos = alertas.get(u.id) ?? [];
+      const problema = acharProblema(u, avisos, primeiraLeitura[u.fonte], dias, datas);
+      return { id: u.id, nome: u.nome || `Usina ${u.codigo}`, cidade: cidade(u.cidade), fonte: u.fonte, ecus: u.ecus ?? [], kwp: Number(u.potencia_kw) || 0, dias, problema,
+        avisos: avisos.map(traduzirAlerta), ha: problema?.desde ? Math.max(diasEntre(problema.desde, hoje), 0) : null };
+    });
+
+    /* Esperado do dia: quanto renderam, por kWp, as usinas normais da mesma cidade (pelo menos 3) ou, se forem poucas, de todas (pelo menos 5). */
+    const boas = usinas.filter((u) => !u.problema && u.kwp > 0);
+    const rendeu = (lista, i) => lista.filter((u) => u.dias[i] > 0).map((u) => u.dias[i] / u.kwp);
+    const geral = datas.map((_, i) => { const r = rendeu(boas, i); return r.length >= 5 ? mediana(r) : null; });
+    const porCidade = new Map([...new Set(usinas.map((u) => u.cidade))].map((c) => {
+      const daqui = boas.filter((u) => u.cidade === c);
+      return [c, datas.map((_, i) => { const r = rendeu(daqui, i); return r.length >= 3 ? mediana(r) : geral[i]; })];
+    }));
+    for (const u of usinas) {
+      u.esperado = porCidade.get(u.cidade).map((r) => (r === null || !u.kwp ? null : r * u.kwp));
+      u.perda = perda(u, datas);
+    }
+
+    const nomes = new Map(usinas.map((u) => [u.id, u.nome]));
+    const mudancas = bruto.mudancas.filter((m) => nomes.has(m.usina_id)).map((m) => ({ ...m, nome: nomes.get(m.usina_id) }));
+    return { hoje, datas, usinas, mudancas, leituras: ultimasLeituras(bruto.execucoes, usinas, agora) };
+  }
+
+  // kWh por dia que a usina com falha deixa de gerar: média dos últimos 7 dias lidos. null = não dá para saber.
+  function perda(u, datas) {
+    if (u.problema?.tipo !== 'falha') return null;
+    const pares = u.dias.map((v, i) => [v, u.esperado[i], datas[i]])
+      .filter(([v, e, d]) => v !== null && e !== null && (!u.problema.desde || d >= u.problema.desde)).slice(-7);
+    return pares.length ? Math.max(soma(pares.map(([v, e]) => e - v)) / pares.length, 0) : null;
+  }
+
+  function ultimasLeituras(execucoes, usinas, agora) {
+    return Object.keys(FABRICANTES).filter((f) => usinas.some((u) => u.fonte === f)).map((fonte) => {
+      const boa = execucoes.filter((e) => e.fonte === fonte && e.tarefa === 'situacao' && e.ok).map((e) => e.inicio).sort().at(-1) ?? null;
+      return { fonte, quando: boa, atrasada: !boa || agora - Date.parse(boa) > 16 * 3600000 }; // a maior pausa normal é das 17h às 8h
+    });
+  }
+
+  function proximaLeitura(agora) {
+    const h = HORAS.find((x) => x > horaLocal(agora));
+    return h ? `às ${h}h` : 'amanhã às 8h';
+  }
+
+  async function carregar(db, agora = new Date()) {
+    const conferir = (r) => { if (r.error) throw new Error(r.error.message); return r; };
+    const desde = somaDias(diaLocal(agora), -JANELA);
+    const pagina = (n) => db.from('monit_geracao').select('usina_id,dia,kwh', n ? undefined : { count: 'exact' }).gte('dia', desde)
+      .order('usina_id').order('dia').range(n * 1000, n * 1000 + 999); // o Supabase entrega no máximo 1.000 linhas por vez
+    const [usinas, alertas, mudancas, execucoes, primeira] = (await Promise.all([
+      db.from('monit_usinas').select('id,fonte,codigo,nome,cidade,potencia_kw,ecus,situacao,situacao_desde').order('id').limit(1000),
+      db.from('monit_alertas').select('usina_id,tipo,impacto,componente,erros,aberto_em').is('fechado_em', null).order('id').limit(1000),
+      db.from('monit_mudancas').select('usina_id,de,para,detectada_em').gte('detectada_em', `${somaDias(diaLocal(agora), -7)}T00:00:00-03:00`).order('detectada_em', { ascending: false }).limit(200),
+      db.from('monit_execucoes').select('fonte,tarefa,inicio,ok').eq('tarefa', 'situacao').order('inicio', { ascending: false }).limit(60),
+      pagina(0),
+    ])).map(conferir);
+    const faltam = Math.ceil((primeira.count ?? 0) / 1000) - 1;
+    const resto = faltam > 0 ? (await Promise.all(Array.from({ length: faltam }, (_, i) => pagina(i + 1)))).map(conferir) : [];
+    return montar({ usinas: usinas.data, alertas: alertas.data, mudancas: mudancas.data, execucoes: execucoes.data,
+      geracao: [primeira, ...resto].flatMap((r) => r.data) }, agora);
+  }
+
+  const api = { FABRICANTES, montar, carregar, proximaLeitura, diaLocal, horaLocal, semAcento, soma, mediana };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else raiz.SolarMonitoring = api;
+})(globalThis);
