@@ -395,7 +395,7 @@
       return;
     }
     $('#t-avisos').hidden = !acesso.data?.admin;
-    montarCreditos($('#creditos'), db, !!acesso.data?.admin);
+    montarCreditos($('#creditos'), db, !!acesso.data?.admin, user.id);
     if (acesso.data?.admin) montarAvisos($('#avisos'), db);
     await carregarPainel();
   }

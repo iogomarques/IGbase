@@ -97,7 +97,7 @@
     } finally { await tarefa.destroy(); }
   }
 
-  raiz.montarCreditos = function (caixa, db, admin) {
+  raiz.montarCreditos = function (caixa, db, admin, usuario) {
     const ficha = document.querySelector('#ficha');
     const vez = String(Math.random());
     const viva = () => caixa.dataset.vez === vez; // outra pessoa entrou: ignora o que ainda estava carregando
@@ -105,6 +105,7 @@
     let faturas = [];
     let r = null;
     let fila = []; // faturas lidas, esperando "Guardar"
+    let novas = []; // PDFs do Solar Organization que ainda não estão aqui
     let ocupado = false;
     let busca = '';
     let recado = '';
@@ -150,11 +151,11 @@
         ${g.falta ? `<p class="nota">Faltam as faturas das unidades que recebem os outros ${pct(g.falta)}.</p>` : ''}</section>`;
     }
 
-    function itemLido({ arquivo, linha: f, erro }, i) {
+    function itemLido({ nome: titulo, linha: f, erro }, i) {
       const repetida = f && faturas.some((y) => y.uc === f.uc && y.referencia === f.referencia);
       const texto = erro ? esc(erro) : `${f.geradora ? 'Geradora' : 'Unidade'} ${formatar(f.uc)}. ${f.saldo_kwh === null ? 'Sem créditos nesta fatura' : `Saldo ${n(f.saldo_kwh)} kWh`}.${repetida ? ' Já existe: vai substituir.' : ''}`;
-      return `<li class="${erro ? 'falha' : ''}"><div><b>${esc(f ? `${f.titular ?? 'Unidade'}, ${mesAno(f.referencia)}` : arquivo.name)}</b><small>${texto}</small></div>
-        <button type="button" class="quadrado" data-tirar="${i}" aria-label="Tirar ${esc(arquivo.name)} da lista" ${ocupado ? 'disabled' : ''}>${icone('fechar')}</button></li>`;
+      return `<li class="${erro ? 'falha' : ''}"><div><b>${esc(f ? `${f.titular ?? 'Unidade'}, ${mesAno(f.referencia)}` : titulo)}</b><small>${texto}</small></div>
+        <button type="button" class="quadrado" data-tirar="${i}" aria-label="Tirar ${esc(titulo)} da lista" ${ocupado ? 'disabled' : ''}>${icone('fechar')}</button></li>`;
     }
 
     function envio() {
@@ -163,6 +164,8 @@
       const trava = ocupado ? 'disabled' : '';
       return `<h3>Enviar faturas</h3><p class="suave">Escolha os PDFs da Equatorial, da geradora e das unidades que recebem. Pode marcar vários de uma vez.</p>
         <label class="soltar"><input type="file" accept="application/pdf,.pdf" multiple ${trava}><span><b>Escolher PDFs</b> ou soltar aqui</span></label>
+        ${novas.length ? `<div class="do-organization"><p><b>${novas.length} ${novas.length === 1 ? 'fatura guardada' : 'faturas guardadas'} no Solar Organization</b> ainda fora desta aba.</p>
+          <button type="button" class="botao" data-organization ${trava}>Buscar</button></div>` : ''}
         ${fila.length ? `<ul class="lidas">${fila.map(itemLido).join('')}</ul>` : ''}
         ${boas ? `<button type="button" class="botao cheio" data-guardar ${trava}>Guardar ${boas} ${boas === 1 ? 'fatura' : 'faturas'}</button>` : ''}
         <p class="resultado" role="status">${esc(recado)}</p>`;
@@ -203,27 +206,56 @@
     }
 
     /* ---------- Envio ---------- */
-    async function receber(arquivos) {
-      if (ocupado || !arquivos.length) return;
+    // itens: [{ nome, abrir() devolve o PDF, caminho (só quando vem do Solar Organization) }]
+    async function receber(itens) {
+      if (ocupado || !itens.length) return;
       ocupado = true;
-      for (const [i, arquivo] of arquivos.entries()) {
-        recado = `Lendo ${i + 1} de ${arquivos.length}…`;
+      for (const [i, { nome: titulo, abrir: abrirPdf, caminho }] of itens.entries()) {
+        recado = `Lendo ${i + 1} de ${itens.length}…`;
         desenharEnvio();
-        let item;
-        try { item = { arquivo, linha: await lerPdf(arquivo) }; } catch (e) { item = { arquivo, erro: e.message }; }
-        const jaNaLista = item.linha && fila.some((x) => x.linha?.arquivo === item.linha.arquivo);
-        if (!jaNaLista) fila.push(item);
+        const item = { nome: titulo, vindas: caminho ? [caminho] : [] };
+        try {
+          item.arquivo = await abrirPdf();
+          item.linha = await lerPdf(item.arquivo);
+        } catch (e) { item.erro = e.message || 'O PDF não pôde ser baixado.'; }
+        const igual = item.linha && fila.find((x) => x.linha?.arquivo === item.linha.arquivo);
+        if (igual) Object.assign(igual, item, { vindas: [...igual.vindas, ...item.vindas] }); // mesma unidade e mês: fica a última
+        else fila.push(item);
       }
       ocupado = false;
       if (!viva()) return;
       recado = fila.some((x) => x.linha) ? 'Confira a lista e guarde.' : '';
       desenharEnvio();
     }
+    const doComputador = (arquivos) => receber([...arquivos].map((a) => ({ nome: a.name, abrir: async () => a })));
 
-    async function guardarUma({ linha: dadosFatura, arquivo }) {
+    /* PDFs que o Solar Organization já guardou nesta mesma conta (o banco só deixa ver os próprios) */
+    async function procurarNoOrganization() {
+      const pasta = `${usuario}/equatorial`;
+      const { data, error } = await db.storage.from('solar-organization').list(pasta, { limit: 1000, sortBy: { column: 'created_at', order: 'asc' } });
+      if (error) return; // é só um atalho: sem ele, o envio pelo computador continua
+      const conhecidas = new Set([...faturas.flatMap((f) => f.vindas ?? []), ...fila.flatMap((x) => x.vindas)]);
+      novas = data.filter((a) => /\.pdf$/i.test(a.name)).map((a) => `${pasta}/${a.name}`).filter((caminho) => !conhecidas.has(caminho));
+    }
+    function buscarNoOrganization() {
+      const caminhos = novas;
+      novas = [];
+      receber(caminhos.map((caminho, i) => ({
+        nome: `Fatura ${i + 1} do Solar Organization`,
+        caminho,
+        async abrir() {
+          const { data, error } = await db.storage.from('solar-organization').download(caminho);
+          if (error) throw new Error('O PDF não pôde ser baixado.');
+          return data;
+        },
+      })));
+    }
+
+    async function guardarUma({ linha: dadosFatura, arquivo, vindas }) {
+      const antes = faturas.find((f) => f.arquivo === dadosFatura.arquivo)?.vindas ?? [];
       const pdf = await db.storage.from(PASTA).upload(dadosFatura.arquivo, arquivo, { contentType: 'application/pdf', upsert: true });
       if (pdf.error) throw pdf.error;
-      const { error } = await db.from('monit_faturas').upsert({ ...dadosFatura, enviada_em: new Date().toISOString() }, { onConflict: 'uc,referencia' });
+      const { error } = await db.from('monit_faturas').upsert({ ...dadosFatura, vindas: [...new Set([...antes, ...vindas])], enviada_em: new Date().toISOString() }, { onConflict: 'uc,referencia' });
       if (error) throw error;
     }
 
@@ -304,6 +336,7 @@
       const perto = (s) => e.target.closest(s);
       if (perto('[data-uc]')) abrir(perto('[data-uc]').dataset.uc);
       else if (perto('[data-guardar]')) guardar();
+      else if (perto('[data-organization]')) buscarNoOrganization();
       else if (perto('[data-tentar]')) iniciar();
       else if (perto('[data-tirar]')) {
         fila.splice(Number(perto('[data-tirar]').dataset.tirar), 1);
@@ -312,18 +345,22 @@
       }
     };
     caixa.oninput = (e) => {
-      if (e.target.type === 'file') receber([...e.target.files]);
+      if (e.target.type === 'file') doComputador(e.target.files);
       else if (e.target.type === 'search') { busca = e.target.value; caixa.querySelector('.listas').innerHTML = listas(); }
     };
     caixa.ondragover = (e) => { if (e.target.closest('.soltar')) e.preventDefault(); };
-    caixa.ondrop = (e) => { if (e.target.closest('.soltar')) { e.preventDefault(); receber([...e.dataTransfer.files]); } };
+    caixa.ondrop = (e) => { if (e.target.closest('.soltar')) { e.preventDefault(); doComputador(e.dataTransfer.files); } };
     ficha.onclick = (e) => { const b = e.target.closest('[data-apagar]'); if (b) apagar(b); };
 
     async function iniciar() {
       caixa.innerHTML = '<div class="quadro vazio"><p>Buscando as faturas…</p></div>';
       try {
         await carregar();
-        if (viva()) desenhar();
+        if (!viva()) return;
+        desenhar();
+        if (!admin) return;
+        await procurarNoOrganization().catch(() => {});
+        if (viva() && novas.length) desenharEnvio();
       } catch {
         if (viva()) caixa.innerHTML = '<div class="quadro vazio"><h3>Não foi possível carregar as faturas</h3><button type="button" class="botao" data-tentar>Tentar de novo</button></div>';
       }

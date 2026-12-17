@@ -136,6 +136,7 @@ td small{display:block;font-size:13px;color:var(--suave)}
 .soltar{display:grid;place-items:center;min-height:84px;margin-top:12px;border:1.5px dashed #a9bda4;border-radius:12px;background:#fafcf9;position:relative;color:var(--suave)}
 .soltar:hover{border-color:var(--verde)}.soltar b{color:var(--verde)}.soltar:focus-within{outline:2px solid var(--verde);outline-offset:2px}
 .soltar input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.do-organization{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px;padding:12px 14px;border-radius:12px;background:var(--verde-claro)}.do-organization .botao{flex:none}
 .lidas{list-style:none;margin:12px 0;padding:0}.lidas li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #e9eee7;overflow-wrap:anywhere}
 .lidas small{display:block;color:var(--suave);font-size:13px}.acoes{display:flex;gap:8px;flex:none}.busca-uc{display:block;max-width:420px;margin-bottom:18px}
 
