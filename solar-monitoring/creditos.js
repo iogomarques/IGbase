@@ -54,7 +54,9 @@
     };
   }
 
-  if (typeof module !== 'undefined' && module.exports) { module.exports = { daFatura, resumir }; return; }
+  raiz.SolarCreditos = { daFatura, resumir };
+  if (typeof module !== 'undefined' && module.exports) module.exports = raiz.SolarCreditos;
+  if (typeof document === 'undefined') return; // testes e robô de e-mail (MONITORAMENTO/receber) usam só as contas
 
   /* ---------- Tela ---------- */
   const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
@@ -106,6 +108,7 @@
     let r = null;
     let fila = []; // faturas lidas, esperando "Guardar"
     let novas = []; // PDFs do Solar Organization que ainda não estão aqui
+    let recebidas = []; // chegaram por e-mail e esperam conferência: [{ arquivo, nome, remetente, motivo }]
     let ocupado = false;
     let busca = '';
     let recado = '';
@@ -151,21 +154,24 @@
         ${g.falta ? `<p class="nota">Faltam as faturas das unidades que recebem os outros ${pct(g.falta)}.</p>` : ''}</section>`;
     }
 
-    function itemLido({ nome: titulo, linha: f, erro }, i) {
+    function itemLido({ nome: titulo, linha: f, erro, motivo }, i) {
       const repetida = f && faturas.some((y) => y.uc === f.uc && y.referencia === f.referencia);
-      const texto = erro ? esc(erro) : `${f.geradora ? 'Geradora' : 'Unidade'} ${formatar(f.uc)}. ${f.saldo_kwh === null ? 'Sem créditos nesta fatura' : `Saldo ${n(f.saldo_kwh)} kWh`}.${repetida ? ' Já existe: vai substituir.' : ''}`;
+      const texto = erro ? esc(erro) : `${f.geradora ? 'Geradora' : 'Unidade'} ${formatar(f.uc)}. ${f.saldo_kwh === null ? 'Sem créditos nesta fatura' : `Saldo ${n(f.saldo_kwh)} kWh`}.${repetida ? ' Já existe: vai substituir.' : ''}`
+        + (motivo ? ` Por e-mail: ${esc(motivo)}.` : '');
       return `<li class="${erro ? 'falha' : ''}"><div><b>${esc(f ? `${f.titular ?? 'Unidade'}, ${mesAno(f.referencia)}` : titulo)}</b><small>${texto}</small></div>
         <button type="button" class="quadrado" data-tirar="${i}" aria-label="Tirar ${esc(titulo)} da lista" ${ocupado ? 'disabled' : ''}>${icone('fechar')}</button></li>`;
     }
 
+    const atalho = (qual, forte, resto) => `<div class="do-organization"><p><b>${forte}</b> ${resto}</p>
+      <button type="button" class="botao" data-${qual} ${ocupado ? 'disabled' : ''}>Buscar</button></div>`;
     function envio() {
       if (!admin) return '<h3>De onde vêm os números</h3><p class="suave">Das faturas da Equatorial enviadas pelo administrador. Vale sempre a mais nova de cada unidade.</p>';
       const boas = fila.filter((x) => x.linha).length;
       const trava = ocupado ? 'disabled' : '';
       return `<h3>Enviar faturas</h3><p class="suave">Escolha os PDFs da Equatorial, da geradora e das unidades que recebem. Pode marcar vários de uma vez.</p>
         <label class="soltar"><input type="file" accept="application/pdf,.pdf" multiple ${trava}><span><b>Escolher PDFs</b> ou soltar aqui</span></label>
-        ${novas.length ? `<div class="do-organization"><p><b>${novas.length} ${novas.length === 1 ? 'fatura guardada' : 'faturas guardadas'} no Solar Organization</b> ainda fora desta aba.</p>
-          <button type="button" class="botao" data-organization ${trava}>Buscar</button></div>` : ''}
+        ${recebidas.length ? atalho('recebidas', `${recebidas.length} ${recebidas.length === 1 ? 'fatura chegou' : 'faturas chegaram'} por e-mail`, 'e precisam da sua conferência.') : ''}
+        ${novas.length ? atalho('organization', `${novas.length} ${novas.length === 1 ? 'fatura guardada' : 'faturas guardadas'} no Solar Organization`, 'ainda fora desta aba.') : ''}
         ${fila.length ? `<ul class="lidas">${fila.map(itemLido).join('')}</ul>` : ''}
         ${boas ? `<button type="button" class="botao cheio" data-guardar ${trava}>Guardar ${boas} ${boas === 1 ? 'fatura' : 'faturas'}</button>` : ''}
         <p class="resultado" role="status">${esc(recado)}</p>`;
@@ -206,14 +212,14 @@
     }
 
     /* ---------- Envio ---------- */
-    // itens: [{ nome, abrir() devolve o PDF, caminho (só quando vem do Solar Organization) }]
+    // itens: [{ nome, abrir() devolve o PDF, caminho (do Solar Organization ou do e-mail), motivo (do e-mail) }]
     async function receber(itens) {
       if (ocupado || !itens.length) return;
       ocupado = true;
-      for (const [i, { nome: titulo, abrir: abrirPdf, caminho }] of itens.entries()) {
+      for (const [i, { nome: titulo, abrir: abrirPdf, caminho, motivo }] of itens.entries()) {
         recado = `Lendo ${i + 1} de ${itens.length}…`;
         desenharEnvio();
-        const item = { nome: titulo, vindas: caminho ? [caminho] : [] };
+        const item = { nome: titulo, motivo, vindas: caminho ? [caminho] : [] };
         try {
           item.arquivo = await abrirPdf();
           item.linha = await lerPdf(item.arquivo);
@@ -237,18 +243,33 @@
       const conhecidas = new Set([...faturas.flatMap((f) => f.vindas ?? []), ...fila.flatMap((x) => x.vindas)]);
       novas = data.filter((a) => /\.pdf$/i.test(a.name)).map((a) => `${pasta}/${a.name}`).filter((caminho) => !conhecidas.has(caminho));
     }
+    const baixar = (balde, caminho) => async () => {
+      const { data, error } = await db.storage.from(balde).download(caminho);
+      if (error) throw new Error('O PDF não pôde ser baixado.');
+      return data;
+    };
     function buscarNoOrganization() {
       const caminhos = novas;
       novas = [];
-      receber(caminhos.map((caminho, i) => ({
-        nome: `Fatura ${i + 1} do Solar Organization`,
-        caminho,
-        async abrir() {
-          const { data, error } = await db.storage.from('solar-organization').download(caminho);
-          if (error) throw new Error('O PDF não pôde ser baixado.');
-          return data;
-        },
-      })));
+      receber(caminhos.map((caminho, i) => ({ nome: `Fatura ${i + 1} do Solar Organization`, caminho, abrir: baixar('solar-organization', caminho) })));
+    }
+
+    /* Chegaram por e-mail, mas o robô não teve certeza (remetente, unidade ou leitura) */
+    async function procurarRecebidas() {
+      const { data, error } = await db.from('monit_recebidos').select('arquivo,nome,remetente,motivo').eq('situacao', 'conferir').order('id').limit(200);
+      if (error) return;
+      recebidas = data.filter((x) => x.arquivo && !fila.some((f) => f.vindas.includes(x.arquivo)));
+    }
+    function buscarRecebidas() {
+      const lista = recebidas;
+      recebidas = [];
+      receber(lista.map((x) => ({ nome: x.nome || 'Fatura sem nome', caminho: x.arquivo, motivo: `de ${x.remetente}, ${x.motivo}`, abrir: baixar(PASTA, x.arquivo) })));
+    }
+    async function resolverRecebidas(vindas, situacao) {
+      const caminhos = vindas.filter((c) => c.startsWith('entrada/'));
+      if (!caminhos.length) return;
+      const { error } = await db.from('monit_recebidos').update({ situacao }).in('arquivo', caminhos);
+      if (!error && situacao === 'guardada') await db.storage.from(PASTA).remove(caminhos); // a fatura aceita já tem a cópia dela; a descartada fica, para poder voltar atrás
     }
 
     async function guardarUma({ linha: dadosFatura, arquivo, vindas }) {
@@ -257,6 +278,7 @@
       if (pdf.error) throw pdf.error;
       const { error } = await db.from('monit_faturas').upsert({ ...dadosFatura, vindas: [...new Set([...antes, ...vindas])], enviada_em: new Date().toISOString() }, { onConflict: 'uc,referencia' });
       if (error) throw error;
+      await resolverRecebidas(vindas, 'guardada').catch(() => {});
     }
 
     async function guardar() {
@@ -337,9 +359,11 @@
       if (perto('[data-uc]')) abrir(perto('[data-uc]').dataset.uc);
       else if (perto('[data-guardar]')) guardar();
       else if (perto('[data-organization]')) buscarNoOrganization();
+      else if (perto('[data-recebidas]')) buscarRecebidas();
       else if (perto('[data-tentar]')) iniciar();
       else if (perto('[data-tirar]')) {
-        fila.splice(Number(perto('[data-tirar]').dataset.tirar), 1);
+        const [fora] = fila.splice(Number(perto('[data-tirar]').dataset.tirar), 1);
+        resolverRecebidas(fora.vindas, 'descartada').catch(() => {});
         recado = '';
         desenharEnvio();
       }
@@ -359,8 +383,8 @@
         if (!viva()) return;
         desenhar();
         if (!admin) return;
-        await procurarNoOrganization().catch(() => {});
-        if (viva() && novas.length) desenharEnvio();
+        await Promise.allSettled([procurarRecebidas(), procurarNoOrganization()]);
+        if (viva() && (novas.length || recebidas.length)) desenharEnvio();
       } catch {
         if (viva()) caixa.innerHTML = '<div class="quadro vazio"><h3>Não foi possível carregar as faturas</h3><button type="button" class="botao" data-tentar>Tentar de novo</button></div>';
       }

@@ -171,7 +171,7 @@
     $('#geracao').innerHTML = `<div class="abertura"><div class="frase"><h2>${n(soma(linhasDados.map((u) => u.total)))} kWh gerados em ${nomeMes}</h2>
         <p>De 1º a ${dma(ultimoDia)}, somando ${n(linhasDados.filter((u) => u.lidos).length)} de ${n(lista.length)} usinas com dados.</p>
         ${fracas ? `<p><b>${fracas} ${fracas === 1 ? 'usina rendeu' : 'usinas renderam'}</b> pelo menos 15% menos que o normal do grupo.</p>` : ''}
-        <p class="rodape">${[fontes.has('solaredge') && 'SolarEdge: atualizada todo dia.', fontes.has('apsystems') && 'APsystems: dias 2 e 16.'].filter(Boolean).join(' ')}</p></div>
+        <p class="rodape">${[fontes.has('solaredge') && 'SolarEdge: atualizada todo dia.', fontes.has('apsystems') && 'APsystems: todo dia 2.'].filter(Boolean).join(' ')}</p></div>
       <div class="detalhe"><h3>Geração por dia, em kWh</h3>${pontos.length ? `<p class="chave"><span><i style="background:var(--m-ok)"></i>Geração</span><span><i class="traco"></i>Esperado para o sol do dia</span></p>
         <div id="grafico-frota"></div>` : '<p class="nota">Ainda não há geração lida neste mês para estas usinas.</p>'}</div></div>
       <div class="linha-titulo"><h2>Rendimento de cada usina</h2><label class="ordenar"><span>Ordenar por</span><select id="ordem">${Object.entries(ORDENS).map(([k, [t]]) =>
