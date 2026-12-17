@@ -8,6 +8,9 @@ Painel só de leitura com a situação e a geração das usinas dos clientes (AP
 
 - **Resumo diário:** às 8h30, a função `monit-resumo` (fora deste repositório) envia por e-mail o que mudou desde o último envio. Quem recebe fica em `monit_avisos`, que só o administrador lê e muda (aba Avisos, `avisos.js`).
 
+- **Link do e-mail:** `/solar-monitoring/#usina-<id>` abre a ficha da usina, inclusive depois do login.
+- **Celular (até 760px):** a ordem muda por CSS (números, o que mudou, lista de 10, mapa) e a busca fica atrás do botão Buscar.
+
 ## Regras dos números
 - **Esperado do dia:** mediana de kWh por kWp das usinas normais da mesma cidade (pelo menos 3); se forem poucas, de todas (pelo menos 5). É estimativa.
 - **Perda:** média de `esperado - gerado` nos últimos 7 dias lidos, só para usinas com falha. Sem dados, não inventa número.

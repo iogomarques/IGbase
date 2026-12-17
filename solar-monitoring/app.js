@@ -11,7 +11,8 @@
   const dm = (dia) => dia.split('-').reverse().slice(0, 2).join('/');
   const dma = (dia) => dia.split('-').reverse().join('/');
   const tipo = (u) => u.problema?.tipo ?? 'ok';
-  const tela = { filtro: 'atencao', ordem: 'rendimento', fila: [] };
+  const tela = { filtro: 'atencao', ordem: 'rendimento', fila: [], tudo: false };
+  const NO_CELULAR = 10; // linhas antes do botão "Mostrar mais" (só no celular)
   let dados = null;
 
   const GRUPOS = {
@@ -77,7 +78,7 @@
     const mini = u.dias.map((v, d) => (v === null ? '<i class="sem"></i>' : `<i class="${eRuim(u, d) ? 'ruim' : ''}" style="height:${(v / maior) * 100}%"></i>`));
     const textoPerda = u.perda !== null ? (u.perda >= 0.5 ? `<div>${n(u.perda, 1)} kWh <small>por dia</small></div>` : '<span class="suave">Quase nada</span>')
       : `<span class="suave">${!p ? 'Nenhuma' : tipo(u) === 'rede' ? 'Sem como saber' : 'Ainda sem dados'}</span>`;
-    const desde = !p ? '<span class="suave">Sem falhas</span>' : u.ha === null ? '<span class="suave">Não informado</span>'
+    const desde = !p ? '<span class="suave">Sem falhas</span>' : u.ha === null ? '<span class="suave">Início não informado</span>'
       : `<div>${haTexto(u.ha)} <small class="num">${desdeData(u)}</small></div>`;
     return `<tr data-id="${u.id}">${celulaUsina(u)}
       <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `<small>${esc(p.curto)}</small>` : ''}</div></div></td>
@@ -106,10 +107,12 @@
     const comPerda = lista.filter((u) => u.perda !== null);
     const perdido = soma(comPerda.map((u) => u.perda));
     const partes = [['falha', 'Com falha'], ['rede', 'Sem internet'], ['ok', 'Normais']];
-    const linhas = lista.filter(GRUPOS[tela.filtro][1]).sort((a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0)
+    // Quem busca uma usina normal estando em "Precisam de atenção" deve achá-la
+    const filtro = $('#busca').value.trim() && !lista.some(GRUPOS[tela.filtro][1]) ? 'todas' : tela.filtro;
+    const linhas = lista.filter(GRUPOS[filtro][1]).sort((a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0)
       || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome));
     tela.fila = linhas.map((u) => u.id);
-    const botoes = Object.entries(GRUPOS).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === tela.filtro}">
+    const botoes = Object.entries(GRUPOS).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">
       ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : ''}${nome} <span class="num">${lista.filter(regra).length}</span></button>`);
     const ultima = dados.leituras.map((l) => l.quando).filter(Boolean).sort().at(-1);
 
@@ -120,8 +123,9 @@
         <p class="rodape">${ultima ? `Última leitura: ${quando(ultima).toLowerCase()}. ` : ''}Próxima ${M.proximaLeitura(new Date())}.</p></div>
       <div class="detalhe"><h3>Usinas por cidade</h3><p class="suave">Cada quadrado é uma usina. Clique para abrir.</p>${mapaCidades(lista)}</div></div>
       <div class="linha-titulo"><div class="filtros" role="group" aria-label="Mostrar usinas">${botoes.join('')}</div></div>
-      <div class="quadro">${linhas.length ? `<table><thead><tr><th>Usina</th><th>Situação</th><th>Desde</th><th>Geração por dia</th><th class="dir">Perda estimada</th>
-        <th aria-label="Abrir"></th></tr></thead><tbody>${linhas.map(linhaSituacao).join('')}</tbody></table>` : vazio}</div>
+      <div class="quadro${tela.tudo ? '' : ' curta'}">${linhas.length ? `<table><thead><tr><th>Usina</th><th>Situação</th><th>Desde</th><th>Geração por dia</th><th class="dir">Perda estimada</th>
+        <th aria-label="Abrir"></th></tr></thead><tbody>${linhas.map(linhaSituacao).join('')}</tbody></table>${!tela.tudo && linhas.length > NO_CELULAR
+    ? `<button type="button" class="mostrar-mais" data-tudo>Mostrar mais ${linhas.length - NO_CELULAR}</button>` : ''}` : vazio}</div>
       ${mudancasRecentes(lista)}`;
   }
 
@@ -249,6 +253,7 @@
   /* ---------- Montagem ---------- */
   function desenhar() {
     const lista = visiveis();
+    $('#abrir-filtros span').textContent = lista.length === dados.usinas.length ? 'Buscar' : 'Filtro ligado';
     desenharSituacao(lista);
     desenharGeracao(lista);
   }
@@ -290,8 +295,17 @@
     const perto = (seletor) => e.target.closest(seletor);
     if (perto('[data-filtro]')) {
       tela.filtro = perto('[data-filtro]').dataset.filtro;
+      tela.tudo = false;
       desenharSituacao(visiveis());
       $(`[data-filtro=${tela.filtro}]`).focus();
+    } else if (perto('[data-tudo]')) {
+      tela.tudo = true;
+      desenharSituacao(visiveis());
+      document.querySelectorAll('#situacao tbody .nome')[NO_CELULAR].focus({ preventScroll: true });
+    } else if (perto('#abrir-filtros')) {
+      const aberto = $('.lateral').classList.toggle('buscando');
+      $('#abrir-filtros').setAttribute('aria-expanded', aberto);
+      if (aberto) $('#busca').focus();
     } else if (perto('[data-id]')) abrirFicha(perto('[data-id]').dataset.id);
     else if (perto('[data-vai]')) abrirFicha(perto('[data-vai]').dataset.vai);
     else if (perto('[data-copiar]')) copiar(perto('[data-copiar]'));
@@ -327,6 +341,15 @@
     if (parte === 'recado') $('#recado p').textContent = texto;
   }
 
+  // Link do e-mail: /solar-monitoring/#usina-12 abre a ficha da usina 12
+  function abrirDoLink() {
+    const id = /^#usina-(\d+)$/.exec(location.hash)?.[1];
+    if (!id || !dados) return;
+    history.replaceState(null, '', location.pathname);
+    abrirFicha(id);
+  }
+  window.addEventListener('hashchange', abrirDoLink);
+
   async function carregarPainel() {
     const minha = vez;
     try {
@@ -339,6 +362,7 @@
       mostrar('painel');
       desenhar();
       desenharCreditos();
+      abrirDoLink();
     } catch (erro) {
       if (minha !== vez || dados) return; // numa atualização que falhou, mantém o que já está na tela
       $('#tentar').hidden = false;
@@ -358,7 +382,11 @@
     $('#avisos').innerHTML = '';
     trocarAba($('#t-situacao'));
     $('#tentar').hidden = true;
-    if (!user) { mostrar('entrar'); return; }
+    if (!user) {
+      $('#entrar a').href = `/?voltar=${encodeURIComponent(`/solar-monitoring/${location.hash}`)}#entrar`; // volta para a mesma usina
+      mostrar('entrar');
+      return;
+    }
     mostrar('carregando');
     const [perfil, acesso] = await Promise.all([
       db.from('perfis_usuario').select('username').eq('user_id', user.id).maybeSingle(),
