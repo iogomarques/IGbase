@@ -6,6 +6,8 @@ Painel só de leitura com a situação e a geração das usinas dos clientes (AP
 - **Quem vê:** o administrador sempre vê. Os demais, só quem tem `igbase_acessos.monitoramento = true`, marcado em Configurações > Acessos da IG Solar. A regra está no banco (`igbase_ve_monitoramento()`), não só na tela.
 - **Arquivos:** `solar-monitoring/dados.js` (busca e contas, testado em `tests/monitoring.test.cjs`), `app.js` (telas), `grafico.js` (colunas por dia).
 
+- **Resumo diário:** às 8h30, a função `monit-resumo` (fora deste repositório) envia por e-mail o que mudou desde o último envio. Quem recebe fica em `monit_avisos`, que só o administrador lê e muda (aba Avisos, `avisos.js`).
+
 ## Regras dos números
 - **Esperado do dia:** mediana de kWh por kWp das usinas normais da mesma cidade (pelo menos 3); se forem poucas, de todas (pelo menos 5). É estimativa.
 - **Perda:** média de `esperado - gerado` nos últimos 7 dias lidos, só para usinas com falha. Sem dados, não inventa número.

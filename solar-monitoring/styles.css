@@ -126,6 +126,9 @@ td small{display:block;font-size:13px;color:var(--suave)}
 .baixa .barra i{background:var(--m-falha)}.baixa .barra span{font-weight:700}
 .rendimento{width:34%}.nota{margin-top:16px;max-width:74ch;color:var(--suave)}
 
+.avisos{padding:24px;max-width:680px}.avisos h3{margin-top:24px}.avisos .nota{margin-top:8px}.recebe{list-style:none;margin:8px 0 0;padding:0}
+.recebe li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:9px 0;border-bottom:1px solid #e9eee7;overflow-wrap:anywhere}
+.novo-email{display:flex;align-items:flex-end;gap:10px;margin-top:18px}.novo-email .campo{flex:1}.resultado{margin-top:12px;font-weight:600;color:var(--verde)}.resultado.falha{color:var(--falha)}.resultado:empty{display:none}
 .usina{padding:20px 24px;border-bottom:1px solid #e9eee7;display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 32px}
 .usina:last-child{border-bottom:0}.usina .valor{text-align:right}.usina .valor b{display:block;font-size:17px;font-family:var(--titulo);font-weight:600}
 .reparte{grid-column:1/-1;display:flex;gap:2px;height:16px;margin-top:12px}.reparte i{border-radius:3px}

@@ -267,6 +267,7 @@
     $('#atraso').textContent = atrasadas.length ? `A leitura da ${atrasadas.join(' e da ')} está atrasada. A situação abaixo pode estar desatualizada.` : '';
   }
 
+  const semFiltro = (aba) => ['t-creditos', 't-avisos'].includes(aba.id);
   function trocarAba(aba) {
     for (const b of document.querySelectorAll('[role=tab]')) {
       const ativa = b === aba;
@@ -274,7 +275,7 @@
       b.tabIndex = ativa ? 0 : -1;
       $(`#${b.getAttribute('aria-controls')}`).hidden = !ativa;
     }
-    $('#filtros').hidden = aba.id === 't-creditos';
+    $('#filtros').hidden = semFiltro(aba);
   }
 
   document.addEventListener('input', (e) => {
@@ -307,7 +308,7 @@
   $('.abas').addEventListener('keydown', (e) => {
     const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
     if (!passo) return;
-    const abas = [...document.querySelectorAll('[role=tab]')];
+    const abas = [...document.querySelectorAll('[role=tab]:not([hidden])')];
     const nova = abas[(abas.indexOf(document.activeElement) + passo + abas.length) % abas.length];
     nova.focus();
     trocarAba(nova);
@@ -321,7 +322,7 @@
 
   function mostrar(parte, texto = '') { // carregando | entrar | recado | painel
     for (const id of ['carregando', 'entrar', 'recado', 'painel']) $(`#${id}`).hidden = id !== parte;
-    $('#filtros').hidden = parte !== 'painel' || $('#t-creditos').getAttribute('aria-selected') === 'true';
+    $('#filtros').hidden = parte !== 'painel' || semFiltro($('[role=tab][aria-selected=true]'));
     $('.abas').hidden = parte !== 'painel';
     if (parte === 'recado') $('#recado p').textContent = texto;
   }
@@ -353,6 +354,9 @@
     dados = null;
     if ($('#ficha').open) $('#ficha').close();
     $('#conta').innerHTML = '';
+    $('#t-avisos').hidden = true;
+    $('#avisos').innerHTML = '';
+    trocarAba($('#t-situacao'));
     $('#tentar').hidden = true;
     if (!user) { mostrar('entrar'); return; }
     mostrar('carregando');
@@ -369,6 +373,8 @@
       mostrar('recado', 'Sua conta ainda não pode ver o Solar Monitoring. Peça ao administrador da IG Solar para liberar.');
       return;
     }
+    $('#t-avisos').hidden = !acesso.data?.admin;
+    if (acesso.data?.admin) montarAvisos($('#avisos'), db);
     await carregarPainel();
   }
 
