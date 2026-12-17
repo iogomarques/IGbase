@@ -183,13 +183,6 @@
     if (pontos.length) desenharColunas($('#grafico-frota'), pontos, 230);
   }
 
-  /* ---------- Créditos ---------- */
-  function desenharCreditos() {
-    $('#creditos').innerHTML = `<div class="quadro vazio"><h2>Os créditos ainda não chegaram</h2>
-      <p class="nota">Esta aba vai mostrar o saldo de cada geradora, quanto foi para cada beneficiária e o que está para vencer. Os números virão das faturas
-        em PDF que a Equatorial envia por e-mail.</p></div>`;
-  }
-
   /* ---------- Ficha da usina ---------- */
   function mensagemCliente(u) {
     const p = u.problema;
@@ -361,7 +354,6 @@
       prepararFiltros();
       mostrar('painel');
       desenhar();
-      desenharCreditos();
       abrirDoLink();
     } catch (erro) {
       if (minha !== vez || dados) return; // numa atualização que falhou, mantém o que já está na tela
@@ -380,6 +372,7 @@
     $('#conta').innerHTML = '';
     $('#t-avisos').hidden = true;
     $('#avisos').innerHTML = '';
+    $('#creditos').innerHTML = '';
     trocarAba($('#t-situacao'));
     $('#tentar').hidden = true;
     if (!user) {
@@ -402,6 +395,7 @@
       return;
     }
     $('#t-avisos').hidden = !acesso.data?.admin;
+    montarCreditos($('#creditos'), db, !!acesso.data?.admin);
     if (acesso.data?.admin) montarAvisos($('#avisos'), db);
     await carregarPainel();
   }

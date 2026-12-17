@@ -17,4 +17,4 @@ Painel só de leitura com a situação e a geração das usinas dos clientes (AP
 - **Zero em usina sem internet** é falta de dados, não geração zero.
 - **"Geração zerada":** o portal diz normal, mas as 3 últimas leituras ou mais deram zero.
 - **Desde quando:** a SolarEdge informa. Na APsystems só há data se o robô viu a mudança acontecer.
-- **Créditos:** aba vazia até existirem faturas da Equatorial.
+- **Créditos (`creditos.js`):** o administrador envia os PDFs da Equatorial; `solar-distribution/engine.js` lê (**mudar o `parseInvoice` afeta os dois sistemas**). Uma linha por unidade e mês em `monit_faturas`, PDF na pasta privada `monit-faturas`; CPF/CNPJ não é gravado. Vale a fatura mais nova de cada unidade; "falta a fatura nova" aparece 15 dias depois da leitura prevista.

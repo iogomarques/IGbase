@@ -88,3 +88,42 @@ test('carregar: busca todas as páginas da geração (limite de 1.000 linhas) e 
   assert.equal(r.usinas.length, 3);
   await assert.rejects(M.carregar(db(true), AGORA), /negado/);
 });
+
+/* Aba Créditos */
+const C = require('../solar-monitoring/creditos.js');
+const lida = (extra = {}) => ({ uc: '9.876.543.012-10', referencia: 'SET/2026', titular: 'FULANO', documento: '111.222.333-44', ehGeradora: false, valorFatura: 35.1,
+  consumoMes: 832, geracaoMedida: null, naoCompensado: 30, minimo: 30, leituraAtual: '2026-09-28', proximaLeitura: '2026-10-29', rateioCadastrado: [], scee: null, ...extra });
+const scee = (uc, saldo, extra = {}) => ({ geradoras: [{ uc, excedenteRecebido: 10 }], creditoRecebido: 5, saldo, saldoExpira30: 0, saldoExpira60: 0, ...extra });
+
+test('créditos: fatura vira linha da tabela, sem CPF; o que não é fatura é recusado', () => {
+  const l = C.daFatura(lida({ scee: scee('000987654301210', 100), rateioCadastrado: [{ uc: '9.876.543.012-10', percentual: 14 }] }));
+  assert.equal(l.uc, '987654301210');
+  assert.equal(l.referencia, '2026-09-01');
+  assert.equal(l.arquivo, '987654301210/2026-09.pdf');
+  assert.deepEqual(l.origens, [{ uc: '987654301210', percentual: 14 }]);
+  assert.ok(!JSON.stringify(l).includes('111.222'));
+  assert.equal(C.daFatura(lida()).saldo_kwh, null); // sem créditos na fatura não é saldo zero
+  assert.equal(C.daFatura(lida({ uc: null })), null);
+  assert.equal(C.daFatura(lida({ referencia: null })), null);
+});
+
+test('créditos: vale a fatura mais nova, o saldo não soma em dobro e o rateio incompleto aparece', () => {
+  const [G, H, U] = ['1.111.111.011-11', '2.222.222.022-22', '3.333.333.033-33'];
+  const linhas = [
+    lida({ uc: G, ehGeradora: true, geracaoMedida: 3707, scee: scee(G, 1000), rateioCadastrado: [{ uc: G, percentual: 29 }], proximaLeitura: '2026-12-20' }),
+    lida({ uc: U, referencia: 'AGO/2026', scee: scee(G, 9999), rateioCadastrado: [{ uc: G, percentual: 50 }] }),
+    lida({ uc: U, naoCompensado: 130, scee: scee(G, 200, { saldoExpira30: 40 }), rateioCadastrado: [{ uc: G, percentual: 51 }, { uc: H, percentual: 100 }] }),
+    lida({ uc: '4.444.444.044-44' }),
+  ].map(C.daFatura);
+  const r = C.resumir(linhas, '2026-12-17');
+  assert.equal(r.saldo, 1200);
+  assert.equal(r.vence30, 40);
+  assert.equal(r.unidades.length, 3);
+  const g = r.grupos.find((x) => x.geradora);
+  assert.deepEqual(g.recebem.map((u) => u.percentual), [29, 51]);
+  assert.equal(g.falta, 20);
+  assert.equal(r.grupos.find((x) => !x.geradora).falta, 0);
+  assert.equal(r.sem.length, 1);
+  assert.equal(r.atrasadas, 2);
+  assert.equal(g.recebem[1].alem, 100);
+});
