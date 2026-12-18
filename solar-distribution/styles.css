@@ -225,3 +225,4 @@ tr.dist-lida-bloqueada td{background:#fff3f1}tr.dist-lida-alerta td{background:#
 .panel.dist-toolbar.sujo{background:#fffbea;border-color:#e7c66b;border-radius:10px;padding:6px 10px}
 .dist-toolbar.sujo .actions button{padding:6px 12px;font-size:13px}
 @media(max-width:600px){.panel.dist-toolbar{justify-content:flex-start}}
+.dist-escolher-cliente .dist-ou{margin:10px 0 4px}

@@ -68,7 +68,7 @@ function mesRef(ref){const m=/^([A-Z]{3})\/(\d{4})$/.exec(String(ref||'').trim()
 function mesTexto(n){return n?MESES[n%100-1]+'/'+Math.floor(n/100):'';}
 /* Dados sem os quais o rateio sai errado: sem eles a fatura não é aplicada sem conferência. */
 function faltasLeitura(f,ehGeradora){const out=[];if(!f||!f.uc)out.push('UC');if(!mesRef(f&&f.referencia))out.push('mês da fatura');
- if(ehGeradora){if(f.geracaoMedida==null)out.push('energia gerada');}else{if(f.consumoMedio==null)out.push('consumo médio');if(!f.fases)out.push('tipo de fornecimento');}return out;}
+ if(ehGeradora){if(f.geracaoMedida==null)out.push('energia injetada');}else{if(f.consumoMedio==null)out.push('consumo médio');if(!f.fases)out.push('tipo de fornecimento');}return out;}
 /* Confere a lista lida: o mês do lançamento é o mais comum entre as faturas (empate: o mais recente).
    itens: [{f, ehGeradora}]; aplicadaAntes(uc) devolve a referência já aplicada para aquela UC (ou null).
    Devolve {mes, itens:[{problemas:[texto], duplicada}]}: com problema a fatura só entra se o usuário confirmar;

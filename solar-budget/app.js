@@ -263,7 +263,10 @@ function handleChange(event){const t=event.target;const tr=t.closest('tr'),sbox=
  if(context!=='review'&&['itemId','componentsText','confirmed','rejected','qty','unit','pack','price','stock','min','description','priceBasis','quotedQty','quotedTotal','quoteLimit'].includes(field)){render();}
 }
 async function save(complete){
- if(busy)return;const r=E.calculate(data);if(complete&&(!r.complete||data.suppliers.length<2)){notify('Conclua a revisão, atenda todas as necessidades e cadastre pelo menos dois fornecedores.','error');return;}
+ if(busy)return;
+ /* 1.10.98 (pedido do usuário): toda cotação é de um cliente; sem o nome do cliente não salva. */
+ if(!String(data.client?.nome||'').trim()){const c=$('client-nome');const msg='Informe o cliente da cotação antes de salvar.';if(c&&window.IGFalta){c.closest('details')&&(c.closest('details').open=true);IGFalta.marcar(c,msg);}notify(msg,'warn');return;}
+ const r=E.calculate(data);if(complete&&(!r.complete||data.suppliers.length<2)){notify('Conclua a revisão, atenda todas as necessidades e cadastre pelo menos dois fornecedores.','error');return;}
  if(complete&&r.conditionsMissing&&!confirm('Existem fretes ou descontos não informados. Salvar a cotação concluída com essa limitação registrada?'))return;
  busy=true;$('more-options').open=false;$('save').disabled=true;$('complete').disabled=true;const owner=user.id,generation=sessionGeneration,version=data.updatedAt;
  const savedAt=new Date().toISOString(),entry={id:E.uid(),quoteId:data.id,status:complete||data.workflowStatus==='complete'&&!dirty?'complete':'draft',savedAt,data:E.clone(data),result:E.clone(r)};entry.data.workflowStatus=entry.status;

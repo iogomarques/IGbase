@@ -226,9 +226,9 @@ test('conferência da leitura: mês do lançamento, mês diferente, incompleta, 
  let r=E.conferirLeitura([a,b,c,g],()=>null);assert.equal(r.mes,202611);assert.deepEqual(r.itens.map(x=>x.problemas.length),[0,0,1,0]);assert.match(r.itens[2].problemas[0],/OUT\/2026.*NOV\/2026/);
  /* empate: vale o mês mais recente */
  r=E.conferirLeitura([u('1','OUT/2026'),u('2','NOV/2026')],()=>null);assert.equal(r.mes,202611);
- /* leitura incompleta: sem mês e sem consumo médio; geradora sem energia gerada */
+ /* leitura incompleta: sem mês e sem consumo médio; geradora sem energia injetada */
  r=E.conferirLeitura([a,u('1.000.009.012-11',null,{consumoMedio:null}),{f:{uc:'9',referencia:'NOV/2026',geracaoMedida:null},ehGeradora:true}],()=>null);
- assert.match(r.itens[1].problemas[0],/mês da fatura, consumo médio/);assert.match(r.itens[2].problemas[0],/energia gerada/);
+ assert.match(r.itens[1].problemas[0],/mês da fatura, consumo médio/);assert.match(r.itens[2].problemas[0],/energia injetada/);
  /* mais antiga que a já aplicada na UC */
  r=E.conferirLeitura([a],uc=>uc==='1.000.001.012-11'?'DEZ/2026':null);assert.match(r.itens[0].problemas.join(' '),/Mais antiga.*DEZ\/2026/);
  /* mesma UC duas vezes marcada: duplicada; desmarcada a antiga, só ela fica com o aviso de mês */
