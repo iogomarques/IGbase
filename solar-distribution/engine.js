@@ -62,6 +62,28 @@ function parseInvoice(text){
  if(out.naoCompensado!==null&&out.minimo!==null&&out.naoCompensado>out.minimo+0.5)avisos.push('Consumo não compensado de '+fmt(out.naoCompensado)+' kWh, acima do mínimo de '+out.minimo+' kWh: a geração não cobriu todo o consumo neste mês.');
  out.avisos=avisos;return out;}
 
+/* 1.10.91 (pedido do usuário): faturas lidas juntas precisam ser do mesmo mês e com a leitura completa.
+   Mês da fatura ("NOV/2026") como número AAAAMM; null quando não foi lido. */
+function mesRef(ref){const m=/^([A-Z]{3})\/(\d{4})$/.exec(String(ref||'').trim().toUpperCase());if(!m)return null;const i=MESES.indexOf(m[1]);return i<0?null:Number(m[2])*100+i+1;}
+function mesTexto(n){return n?MESES[n%100-1]+'/'+Math.floor(n/100):'';}
+/* Dados sem os quais o rateio sai errado: sem eles a fatura não é aplicada sem conferência. */
+function faltasLeitura(f,ehGeradora){const out=[];if(!f||!f.uc)out.push('UC');if(!mesRef(f&&f.referencia))out.push('mês da fatura');
+ if(ehGeradora){if(f.geracaoMedida==null)out.push('energia gerada');}else{if(f.consumoMedio==null)out.push('consumo médio');if(!f.fases)out.push('tipo de fornecimento');}return out;}
+/* Confere a lista lida: o mês do lançamento é o mais comum entre as faturas (empate: o mais recente).
+   itens: [{f, ehGeradora}]; aplicadaAntes(uc) devolve a referência já aplicada para aquela UC (ou null).
+   Devolve {mes, itens:[{problemas:[texto], duplicada}]}: com problema a fatura só entra se o usuário confirmar;
+   duplicada (duas faturas da mesma UC marcadas) nunca entra. */
+function conferirLeitura(itens,aplicadaAntes,marcadas){const cont=new Map();for(const r of itens){const m=mesRef(r.f&&r.f.referencia);if(m)cont.set(m,(cont.get(m)||0)+1);}
+ let mes=null;for(const [m,n] of cont)if(mes===null||n>cont.get(mes)||(n===cont.get(mes)&&m>mes))mes=m;
+ const porUc=new Map();(marcadas||itens).forEach(r=>{const k=r.f&&r.f.uc?ucKey(r.f.uc):'';if(k)porUc.set(k,(porUc.get(k)||0)+1);});
+ return {mes,meses:[...cont.keys()].sort(),itens:itens.map(r=>{const f=r.f||{},problemas=[],m=mesRef(f.referencia),faltas=faltasLeitura(f,r.ehGeradora);
+  if(faltas.length)problemas.push('Leitura incompleta: não foi lido '+faltas.join(', ')+'.');
+  if(m&&mes&&m!==mes)problemas.push('Fatura de '+mesTexto(m)+', mas o lançamento é de '+mesTexto(mes)+'.');
+  const antes=f.uc&&aplicadaAntes?mesRef(aplicadaAntes(f.uc)):null;if(m&&antes&&m<antes)problemas.push('Mais antiga que a já aplicada nesta UC ('+mesTexto(antes)+'): substituiria dados mais novos.');
+  const k=f.uc?ucKey(f.uc):'',duplicada=!!k&&(porUc.get(k)||0)>1&&(!marcadas||marcadas.includes(r));
+  if(duplicada)problemas.push('Há mais de uma fatura desta UC marcada. Deixe marcada só a do mês do lançamento.');
+  return {problemas,duplicada};})};}
+
 /* Classificação na Geração Distribuída (Lei 14.300/2022): GD1, GD2 ou GD3. */
 const GDS=['GD1','GD2','GD3'];
 function gdNome(v){const s=String(v||'').toUpperCase().replace(/^GD\s*/,'');return {I:'GD1',II:'GD2',III:'GD3','1':'GD1','2':'GD2','3':'GD3'}[s]||null;}
@@ -247,6 +269,6 @@ function calcular(d,sugestao){
  const ok=porUsina.every(u=>u.ok)&&!alertas.some(a=>a.tipo==='erro');
  return {usinas:porUsina,unidades,alertas,totalConsumo,totalEnergia,deficit,sistemas,ok};}
 
-const api={VERSION,noRateio,cadastroAtual,pedidoEquatorial,MINIMO_FASES,ajusteConsumo,consumoConsiderado,periodoGeradora,dadosGeradora,GDS,gdNome,gdUnidade,cliente,docKey,organizarClientes,itensCliente,pendencias,resumoCliente,ampliacaoTexto,minimoUnidade,necessidade,necessidadeBase,coberta,inteirosMin,usaSaldo,mesesRevisao,FONTES,MONITORAMENTOS,mesesGeracao,MODOS,modo,fonteGeracao,fatorUsina,num,ucKey,ucFormat,linesFromItems,parseInvoice,fresh,usina,unidade,validate,energiaUsina,inteiros,sugerir,calcular,fmt,round2,clone,uid};
+const api={VERSION,mesRef,mesTexto,faltasLeitura,conferirLeitura,noRateio,cadastroAtual,pedidoEquatorial,MINIMO_FASES,ajusteConsumo,consumoConsiderado,periodoGeradora,dadosGeradora,GDS,gdNome,gdUnidade,cliente,docKey,organizarClientes,itensCliente,pendencias,resumoCliente,ampliacaoTexto,minimoUnidade,necessidade,necessidadeBase,coberta,inteirosMin,usaSaldo,mesesRevisao,FONTES,MONITORAMENTOS,mesesGeracao,MODOS,modo,fonteGeracao,fatorUsina,num,ucKey,ucFormat,linesFromItems,parseInvoice,fresh,usina,unidade,validate,energiaUsina,inteiros,sugerir,calcular,fmt,round2,clone,uid};
 root.SolarDistribution=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

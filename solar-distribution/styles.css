@@ -214,3 +214,7 @@ a.button.primary{background:var(--green);color:#fff}
 .dist-comece p{margin:0}
 .dist-comece .hint{margin-top:6px}
 .dist-comece-rotulo{font-size:12px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--muted)}
+/* 1.10.91: faturas de mês diferente ou com leitura incompleta ficam em vermelho até serem conferidas. */
+.dist-aviso.dist-aviso-erro{border-color:#e6b3ad;background:#fff3f1;color:#8a1f14}
+.dist-lida-problema{color:#8a1f14;margin-bottom:6px}.dist-lida-problema .check{display:flex;gap:6px;align-items:center;margin-top:6px;font-weight:600}
+tr.dist-lida-bloqueada td{background:#fff3f1}tr.dist-lida-alerta td{background:#fffaf0}

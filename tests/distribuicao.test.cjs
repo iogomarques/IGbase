@@ -217,3 +217,20 @@ test('rateios do mesmo cliente no mesmo mês são achados para substituir; outro
   const txt=vm.runInContext('textoRateioRepetido({nome:"Cliente"},rateiosMesmoMes("c1",new Date(2026,11,5)))',ctx);
   assert.match(txt,/Já existem 2 rateios de Cliente/);
 });
+
+/* 1.10.91: faturas de meses diferentes ou com leitura incompleta não entram sem conferência. */
+test('conferência da leitura: mês do lançamento, mês diferente, incompleta, mais antiga e UC repetida',()=>{
+ assert.equal(E.mesRef('NOV/2026'),202611);assert.equal(E.mesRef(null),null);assert.equal(E.mesRef('XYZ/2026'),null);assert.equal(E.mesTexto(202601),'JAN/2026');
+ const u=(uc,ref,o={})=>({f:Object.assign({uc,referencia:ref,consumoMedio:300,fases:'MONO'},o),ehGeradora:false});
+ const a=u('1.000.001.012-11','NOV/2026'),b=u('1.000.002.012-11','NOV/2026'),c=u('1.000.003.012-11','OUT/2026'),g={f:{uc:'9.000.001.012-11',referencia:'NOV/2026',geracaoMedida:1000},ehGeradora:true};
+ let r=E.conferirLeitura([a,b,c,g],()=>null);assert.equal(r.mes,202611);assert.deepEqual(r.itens.map(x=>x.problemas.length),[0,0,1,0]);assert.match(r.itens[2].problemas[0],/OUT\/2026.*NOV\/2026/);
+ /* empate: vale o mês mais recente */
+ r=E.conferirLeitura([u('1','OUT/2026'),u('2','NOV/2026')],()=>null);assert.equal(r.mes,202611);
+ /* leitura incompleta: sem mês e sem consumo médio; geradora sem energia gerada */
+ r=E.conferirLeitura([a,u('1.000.009.012-11',null,{consumoMedio:null}),{f:{uc:'9',referencia:'NOV/2026',geracaoMedida:null},ehGeradora:true}],()=>null);
+ assert.match(r.itens[1].problemas[0],/mês da fatura, consumo médio/);assert.match(r.itens[2].problemas[0],/energia gerada/);
+ /* mais antiga que a já aplicada na UC */
+ r=E.conferirLeitura([a],uc=>uc==='1.000.001.012-11'?'DEZ/2026':null);assert.match(r.itens[0].problemas.join(' '),/Mais antiga.*DEZ\/2026/);
+ /* mesma UC duas vezes marcada: duplicada; desmarcada a antiga, só ela fica com o aviso de mês */
+ const a2=u('1.000.001.012-11','OUT/2026');r=E.conferirLeitura([a,b,a2],()=>null,[a,b,a2]);assert.deepEqual(r.itens.map(x=>x.duplicada),[true,false,true]);
+ r=E.conferirLeitura([a,b,a2],()=>null,[a,b]);assert.deepEqual(r.itens.map(x=>x.duplicada),[false,false,false]);assert.equal(r.itens[2].problemas.length,1);});

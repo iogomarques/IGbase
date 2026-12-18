@@ -196,3 +196,13 @@ Pedido do usuário: duas folhas ficam cheias demais e a segunda com poucas linha
 - Usinas e Unidades são telas de consulta (ficha com geração, energia para o rateio, contato e % de cada unidade). A edição fica em "Editar dados desta usina/unidade". Depois de mudar, um aviso verde confirma que o rateio, o relatório e os formulários já usam os dados novos, com o botão "Ver o rateio".
 - Salvamento automático: cada alteração vai para a conta 1,5 s depois da última (`salvarAuto`). O botão "Salvar na conta" continua.
 - Histórico: marcar vários e "Excluir marcados".
+
+## Faturas do mesmo mês e aviso "Atualizar" (17/12/2026, versão 1.10.91)
+
+Pedido do usuário: faturas de meses diferentes estavam sendo aplicadas juntas, mesmo com a leitura falha. Decisão dele: **bloquear até resolver**.
+
+- **Mês do lançamento** = o mês mais comum entre as faturas lidas (empate: o mais recente). Aparece no passo 2b.
+- Fica **desmarcada e em vermelho**, e só entra com "Aplicar mesmo assim": fatura de outro mês; leitura incompleta (sem UC, mês, consumo médio ou tipo de fornecimento; na geradora, sem energia gerada); fatura mais antiga que a já aplicada naquela UC (substituiria dados mais novos).
+- Duas faturas da **mesma UC marcadas** nunca entram juntas (a última sobrescreveria a outra).
+- Motor: `mesRef`, `mesTexto`, `faltasLeitura`, `conferirLeitura` em `engine.js` (teste em `tests/distribuicao.test.cjs`).
+- **Aviso "Atualizar"** (`shared/atualizar.js`, comum aos subsites): barra fixa no rodapé com o botão que refaz o processo. No Distribution: faturas lidas e não aplicadas ("Aplicar faturas") e rateio do histórico diferente do rateio atual do cliente ou mais velho que faturas aplicadas depois ("Atualizar o histórico"). No Organization: fatura calculada e dados mudados depois ("Atualizar cálculo"). No Budget: cotação mudada e não salva ("Salvar cotação"). Monitoring (só leitura) e Replacement (grava sozinho e não tem cálculo pronto) não precisam.
