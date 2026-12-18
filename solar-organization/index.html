@@ -4,7 +4,7 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
 <title>Solar Organization | IG Base</title>
-<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.94">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon-ig-base.png?v=1.10.95">
 <!-- O SDK é carregado sem bloquear a renderização da página, no início do app. -->
 <style>
   :root{
@@ -71,6 +71,18 @@
   .client-row .edit-btn{ opacity:0; flex:none; background:none; border:none; cursor:pointer; padding:4px; color: var(--ink-soft); border-radius: var(--radius-s); }
   .client-row:hover .edit-btn{ opacity:1; }
   .client-row .edit-btn:hover{ background: var(--surface-2); color: var(--ink); }
+  /* 1.10.95 (UX6): fechamento do mês na lateral. Só lê o histórico; não calcula nada. */
+  .fechamento-mes{ margin: 10px 0 4px; padding: 10px; border:1px solid var(--line); border-radius: var(--radius-s); background:#fff; display:grid; gap:7px; }
+  .fechamento-mes select{ width:100%; }
+  .fechamento-resumo{ font-size:12px; color: var(--ink-soft); }
+  .fechamento-acoes{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12.5px; }
+  .fechamento-acoes label{ display:flex; align-items:center; gap:6px; cursor:pointer; }
+  .fechamento-acoes .btn{ padding:5px 10px; font-size:12.5px; }
+  .client-row .meta .mes-linha{ display:block; margin-top:3px; }
+  .mes-status{ display:inline-block; font-size:10.5px; font-weight:600; line-height:1; padding:3px 7px; border-radius:999px; }
+  .mes-status.mes-falta{ background:#fff4e0; color:#8a5a00; }
+  .mes-status.mes-calculado{ background: var(--surface-2); color: var(--ink-soft); }
+  .mes-status.mes-enviado{ background: var(--savings-soft); color: var(--savings); }
   .btn-new-client{ margin: 8px 0 12px; width:100%; padding: 10px 12px; border-radius: var(--radius-s); border: 1px solid var(--line); background: #fff; color: var(--ink-soft); cursor:pointer; text-align:left; }
   .btn-new-client:hover{ border-color: var(--accent); color: var(--accent-ink); background: var(--accent-soft); }
 
@@ -526,7 +538,7 @@
 
 @media screen{.vigencia-linha input[type=month]{width:100%;min-height:44px;padding:9px;border:1px solid var(--line);border-radius:8px;background:#fff;font:inherit}.vigencia-linha .vigencia-remover{margin-top:10px}#m-vigencias{margin-top:16px}}
 </style>
-<script src="/shared/companies.js?v=1.10.94"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.94"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.94"><script src="/shared/account.js?v=1.10.94"></script><script src="/shared/login.js?v=1.10.94"></script><script src="/shared/falta.js?v=1.10.94"></script><script src="/shared/atualizar.js?v=1.10.94"></script><script src="/shared/navegacao.js?v=1.10.94"></script><script src="/shared/version.js?v=1.10.94"></script></head>
+<script src="/shared/companies.js?v=1.10.95"></script><link rel="stylesheet" href="/shared/presentation.css?v=1.10.95"><link rel="stylesheet" href="/assets/icons/icons.css?v=1.10.95"><script src="/shared/account.js?v=1.10.95"></script><script src="/shared/login.js?v=1.10.95"></script><script src="/shared/falta.js?v=1.10.95"></script><script src="/shared/atualizar.js?v=1.10.95"></script><script src="/shared/navegacao.js?v=1.10.95"></script><script src="/shared/version.js?v=1.10.95"></script></head>
 <body>
 
 <div id="auth-root"><div class="auth-screen startup-screen"><div class="startup-card" aria-busy="true"><div class="startup-brand"><img width="713" height="340" draggable="false" src="/assets/logo-ig-base.png" alt="IG Base"></div><div class="startup-spinner" aria-hidden="true"></div><h1 class="startup-title">Carregando o sistema</h1><p class="startup-message" role="status" aria-live="polite">Preparando seu ambiente…</p><noscript>Ative o JavaScript no navegador para utilizar o sistema.</noscript></div></div></div>
@@ -541,7 +553,7 @@
 </div>
 <footer class="app-footer ig-footer" id="app-footer" style="display:none">
   <div class="footer-links"><a href="/">IG Base</a><a href="/empresas/">Empresas</a><a href="/suporte/">Suporte</a></div>
-  <div class="version" data-ig-version>IG Base v1.10.94</div>
+  <div class="version" data-ig-version>IG Base v1.10.95</div>
 </footer>
 
 <div id="modal-root"></div>
@@ -978,7 +990,7 @@ async function storageSet(key, value){
 }
 async function saveProfiles(profiles){ return await storageSet('usinas:v2:profiles', JSON.stringify(profiles || state.profiles)); }
 async function saveClients(clients){ return await storageSet('usinas:v2:clients', JSON.stringify(clients || state.clients)); }
-async function saveQuotes(quotes){ return await storageSet('usinas:v2:quotes', JSON.stringify(quotes || state.quotes)); }
+async function saveQuotes(quotes){ var ok=await storageSet('usinas:v2:quotes', JSON.stringify(quotes || state.quotes)); if(ok) setTimeout(atualizarListaClientes,0); /* UX6: a situação do mês acompanha o histórico */ return ok; }
 async function saveDocConfig(config){ return await storageSet('usinas:v2:docconfig', JSON.stringify(config || state.docConfig)); }
 var salvandoColecoes = false;
 async function salvarColecoesEstado(alteracoes){
@@ -1297,16 +1309,63 @@ function ordenarPorIdentificacao(lista, ordem, clienteFn){
 function opcoesFiltro(opcoes, valor){
   return opcoes.map(function(o){return '<option value="' + escapeHtml(o[0]) + '"' + (o[0] === valor ? ' selected' : '') + '>' + escapeHtml(o[1]) + '</option>';}).join('');
 }
+/* 1.10.95 (UX6, pedido do usuário): situação de cada cliente no mês do fechamento, lida do histórico já carregado.
+   Falta faturar = nenhuma fatura do mês; Calculado = fatura do mês salva; Enviado = fatura do mês enviada por e-mail ao cliente. */
+function mesFechamento(){ return state.mesFechamento || refPadrao(); }
+function situacoesDoMes(){
+  var alvo=referenciaPeriodo(mesFechamento()), mapa={};
+  if(!alvo) return mapa;
+  (state.quotes||[]).forEach(function(q){
+    if(!q || !q.clientId) return;
+    var r=referenciaPeriodo(q.referencia);
+    if(!r || r.ano!==alvo.ano || r.mes!==alvo.mes) return;
+    var enviada=(q.envios||[]).some(function(e){return e && e.para;});
+    if(mapa[q.clientId]!=='enviado') mapa[q.clientId]=enviada?'enviado':'calculado';
+  });
+  return mapa;
+}
+var TEXTO_SITUACAO_MES={falta:'Falta faturar',calculado:'Calculado',enviado:'Enviado'};
+function opcoesMesFechamento(){
+  var d=new Date(), lista=[], atual=mesFechamento();
+  for(var i=1;i>=-12;i--){var x=new Date(d.getFullYear(),d.getMonth()+i,1);lista.push(MESES_PT[x.getMonth()]+'/'+x.getFullYear());}
+  if(lista.indexOf(atual)<0) lista.push(atual);
+  return lista.map(function(m){return [m,m];});
+}
+function resumoFechamentoTexto(){
+  var mapa=situacoesDoMes(), ativos=state.clients.filter(function(c){return !c.arquivado;});
+  var feitos=ativos.filter(function(c){return mapa[c.id];}).length, enviados=ativos.filter(function(c){return mapa[c.id]==='enviado';}).length;
+  if(!ativos.length) return 'Nenhum cliente ativo.';
+  return feitos+' de '+ativos.length+' faturado'+(ativos.length>1?'s':'')+' · '+enviados+' enviado'+(enviados===1?'':'s')+' · '+(ativos.length-feitos)+' pendente'+(ativos.length-feitos===1?'':'s');
+}
+function fechamentoMesHtml(){
+  return '<div class="fechamento-mes"><label class="filter-label" for="mes-fechamento">Fechamento do mês</label>' +
+    '<select id="mes-fechamento">' + opcoesFiltro(opcoesMesFechamento(),mesFechamento()) + '</select>' +
+    '<div class="fechamento-resumo" id="fechamento-resumo" aria-live="polite">' + escapeHtml(resumoFechamentoTexto()) + '</div>' +
+    '<div class="fechamento-acoes"><label><input type="checkbox" id="so-pendentes"' + (state.soPendentesMes?' checked':'') + '> Só pendentes</label>' +
+    '<button type="button" class="btn btn-ghost" data-action="proximo-pendente">Próximo pendente →</button></div></div>';
+}
+function proximoPendente(){
+  var mapa=situacoesDoMes();
+  var lista=ordenarPorIdentificacao(state.clients.filter(function(c){return !c.arquivado;}),state.ordemCliente || 'cliente-az',function(c){return c;});
+  var pend=lista.filter(function(c){return !mapa[c.id];});
+  if(!pend.length){toast('Todos os clientes ativos já têm fatura de '+mesFechamento()+'.');return;}
+  var pos=lista.findIndex(function(c){return c.id===state.selectedClientId;}), prox=null;
+  for(var i=1;i<=lista.length && !prox;i++){var c=lista[(pos+i+lista.length)%lista.length];if(!mapa[c.id])prox=c;}
+  selectClient((prox||pend[0]).id);
+}
 function clientesFiltrados(){
+  var mapaMes=state.soPendentesMes ? situacoesDoMes() : {};
   var items=state.clients.filter(function(c){
     return correspondeBusca(state.buscaCliente,dadosBuscaCliente(c)) &&
       (!state.tipoCliente || tipoGDDoPerfil(getProfile(c.profileId)) === state.tipoCliente) &&
-      (state.situacaoCliente==='todos' || (state.situacaoCliente==='arquivados' ? !!c.arquivado : !c.arquivado));
+      (state.situacaoCliente==='todos' || (state.situacaoCliente==='arquivados' ? !!c.arquivado : !c.arquivado)) &&
+      (!state.soPendentesMes || (!c.arquivado && !mapaMes[c.id]));
   });
   return ordenarPorIdentificacao(items,state.ordemCliente || 'cliente-az',function(c){return c;});
 }
 function clientRowsHtml(){
-  var lista = clientesFiltrados();
+  var lista = clientesFiltrados(), mapaMes = situacoesDoMes();
+  if(!lista.length && state.soPendentesMes && !state.buscaCliente) return '<div class="busca-vazio">Nenhum cliente pendente em '+escapeHtml(mesFechamento())+'. Desmarque "Só pendentes" para ver todos.</div>';
   if(!lista.length) return '<div class="busca-vazio">'+(state.situacaoCliente==='arquivados'?'Nenhum cliente arquivado.':'Nenhum cliente corresponde aos filtros. Limpe a busca ou altere o tipo de usina.')+(state.situacaoCliente!=='arquivados'&&state.clients.some(function(c){return c.arquivado;})?' Clientes arquivados ficam em Filtros → Situação.':'')+'</div>';
   return lista.map(function(c){
     var p=getProfile(c.profileId), tipo=tipoGDDoPerfil(p), local=localCliente(c);
@@ -1317,9 +1376,10 @@ function clientRowsHtml(){
       '<span class="meta"><span class="nome">' + textoExibicao(c.nome) + '</span> ' +
       '<span class="uc">' + (c.uc ? 'UC: ' + textoExibicao(c.uc) : 'UC não informada') + (tipo ? ' · ' + tipo : '') + (c.arquivado ? ' · arquivado' : '') + '</span> ' +
       (documento ? '<span class="uc">Documento: ' + textoExibicao(documento) + '</span> ' : '') +
-      (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') + '</span>' +
+      (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
+      (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.94#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.95#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1356,6 +1416,8 @@ function limparBuscaCliente(){
 function atualizarListaClientes(){
   var listEl = document.getElementById('client-list');
   if(listEl) listEl.innerHTML = clientRowsHtml();
+  var resumoEl = document.getElementById('fechamento-resumo');
+  if(resumoEl) resumoEl.textContent = resumoFechamentoTexto();
   var wrap = document.querySelector('#sidebar .busca-wrap');
   if(wrap){
     var existente = wrap.querySelector('.busca-clear');
@@ -1373,6 +1435,7 @@ function renderSidebar(){
       '<a href="/" title="Voltar para o IG Base" aria-label="Voltar para o IG Base" style="display:block;line-height:0">' + sunIconSvg('clamp(44px,8vw,64px)') + '</a>' +
     '</div>' +
     buscaClienteInputHtml() +
+    fechamentoMesHtml() +
     '<div class="side-label">Clientes</div>' +
     '<button class="btn-new-client" data-action="new-client">+ Iniciar novo aluguel</button>' +
     '<div class="client-list" id="client-list" aria-live="polite">' + clientRowsHtml() + '</div>';
@@ -1769,7 +1832,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.94#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.95#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -3579,10 +3642,12 @@ function atualizarFiltroLista(target){
   if(target.id === 'tipo-cliente'){state.tipoCliente=target.value;atualizarListaClientes();}
   if(target.id === 'ordem-cliente'){state.ordemCliente=target.value;atualizarListaClientes();}
   if(target.id === 'situacao-cliente'){state.situacaoCliente=target.value;atualizarListaClientes();}
+  if(target.id === 'mes-fechamento'){state.mesFechamento=target.value;atualizarListaClientes();}
+  if(target.id === 'so-pendentes'){state.soPendentesMes=target.checked;atualizarListaClientes();}
   var chave=target.dataset && target.dataset.filtroHistorico;
   if(chave && Object.prototype.hasOwnProperty.call(filtrosHistorico(),chave)){filtrosHistorico()[chave]=target.value;atualizarListaHistorico();}
 }
-function limparFiltrosClientes(){state.buscaCliente='';state.tipoCliente='';state.ordemCliente='cliente-az';state.situacaoCliente='';renderSidebar();}
+function limparFiltrosClientes(){state.buscaCliente='';state.tipoCliente='';state.ordemCliente='cliente-az';state.situacaoCliente='';state.soPendentesMes=false;renderSidebar();}
 function limparFiltrosHistorico(){state.buscaHistorico='';state.filtrosHistorico=filtrosHistoricoPadrao();renderHistorico();}
 
 function corrigirQuote(id){
@@ -5607,10 +5672,11 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.94';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.94-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.95';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.95-2026-10-30';
 var IG_BASE_CHANGELOG = [
-  "1.10.94: Solar Monitoring com o símbolo de lupa no início.",
+  "1.10.95: Solar Organization mostra o fechamento do mês na lista de clientes: quem falta faturar, quem já foi calculado e quem já recebeu por e-mail, com filtro Só pendentes e o atalho Próximo pendente.",
+"1.10.94: Solar Monitoring com o símbolo de lupa no início.",
 "1.10.93: menu Minha conta com um só item Configurações; Como usar com o Solar Monitoring e o Solar Replacement; cartões do início equilibrados e o Solar Monitoring só para quem pode ver; Empresas mostra a empresa padrão de cada sistema; e-mail do Suporte já vai com a versão e a página de origem.",
 "1.10.92: correções da revisão do Antigravity: Distribution reconfere o mês de todas as faturas lidas; Solar Monitoring não descarta fatura do e-mail sem confirmar, mostra o aviso de permissão quando não consegue conferir, mantém as abas sem usinas e não perde a data \"Desde\"; aviso Atualizar some ao sair da conta.",
 "1.10.91: Solar Distribution não aplica faturas de meses diferentes, com leitura incompleta ou mais antigas que as já aplicadas sem você confirmar; aviso Atualizar no rodapé quando um resultado fica velho (fatura do Organization, rateio do histórico, cotação do Budget).",
@@ -5901,6 +5967,7 @@ document.addEventListener('click', function(e){
     case 'na-pular': novoAluguelLeitura++; limparLeituraNovoAluguel(); irPassoNovoAluguel(2); break;
     case 'na-ir': irPassoNovoAluguel(Number(el.dataset.passo)); break;
     case 'limpar-filtros-clientes': limparFiltrosClientes(); break;
+    case 'proximo-pendente': proximoPendente(); break;
     case 'limpar-filtros-historico': limparFiltrosHistorico(); break;
     case 'limpar-busca-cliente': limparBuscaCliente(); break;
     case 'limpar-busca-historico': limparBuscaHistorico(); break;
