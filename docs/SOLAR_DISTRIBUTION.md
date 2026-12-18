@@ -237,3 +237,6 @@ Pedido do usuário: faturas de meses diferentes estavam sendo aplicadas juntas, 
 
 ## 1.10.106 (18/12/2026, pedido do Iogo)
 Lateral só de clientes (os botões Clientes/Usinas/Unidades saíram; escolha antiga guardada no navegador é ignorada). A contagem mostra só os ativos e cita os arquivados à parte. As abas Usinas e Unidades mostram só as do cliente escolhido (`seletorItens`, `nova-usina-cliente`, `nova-unidade-cliente`); sem cliente, pedem para escolher. Cliente único automático passa a considerar só os ativos.
+
+## 1.10.107 (18/12/2026, melhorias M1–M3 da revisão 1.10.106)
+"Todos os clientes" no cabeçalho só com outro cliente ativo (ou cliente arquivado aberto). Rótulos iniciais do HTML já dizem Clientes / + Novo cliente. Ordem no rateio e mover-usina contam só as usinas do cliente (troca com a vizinha do mesmo cliente na lista geral).
