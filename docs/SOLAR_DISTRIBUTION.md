@@ -231,3 +231,6 @@ Pedido do usuário: faturas de meses diferentes estavam sendo aplicadas juntas, 
 - Cliente sem escolha (rateios de antes) segue igual: unidades pela média da fatura e geradoras pelo período da conta.
 - Caso real (QD 19 LT 21 + Jacanã, geração 3.150): mês → faltam 2.609 kWh (548 da unidade + 2.061 da geradora); 13 meses → 2.186.
 - Histórico: todo rateio salvo fica guardado (acabou a substituição do mesmo mês da 1.10.71), com a base do consumo, o mês do rateio, a situação na época e os envios; o mais recente de cada cliente aparece "em vigor". Tela no padrão do Solar Organization (`shared/historico.js`).
+
+## 1.10.102 — PDF original das faturas (18/12/2026)
+- Pedido do Iogo: guardar as faturas da Equatorial usadas. Ao aplicar as faturas, o PDF vai para a pasta comum da conta (ver ARCHITECTURE.md), depois do lançamento e sem impedi-lo. O rateio salvo guarda a lista (`faturasPdf`) e o histórico mostra "Faturas originais (PDF)". Rateios de antes desta versão não têm os PDFs.
