@@ -33,5 +33,7 @@ end; $$;
 revoke execute on function public.email_para_login(text, text) from public;
 grant execute on function public.email_para_login(text, text) to anon, authenticated;
 
--- Depois da publicação da 1.10.104 (migração "fechar_email_por_username"):
+-- Migração "fechar_email_por_username" (após a 1.10.104 no ar):
 -- revoke execute on function public.email_por_username(text) from public, anon, authenticated;
+-- Aplicado em 18/12/2026 depois do teste do Iogo ("deu certo"):
+revoke execute on function public.email_por_username(text) from public, anon, authenticated;
