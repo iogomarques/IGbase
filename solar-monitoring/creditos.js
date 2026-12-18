@@ -172,7 +172,7 @@
       return `<h3>Enviar faturas</h3><p class="suave">Escolha os PDFs da Equatorial, da geradora e das unidades que recebem. Pode marcar vários de uma vez.</p>
         <label class="soltar"><input type="file" accept="application/pdf,.pdf" multiple ${trava}><span><b>Escolher PDFs</b> ou soltar aqui</span></label>
         ${recebidas.length ? atalho('recebidas', `${recebidas.length} ${recebidas.length === 1 ? 'fatura chegou' : 'faturas chegaram'} por e-mail`, 'e precisam da sua conferência.') : ''}
-        ${novas.length ? atalho('organization', `${novas.length} ${novas.length === 1 ? 'fatura guardada' : 'faturas guardadas'} no Solar Organization`, 'ainda fora desta aba.') : ''}
+        ${novas.length ? atalho('organization', `${novas.length} ${novas.length === 1 ? 'fatura guardada' : 'faturas guardadas'} no IG Base (Organization ou Distribution)`, 'ainda fora desta aba.') : ''}
         ${fila.length ? `<ul class="lidas">${fila.map(itemLido).join('')}</ul>` : ''}
         ${boas ? `<button type="button" class="botao cheio" data-guardar ${trava}>Guardar ${boas} ${boas === 1 ? 'fatura' : 'faturas'}</button>` : ''}
         <p class="resultado" role="status">${esc(recado)}</p>`;
@@ -285,7 +285,19 @@
       const { data, error } = await db.storage.from('solar-organization').list(pasta, { limit: 1000, sortBy: { column: 'created_at', order: 'asc' } });
       if (error) return; // é só um atalho: sem ele, o envio pelo computador continua
       const conhecidas = new Set([...faturas.flatMap((f) => f.vindas ?? []), ...fila.flatMap((x) => x.vindas)]);
-      novas = data.filter((a) => /\.pdf$/i.test(a.name)).map((a) => `${pasta}/${a.name}`).filter((caminho) => !conhecidas.has(caminho));
+      novas = data.filter((a) => /\.pdf$/i.test(a.name)).map((a) => ({ balde: 'solar-organization', caminho: `${pasta}/${a.name}` })).filter((x) => !conhecidas.has(x.caminho));
+      // 1.10.102 (revisão M1): faturas novas do Organization e do Distribution vão para a pasta comum; oferece as de UC e mês que ainda não estão aqui.
+      try {
+        const r = await db.rpc('igbase_faturas_recentes', { dias: 120 });
+        if (!r.error) {
+          const jaTem = new Set(faturas.map((f) => f.arquivo));
+          for (const x of r.data ?? []) {
+            const nome = typeof x === 'string' ? x : x?.igbase_faturas_recentes;
+            const m = /^[^/]+\/([1-9][0-9]{4,14})\/([0-9]{4}-[0-9]{2})\.pdf$/.exec(nome || '');
+            if (m && !jaTem.has(`${m[1]}/${m[2]}.pdf`) && !conhecidas.has(nome)) novas.push({ balde: 'faturas-equatorial', caminho: nome });
+          }
+        }
+      } catch (e) { /* só um atalho */ }
     }
     const baixar = (balde, caminho) => async () => {
       const { data, error } = await db.storage.from(balde).download(caminho);
@@ -293,9 +305,9 @@
       return data;
     };
     function buscarNoOrganization() {
-      const caminhos = novas;
+      const itens = novas;
       novas = [];
-      receber(caminhos.map((caminho, i) => ({ nome: `Fatura ${i + 1} do Solar Organization`, caminho, abrir: baixar('solar-organization', caminho) })));
+      receber(itens.map((x, i) => ({ nome: `Fatura ${i + 1} guardada no IG Base`, caminho: x.caminho, abrir: baixar(x.balde, x.caminho) })));
     }
 
     /* Chegaram por e-mail, mas o robô não teve certeza (remetente, unidade ou leitura) */

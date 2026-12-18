@@ -12,7 +12,8 @@
  const BALDE='faturas-equatorial',BALDE_MONIT='monit-faturas',MESES_GUARDA=36,LIMITE_BYTES=1024*1024*1024,AVISO_PCT=80,MAX_BYTES=15*1024*1024;
  const MESES=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
  const norm=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toUpperCase().trim();
- function uc(v){const d=String(v??'').replace(/\D/g,'');return /^\d{5,15}$/.test(d)?d:null;}
+ /* Revisão R1: sem zeros à esquerda, como o Monitoring (digitos) e o Distribution (E.ucKey). */
+ function uc(v){const d=String(v??'').replace(/\D/g,'').replace(/^0+/,'');return /^\d{5,15}$/.test(d)?d:null;}
  /* "NOV/2026", "Novembro/2026", "11/2026" ou "2026-11" -> "2026-11". */
  function mes(ref){const s=norm(ref);let m=/^(\d{4})-(\d{2})/.exec(s);if(m&&+m[2]>=1&&+m[2]<=12)return m[1]+'-'+m[2];
   m=/^(\d{1,2})\/(\d{4})$/.exec(s);if(m&&+m[1]>=1&&+m[1]<=12)return m[2]+'-'+String(+m[1]).padStart(2,'0');
@@ -49,7 +50,7 @@
   try{marca=JSON.parse(localStorage.getItem(k)||'{}')||{};}catch(e){marca={};}
   if(!(agora-(marca.limpeza||0)<30*864e5)){try{const r=await db.rpc('igbase_faturas_antigas',{meses:MESES_GUARDA});
     if(!r.error){const nomes=(r.data||[]).map(x=>typeof x==='string'?x:x&&x.igbase_faturas_antigas).filter(Boolean);
-     for(let i=0;i<nomes.length;i+=100)await db.storage.from(BALDE).remove(nomes.slice(i,i+100));marca.limpeza=agora;}}catch(e){}}
+     let ok=true;for(let i=0;i<nomes.length;i+=100){const rm=await db.storage.from(BALDE).remove(nomes.slice(i,i+100));if(rm&&rm.error)ok=false;}if(ok)marca.limpeza=agora;}}catch(e){}} /* revisão M2: com erro, tenta de novo na próxima abertura */
   if(!(agora-(marca.uso||0)<864e5)){try{const r=await db.rpc('igbase_uso_arquivos');if(!r.error&&r.data!=null){marca.uso=agora;const pct=Math.round(Number(r.data)/LIMITE_BYTES*100);
     if(pct>=AVISO_PCT&&typeof avisar==='function')avisar('Os arquivos guardados já usam '+pct+'% do espaço do plano (1 GB). Quando acabar, o site continua salvando tudo, mas para de guardar os PDFs originais da Equatorial.');}}catch(e){}}
   try{localStorage.setItem(k,JSON.stringify(marca));}catch(e){}}

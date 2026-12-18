@@ -52,3 +52,16 @@ test('manutenção: apaga as de mais de 3 anos e avisa a partir de 80% do espaç
   await F.manutencao(db, U, (t) => avisos.push(t)); assert.equal(db.apagados.length, 1); assert.equal(avisos.length, 1); // no mesmo dia, não repete
   delete global.localStorage;
 });
+test('revisão R1: UC sem zeros à esquerda, igual ao Monitoring e ao Distribution', () => {
+  assert.equal(F.uc('0403216801206'), '403216801206');
+  assert.equal(F.caminho(U, '00.403.216.801.206', 'NOV/2026'), U + '/403216801206/2026-11.pdf');
+  assert.equal(F.uc('0000'), null);
+});
+test('revisão M2: erro ao apagar as antigas não marca a limpeza como feita', async () => {
+  const mem = {}; global.localStorage = { getItem: (k) => mem[k] ?? null, setItem: (k, v) => { mem[k] = v; } };
+  const db = dbFalso({}, { igbase_faturas_antigas: { data: [U + '/4032168/2022-01.pdf'], error: null } });
+  let chamadas = 0; const from = db.storage.from; db.storage.from = (b) => ({ ...from(b), remove: async () => { chamadas++; return { error: { message: 'falhou' } }; } });
+  await F.manutencao(db, U); await F.manutencao(db, U);
+  assert.equal(chamadas, 2); // tentou de novo
+  delete global.localStorage;
+});
