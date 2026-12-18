@@ -7,7 +7,9 @@ async function signIn(client,identifier,password,waitMs=20000){
  let email=entry;
  if(!entry.includes('@')){
   if(!/^[A-Za-z][A-Za-z0-9_.]{2,29}$/.test(entry))throw Error('Informe seu e-mail ou nome de usuário cadastrado.');
-  let lookup;try{lookup=await timed(client.rpc('email_por_username',{p_username:entry.toLowerCase()}),waitMs);}catch(e){throw Error('Não foi possível verificar o nome de usuário. Tente novamente ou use seu e-mail.');}
+  /* 1.10.104 (revisão S2): o banco só devolve o e-mail se usuário E senha estiverem certos; 8 erros seguidos travam o usuário por 15 min. */
+  let lookup;try{lookup=await timed(client.rpc('email_para_login',{p_username:entry.toLowerCase(),p_senha:password}),waitMs);}catch(e){throw Error('Não foi possível verificar o nome de usuário. Tente novamente ou use seu e-mail.');}
+  if(/IGBASE_MUITAS_TENTATIVAS/.test(lookup?.error?.message||''))throw Error('Muitas tentativas erradas com esse usuário. Espere 15 minutos ou entre com o e-mail.');
   if(lookup?.error)throw Error('Não foi possível verificar o nome de usuário. Tente novamente ou use seu e-mail.');
   if(typeof lookup?.data!=='string'||!lookup.data.trim().includes('@'))throw Error('E-mail, usuário ou senha inválidos.');
   email=lookup.data.trim();
