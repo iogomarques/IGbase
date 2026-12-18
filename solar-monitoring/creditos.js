@@ -99,7 +99,7 @@
     } finally { await tarefa.destroy(); }
   }
 
-  raiz.montarCreditos = function (caixa, db, admin, usuario) {
+  raiz.montarCreditos = function (caixa, db, admin, usuario, hist) {
     const ficha = document.querySelector('#ficha');
     const vez = String(Math.random());
     const viva = () => caixa.dataset.vez === vez; // outra pessoa entrou: ignora o que ainda estava carregando
@@ -205,7 +205,50 @@
         <p class="rodape">Último envio: ${ultima}.</p>`;
     }
 
+    /* 1.10.101 (Iogo, 18/12/2026): aba Histórico no padrão do Solar Organization (shared/historico.js): todas as faturas em PDF
+       guardadas, por cliente (titular), com busca, ordenar e mais filtros. "Ver unidade" abre a ficha (onde o administrador exclui). */
+    function desenharHistorico() {
+      if (!hist || !raiz.IGHistorico) return;
+      const chave = (t) => SolarMonitoring.semAcento(String(t ?? '')).trim();
+      const itens = faturas.map((f) => ({
+        id: String(f.id), clienteId: chave(f.titular) || f.uc, clienteNome: f.titular || `Unidade ${formatar(f.uc)}`,
+        busca: [f.uc, formatar(f.uc), f.endereco, f.cidade], referencia: String(f.referencia ?? '').slice(0, 7), salvoEm: f.enviada_em,
+        tipo: f.geradora ? 'geradora' : 'unidade',
+        titulo: `${f.titular || `Unidade ${formatar(f.uc)}`} — fatura ${mesAno(f.referencia)} — ${reais(f.valor)}`,
+        linhas: [`UC ${esc(formatar(f.uc))}${f.geradora ? ' · geradora' : ''}${f.cidade ? ` · ${esc(f.cidade)}` : ''}`,
+          `${f.saldo_kwh === null ? 'Sem créditos' : `Saldo ${n(f.saldo_kwh)} kWh`}${f.geradora && f.injetada_kwh !== null ? ` · enviou ${n(f.injetada_kwh)} kWh` : ''}${f.consumo_kwh !== null && f.consumo_kwh !== undefined ? ` · consumo ${n(f.consumo_kwh)} kWh` : ''}`],
+        acoes: [{ rotulo: 'Abrir PDF', estilo: 'primary', attrs: { 'data-mon-pdf': f.arquivo } }, { rotulo: 'Ver unidade', attrs: { 'data-mon-uc': f.uc } }],
+      }));
+      raiz.IGHistorico.render(hist, { id: 'monitoring', itemNome: ['fatura', 'faturas', 'a'], cliente: null, itens, refRotulo: 'Mês da fatura',
+        tipos: [['', 'Todas'], ['geradora', 'Geradoras'], ['unidade', 'Unidades que recebem']], buscaPlaceholder: 'Titular, UC, endereço ou cidade',
+        vazio: 'Nenhuma fatura guardada ainda. Envie as faturas na aba Créditos.' });
+    }
+    if (hist) hist.onclick = async (e) => {
+      const pdf = e.target.closest('[data-mon-pdf]'), uc = e.target.closest('[data-mon-uc]');
+      if (uc) { abrir(uc.dataset.monUc); return; }
+      if (!pdf || pdf.disabled) return;
+      // Revisão R3: a janela abre no clique (o navegador não bloqueia), sem acesso de volta a esta página.
+      const janela = window.open('', '_blank');
+      if (janela) janela.opener = null;
+      const rotulo = pdf.textContent;
+      pdf.disabled = true; pdf.textContent = 'Abrindo…';
+      let url = null;
+      try {
+        const { data, error } = await db.storage.from(PASTA).createSignedUrls([pdf.dataset.monPdf], 3600); // link privado, vale 1 hora
+        url = !error && data && data[0] && data[0].signedUrl;
+      } catch (e) { url = null; }
+      pdf.disabled = false; pdf.textContent = rotulo;
+      if (url && janela) { janela.location.href = url; return; }
+      if (janela) janela.close();
+      if (!url) { pdf.textContent = 'PDF indisponível'; pdf.disabled = true; return; }
+      // Pop-up bloqueado: o link existe; vira um link comum para o usuário clicar.
+      const a = document.createElement('a');
+      a.href = url; a.target = '_blank'; a.rel = 'noopener'; a.className = pdf.className; a.textContent = 'Abrir PDF (o navegador bloqueou a janela)';
+      pdf.replaceWith(a);
+    };
+
     function desenhar() {
+      desenharHistorico();
       caixa.innerHTML = `<div class="abertura"><div class="frase">${abertura()}</div><div class="detalhe">${envio()}</div></div>
         ${r.unidades.length > 8 ? `<label class="campo busca-uc"><span>Buscar unidade</span>
           <input type="search" placeholder="Titular, endereço, cidade ou número" value="${esc(busca)}"></label>` : ''}
@@ -409,6 +452,7 @@
         await Promise.allSettled([procurarRecebidas(), procurarNoOrganization()]);
         if (viva() && (novas.length || recebidas.length)) desenharEnvio();
       } catch {
+        if (viva() && hist) hist.innerHTML = '<div class="quadro vazio"><h3>Não foi possível carregar as faturas</h3></div>';
         if (viva()) caixa.innerHTML = '<div class="quadro vazio"><h3>Não foi possível carregar as faturas</h3><button type="button" class="botao" data-tentar>Tentar de novo</button></div>';
       }
     }

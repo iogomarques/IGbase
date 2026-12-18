@@ -118,7 +118,7 @@ function pendencias(d,c,id){const {usinas}=itensCliente(d,id),unidades=noRateio(
  if(!unidades.length)add('faturas','Lance as faturas das unidades que recebem os créditos.');
  for(const us of usinas){const r=c.usinas.find(x=>x.usinaId===us.id);if(r&&r.energia.disponivel===null)add('geracao','Informe a geração esperada (kWh/mês) ou a potência (kWp) da usina '+us.nome+'.',{usinaId:us.id});
   if(!unidades.some(un=>un.usinas.includes(us.id)))add('ligacoes','Marque as unidades que recebem da usina '+us.nome+'.',{usinaId:us.id});}
- for(const un of unidades){if(!un.usinas.length)add('ligacoes','Ligue a unidade '+un.nome+' a uma usina.',{unidadeId:un.id});if(num(un.consumoMedio)===null)add('dados','Informe o consumo médio da unidade '+un.nome+'.',{unidadeId:un.id});}
+ for(const un of unidades){if(!un.usinas.length)add('ligacoes','Ligue a unidade '+un.nome+' a uma usina.',{unidadeId:un.id});if(consumoConsiderado(un,d)===null)add('dados','Informe o consumo da unidade '+un.nome+'.',{unidadeId:un.id});}
  for(const us of usinas){const r=c.usinas.find(x=>x.usinaId===us.id);if(r&&Object.keys(r.final).length&&!r.ok)add('ajuste','Feche '+r.alvo+'% na usina '+us.nome+' (hoje soma '+r.soma+'%; cada unidade com pelo menos 1%).',{usinaId:us.id});}
  /* Contato do formulário da Equatorial (não vem na fatura): pelo menos e-mail ou um telefone por usina com unidades. */
  for(const us of usinas)if(unidades.some(un=>un.usinas.includes(us.id))&&!String(us.email||us.telefone||us.celular||'').trim())add('formulario','Informe o e-mail ou um telefone da usina '+us.nome+' (vai no formulário da Equatorial).',{usinaId:us.id});
@@ -143,7 +143,8 @@ function fonteGeracao(u){if(FONTES[u.fonteGeracao])return u.fonteGeracao;return 
 /* Injeção e consumo da rede da geradora no período escolhido: últimos 3 meses (padrão, regra do Ivoney de 31/10) ou
    13 meses (média impressa na fatura, como a planilha v7). Sem as médias de 13 meses guardadas (usina lançada antes da
    1.10.41), usa os 3 meses e avisa em "periodoUsado". */
-function dadosGeradora(u,periodo){if(periodo===13&&num(u.mediaInjecao13)!==null&&num(u.mediaRede13)!==null)return {inj:num(u.mediaInjecao13),rede:num(u.mediaRede13),meses:13,periodo:13};
+function dadosGeradora(u,periodo){if(periodo===1||periodo===6){const m=mesesFaturaGeradora(u,periodo);if(m)return Object.assign(m,{periodo});if(periodo===1&&num(u.injecaoFatura)!==null)return {inj:num(u.injecaoFatura),rede:num(u.consumoGeradora),meses:1,periodo:1,redeMedia:true};}
+ if(periodo===13&&num(u.mediaInjecao13)!==null&&num(u.mediaRede13)!==null)return {inj:num(u.mediaInjecao13),rede:num(u.mediaRede13),meses:13,periodo:13};
  return {inj:num(u.injecao3)??num(u.injecaoFatura),rede:num(u.consumoGeradora),meses:num(u.injecao3)!==null?(num(u.meses3)||3):1,periodo:3};}
 /* 1.10.100: geração do monitoramento de só 1 ou 2 meses é comparada com a injeção e o consumo da rede desses mesmos meses
    (os mais recentes da fatura), não com a média de 3 ou 13 meses: produção − injetada só faz sentido no mesmo período.
@@ -153,8 +154,8 @@ function dadosGeradora(u,periodo){if(periodo===13&&num(u.mediaInjecao13)!==null&
 function empurrarGeracao(meses,g,mesmoMes){const a=Array.isArray(meses)?meses.slice(0,3):[];while(a.length<3)a.push(null);return mesmoMes?[g,a[1],a[2]]:[g,a[0],a[1]];}
 function mesesFaturaGeradora(u,n){const h=Array.isArray(u.historicoGeradora)?u.historicoGeradora.filter(m=>m&&num(m.injecao)!==null&&num(m.consumo)!==null):[];if(!(n>0)||h.length<n)return null;const ult=h.slice(0,n),med=k=>round2(ult.reduce((a,m)=>a+num(m[k]),0)/n);return {inj:med('injecao'),rede:med('consumo'),meses:n};}
 function periodoGeradora(d){return d&&Number(d.periodoGeradora)===13?13:3;}
-function energiaUsina(u,periodo=3){let fonte=fonteGeracao(u),bruta=null,meses=0,alinhado=null,semMesesFatura=false;let g=dadosGeradora(u,periodo);const est=()=>num(u.kwp)!==null?num(u.kwp)*(num(u.fator)??115):null;
- if(fonte==='media3'){const v=mesesGeracao(u);meses=v.length;if(meses)bruta=v.reduce((a,b)=>a+b,0)/meses;if(meses&&meses<3){const m=mesesFaturaGeradora(u,meses);if(m){g=Object.assign({},g,m);alinhado=meses;}else semMesesFatura=true;}if(!meses){fonte='estimada';bruta=est();}}
+function energiaUsina(u,periodo=3){let fonte=fonteGeracao(u),bruta=null,meses=0,alinhado=null,semMesesFatura=false;let g=dadosGeradora(u,periodo);if(g.redeMedia)semMesesFatura=true;const est=()=>num(u.kwp)!==null?num(u.kwp)*(num(u.fator)??115):null;
+ if(fonte==='media3'){const v=periodo===1?mesesGeracao(u).slice(0,1):mesesGeracao(u);meses=v.length;if(meses)bruta=v.reduce((a,b)=>a+b,0)/meses;if(meses&&meses<3&&periodo!==1){const m=mesesFaturaGeradora(u,meses);if(m){g=Object.assign({},g,m);alinhado=meses;}else semMesesFatura=true;}if(!meses){fonte='estimada';bruta=est();}}
  else if(fonte==='fatura'){bruta=g.inj;meses=g.meses;}
  else bruta=est();
  const real=fonte!=='estimada';if(bruta===null)return {bruta:null,autoconsumo:0,rede:0,consumoGeradora:0,liquida:null,faltaGeradora:0,reserva:0,disponivel:null,origem:real?'real':'estimada',fonte,periodoUsado:g.periodo};const reserva=Math.max(0,Math.min(100,Math.round(num(u.reservaGeradora)||0))),inj=g.inj,autoconsumo=fonte!=='fatura'&&inj!==null?Math.max(0,bruta-inj):0,rede=Math.max(0,(g.rede||0)-(num(u.minimoGeradora)||0)),consumoGeradora=autoconsumo+rede,liquida=Math.max(0,bruta-consumoGeradora),faltaGeradora=Math.max(0,consumoGeradora-bruta);return {bruta,autoconsumo,rede,consumoGeradora,liquida,faltaGeradora,reserva,disponivel:liquida*(100-reserva)/100,origem:real?'real':'estimada',fonte,meses,periodoUsado:g.periodo,alinhado,semMesesFatura,injecao:inj,consumoRede:g.rede};}
@@ -169,12 +170,25 @@ function minimoUnidade(un){return num(un.minimo)??MINIMO_FASES[un.fases]??0;}
 /* Consumo usado no rateio = média da fatura + ajuste manual (ex.: +334 kWh por dois ares novos). O ajuste é do usuário,
    fica guardado ao lançar faturas novas e aparece no rateio e no relatório (pedido do usuário, 06/11/2026). */
 function ajusteConsumo(un){return num(un.consumoAjuste)||0;}
-function consumoConsiderado(un){const c=num(un.consumoMedio);if(c===null)return null;return Math.max(0,c+ajusteConsumo(un));}
-function necessidadeBase(un){const c=consumoConsiderado(un);if(c===null)return 0;return Math.max(0,c-minimoUnidade(un));}
-function necessidade(un,d){return coberta(un,d)?0:necessidadeBase(un);}
+/* 1.10.101 (Iogo, 18/12/2026): base do consumo escolhida por cliente ao lançar o rateio. "mes" = o consumo do mês da fatura,
+   como se o cliente passasse a consumir isso todo mês; "3"/"6" = média dos últimos meses do histórico da fatura; "13" = média
+   impressa na fatura. Vale para as unidades e para a geradora (injeção e consumo da rede). Cliente sem escolha (rateios de
+   antes) segue como antes: unidades pela média da fatura e geradoras pelo período da conta. */
+const BASES={mes:'consumo do mês da fatura','3':'média de 3 meses','6':'média de 6 meses','13':'média de 13 meses (impressa na fatura)'};
+function baseCliente(d,clienteId){const c=((d&&d.clientes)||[]).find(x=>x.id===clienteId);return c&&BASES[c.baseConsumo]?c.baseConsumo:null;}
+function baseDe(d,item){return item&&d?baseCliente(d,item.clienteId):null;}
+function periodoUsina(d,us){const b=baseDe(d,us);return b==='mes'?1:b?Number(b):periodoGeradora(d);}
+/* Consumo da unidade na base pedida. Sem os meses guardados (fatura lançada antes da 1.10.101), usa a média da fatura e avisa. */
+function consumoNaBase(un,base){const media=num(un.consumoMedio);if(!base||base==='13')return {valor:media,base:base||null,semDados:false};
+ if(base==='mes'){const m=num(un.consumoMes);return m!==null?{valor:m,base,semDados:false}:{valor:media,base:'13',semDados:true};}
+ const n=Number(base),h=(Array.isArray(un.historicoConsumo)?un.historicoConsumo:[]).map(num).filter(v=>v!==null);
+ return h.length>=n?{valor:round2(h.slice(0,n).reduce((a,b)=>a+b,0)/n),base,semDados:false}:{valor:media,base:'13',semDados:true};}
+function consumoConsiderado(un,d){const c=consumoNaBase(un,baseDe(d,un)).valor;if(c===null)return null;return Math.max(0,c+ajusteConsumo(un));}
+function necessidadeBase(un,d){const c=consumoConsiderado(un,d);if(c===null)return 0;return Math.max(0,c-minimoUnidade(un));}
+function necessidade(un,d){return coberta(un,d)?0:necessidadeBase(un,d);}
 /* Com o saldo: a unidade cujo saldo cobre 3 meses (90 dias) do que ela usa fica com 1% (o mínimo da Equatorial);
    as demais, mesmo com algum saldo, recebem normalmente pelo consumo − mínimo (usuário, 31/10/2026). */
-function coberta(un,d){if(!usaSaldo(d))return false;const saldo=Math.max(0,num(un.saldo)||0);if(!(saldo>0))return false;const uso=necessidadeBase(un);return uso<=0||saldo>=uso*mesesRevisao(d);}
+function coberta(un,d){if(!usaSaldo(d))return false;const saldo=Math.max(0,num(un.saldo)||0);if(!(saldo>0))return false;const uso=necessidadeBase(un,d);return uso<=0||saldo>=uso*mesesRevisao(d);}
 /* Duas formas de calcular, à escolha do usuário (31/10/2026):
    - sem considerar o saldo (padrão): pelo consumo menos o mínimo; o rateio pode ficar sem mexer por muito tempo;
    - considerando o saldo: quem tem saldo para mais de 3 meses fica com 1%; refazer o rateio em 3 meses. */
@@ -225,7 +239,7 @@ function sugerir(d){
     que faltar fica para as outras); empate segue a ordem da lateral. A exibição continua na ordem da lateral. */
  const nLig=us=>unidades.filter(un=>un.usinas.includes(us.id)).length,ordem=usinas.map((us,i)=>({us,i})).sort((a,b)=>nLig(a.us)-nLig(b.us)||a.i-b.i).map(x=>x.us);
  ordem.forEach((us,idx)=>{
-  const en=energiaUsina(us,periodoGeradora(d)),ligadas=unidades.filter(un=>un.usinas.includes(us.id));
+  const en=energiaUsina(us,periodoUsina(d,us)),ligadas=unidades.filter(un=>un.usinas.includes(us.id));
   const r={usinaId:us.id,energia:en,percentuais:{},creditos:{},semEnergia:en.disponivel===null};
   if(!ligadas.length){resultado.push(r);return;}
   if(en.disponivel===null){alertas.push({tipo:'erro',usinaId:us.id,texto:'Informe a potência (kWp) ou a geração real da usina '+us.nome+'.'});resultado.push(r);return;}
@@ -252,7 +266,7 @@ function calcular(d,sugestao){
   if(negativos.length)alertas.push({tipo:'erro',usinaId:us.id,texto:us.nome+': cada unidade precisa de pelo menos 1% (regra da Equatorial). Ajuste até nenhuma ficar abaixo de 1%.'});
   for(const [id,v] of Object.entries(finais)){const c=r.energia.disponivel===null?null:(r.energia.liquida*v/100);if(c!==null){porUnidade[id].credito+=c;porUnidade[id].origens.push({usinaId:us.id,percentual:v,credito:c});}}
   porUsina.push({usinaId:us.id,energia:r.energia,sugerido:r.percentuais,final:finais,soma,alvo,ok:ok&&!negativos.length});}
- const unidades=d.unidades.map(un=>{const p=porUnidade[un.id],consumo=consumoConsiderado(un);
+ const unidades=d.unidades.map(un=>{const p=porUnidade[un.id],consumo=consumoConsiderado(un,d);
   if(un.foraDoRateio)return {id:un.id,credito:0,origens:[],consumo,uso:null,saldo:num(un.saldo)??0,projetado:null,cobertura:null,meses:null,foraDoRateio:true};
   const minimo=minimoUnidade(un),saldo=num(un.saldo)??0;
   const uso=consumo===null?null:Math.max(0,consumo-minimo),projetado=uso===null?null:saldo+p.credito-uso,cobertura=uso?p.credito/uso:null,meses=saldo>0&&uso>0?saldo/uso:null;
@@ -278,6 +292,6 @@ function calcular(d,sugestao){
  const ok=porUsina.every(u=>u.ok)&&!alertas.some(a=>a.tipo==='erro');
  return {usinas:porUsina,unidades,alertas,totalConsumo,totalEnergia,deficit,sistemas,ok};}
 
-const api={VERSION,mesRef,mesTexto,faltasLeitura,conferirLeitura,noRateio,cadastroAtual,pedidoEquatorial,MINIMO_FASES,ajusteConsumo,consumoConsiderado,periodoGeradora,dadosGeradora,mesesFaturaGeradora,empurrarGeracao,GDS,gdNome,gdUnidade,cliente,docKey,organizarClientes,itensCliente,pendencias,resumoCliente,ampliacaoTexto,minimoUnidade,necessidade,necessidadeBase,coberta,inteirosMin,usaSaldo,mesesRevisao,FONTES,MONITORAMENTOS,mesesGeracao,MODOS,modo,fonteGeracao,fatorUsina,num,ucKey,ucFormat,linesFromItems,parseInvoice,fresh,usina,unidade,validate,energiaUsina,inteiros,sugerir,calcular,fmt,round2,clone,uid};
+const api={VERSION,BASES,baseCliente,baseDe,periodoUsina,consumoNaBase,mesRef,mesTexto,faltasLeitura,conferirLeitura,noRateio,cadastroAtual,pedidoEquatorial,MINIMO_FASES,ajusteConsumo,consumoConsiderado,periodoGeradora,dadosGeradora,mesesFaturaGeradora,empurrarGeracao,GDS,gdNome,gdUnidade,cliente,docKey,organizarClientes,itensCliente,pendencias,resumoCliente,ampliacaoTexto,minimoUnidade,necessidade,necessidadeBase,coberta,inteirosMin,usaSaldo,mesesRevisao,FONTES,MONITORAMENTOS,mesesGeracao,MODOS,modo,fonteGeracao,fatorUsina,num,ucKey,ucFormat,linesFromItems,parseInvoice,fresh,usina,unidade,validate,energiaUsina,inteiros,sugerir,calcular,fmt,round2,clone,uid};
 root.SolarDistribution=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

@@ -265,7 +265,7 @@
     $('#atraso').textContent = atrasadas.length ? `A leitura da ${atrasadas.join(' e da ')} está atrasada. A situação abaixo pode estar desatualizada.` : '';
   }
 
-  const semFiltro = (aba) => ['t-creditos', 't-avisos'].includes(aba.id);
+  const semFiltro = (aba) => ['t-creditos', 't-historico', 't-avisos'].includes(aba.id);
   function trocarAba(aba) {
     for (const b of document.querySelectorAll('[role=tab]')) {
       const ativa = b === aba;
@@ -379,6 +379,7 @@
     $('#t-avisos').hidden = true;
     $('#avisos').innerHTML = '';
     $('#creditos').innerHTML = '';
+    $('#historico').innerHTML = '';
     trocarAba($('#t-situacao'));
     $('#tentar').hidden = true;
     if (!user) {
@@ -408,7 +409,7 @@
       return;
     }
     $('#t-avisos').hidden = !acesso.data?.admin;
-    montarCreditos($('#creditos'), db, !!acesso.data?.admin, user.id);
+    montarCreditos($('#creditos'), db, !!acesso.data?.admin, user.id, $('#historico'));
     if (acesso.data?.admin) montarAvisos($('#avisos'), db);
     await carregarPainel();
   }
@@ -428,7 +429,7 @@
       if (!db) {
         db = supabase.createClient('https://zhkolwskpqhlovvdrbmv.supabase.co', 'sb_publishable_3bqhMMM6CndF6MKl5N1FoA_GaS_mq7E');
         db.auth.onAuthStateChange((evento, s) => {
-          if (evento === 'SIGNED_OUT') setTimeout(() => entrou(null), 0);
+          if (evento === 'SIGNED_OUT') { window.IGHistorico?.limpar(); setTimeout(() => entrou(null), 0); }
           else if (evento === 'SIGNED_IN' && pessoa && s?.user?.id !== pessoa.id) setTimeout(() => entrou(s.user), 0);
         });
       }

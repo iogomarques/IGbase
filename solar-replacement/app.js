@@ -2,7 +2,7 @@
    Grava sozinho na conta, um pouco depois de cada mudança. Base da ideia do sócio, 20/11/2026. */
 (function(){'use strict';
 const G=SolarReplacement,$=id=>document.getElementById(id),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const TABS=['painel','chamado','usinas','estoque','ajustes'];
+const TABS=['painel','chamado','usinas','estoque','historico','ajustes'];
 const val=v=>v===null||v===undefined?'':String(v).replace('.',',');
 const brl=v=>v===null||v===undefined||!Number.isFinite(v)?'—':'R$ '+G.fmt(v,2);
 const dataBr=s=>s?s.split('-').reverse().join('/'):'—';
@@ -16,7 +16,7 @@ const usinaById=id=>data.usinas.find(u=>u.id===id),chamadoById=id=>data.chamados
 /* ---------- Sessão ---------- */
 async function boot(){const g=++generation;$('loading').hidden=false;$('auth').hidden=true;try{
  if(!window.supabase)await lib('a conexão IG Base',['https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js','https://unpkg.com/@supabase/supabase-js@2/dist/umd/supabase.js'],()=>!!window.supabase?.createClient);
- if(!db){db=supabase.createClient('https://zhkolwskpqhlovvdrbmv.supabase.co','sb_publishable_3bqhMMM6CndF6MKl5N1FoA_GaS_mq7E');db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT')activate(null);else if((ev==='SIGNED_IN'||ev==='TOKEN_REFRESHED')&&s?.user?.id!==user?.id)setTimeout(()=>activate(s?.user||null),0);});}
+ if(!db){db=supabase.createClient('https://zhkolwskpqhlovvdrbmv.supabase.co','sb_publishable_3bqhMMM6CndF6MKl5N1FoA_GaS_mq7E');db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){window.IGHistorico?.limpar();activate(null);}else if((ev==='SIGNED_IN'||ev==='TOKEN_REFRESHED')&&s?.user?.id!==user?.id)setTimeout(()=>activate(s?.user||null),0);});}
  const r=await timeout(db.auth.getSession());if(g!==generation)return;if(r.error)throw r.error;await activate(r.data.session?.user||null);
 }catch(e){if(g!==generation)return;$('loading').hidden=true;$('auth').hidden=false;$('retry').hidden=false;notify(e.message||'Não foi possível conectar.','error');}}
 async function activate(next){if(next&&window.IGAccount&&IGAccount.bloquearSemAcesso&&await IGAccount.bloquearSemAcesso(db,next))return;const g=++generation;user=next;store=null;data=G.fresh();sel={chamado:null,usina:null};
@@ -47,12 +47,12 @@ function restaurarFoco(s){if(!s)return;const el=document.querySelector(s);if(el&
 /* ---------- Telas ---------- */
 const field=(label,attr,value,type='text',extra='')=>'<label>'+label+'<input '+attr+' type="'+type+'" value="'+esc(value??'')+'" '+extra+'></label>';
 /* 1.10.54 (pedido do usuário): mesmo modelo de tela do Solar Distribution (título por aba, lateral com modos e filtros, barra de salvar). */
-const TITULOS={painel:['Painel','Chamados em andamento, backups instalados e ressarcimento.'],chamado:['Chamado','Usina, testes e fotos, fabricante, backup e troca, num lugar só.'],usinas:['Usinas','ID no monitoramento, potência, fator e tarifa de cada usina.'],estoque:['Estoque de backup','Equipamentos de reserva para instalar em campo enquanto o fabricante troca.'],ajustes:['Ajustes','Carência, contagem do ressarcimento e modelos de equipamento.']};
+const TITULOS={painel:['Painel','Chamados em andamento, backups instalados e ressarcimento.'],chamado:['Chamado','Usina, testes e fotos, fabricante, backup e troca, num lugar só.'],usinas:['Usinas','ID no monitoramento, potência, fator e tarifa de cada usina.'],estoque:['Estoque de backup','Equipamentos de reserva para instalar em campo enquanto o fabricante troca.'],historico:['Histórico','Todos os chamados por cliente, abertos e concluídos, no mesmo modelo do Solar Organization.'],ajustes:['Ajustes','Carência, contagem do ressarcimento e modelos de equipamento.']};
 function renderHeading(){const t=tab();if(!user){$('g-title').textContent='Solar Replacement';$('g-subtitle').textContent='Garantias, trocas e estoque de backup dos equipamentos solares.';return;}$('g-title').textContent=TITULOS[t][0];$('g-subtitle').textContent=TITULOS[t][1];}
 function render(){clearTimeout(renderTimer);const foco=focoAtual();const t=tab();renderHeading();
  for(const a of document.querySelectorAll('[data-tab]')){if(a.dataset.tab===t)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');}
  for(const s of document.querySelectorAll('[data-page]'))s.hidden=s.dataset.page!==t;if(!user||!store)return;
- renderSide();({painel:renderPainel,chamado:renderChamado,usinas:renderUsinas,estoque:renderEstoque,ajustes:renderAjustes})[t]();restaurarFoco(foco);}
+ renderSide();({painel:renderPainel,chamado:renderChamado,usinas:renderUsinas,estoque:renderEstoque,historico:renderHistorico,ajustes:renderAjustes})[t]();restaurarFoco(foco);}
 const pillEtapa=ch=>{const n=G.etapa(ch);return '<span class="g-pill e'+n+'">'+n+' · '+esc(G.etapaNome(n))+'</span>';};
 let sideMode='chamados';const sideFiltro={situacao:'andamento',ordem:'recentes'};
 const SIDE_TXT={chamados:['Buscar usina, serial ou nº do caso','+ Novo chamado','Chamados'],usinas:['Buscar ID, usina ou cliente','+ Nova usina','Usinas'],estoque:['Buscar serial ou modelo','+ Novo backup','Equipamentos de backup']};
@@ -80,10 +80,23 @@ function acoesChamados(abertos){const livres=data.equipamentos.filter(e=>e.statu
   if(n===4)out.push({p:1,c,txt:'Concluir a troca: chamado '+nome,dica:'A peça nova já chegou ao depósito.'});
   if(!(c.fotos||[]).length&&n<5)out.push({p:4,c,txt:'Anexar as fotos: chamado '+nome,dica:'O fabricante pede fotos do equipamento e o print do monitoramento.'});}
  return out.sort((a,b)=>a.p-b.p||(b.c.numero-a.c.numero));}
+/* 1.10.101 (Iogo, 18/12/2026): histórico no padrão do Solar Organization (shared/historico.js): um cartão por chamado,
+   agrupado por cliente da usina, com busca, cliente atual ou todos, ordenar e mais filtros (mês de abertura). */
+function renderHistorico(){const host=document.querySelector('[data-page=historico]'),chave=n=>String(n||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().trim()||'sem-cliente';
+ const atualCh=chamadoById(sel.chamado),atualUs=usinaById(atualCh?.usinaId||sel.usina),atual=atualUs&&String(atualUs.cliente||'').trim()?{id:chave(atualUs.cliente),nome:atualUs.cliente}:null;
+ const itens=data.chamados.map(ch=>{const us=usinaById(ch.usinaId),cli=String(us?.cliente||'').trim()||'Sem cliente',n=G.etapa(ch),d=ch.datas||{};
+  return {id:ch.id,clienteId:chave(us?.cliente),clienteNome:cli,busca:[us?.idMonitoramento,us?.nome,ch.serialDefeito,ch.serialNovo,ch.serialBackup,ch.marca,ch.modelo,ch.casoFabricante,'nº '+ch.numero],
+   referencia:d.abertura||'',salvoEm:d.conclusao||d.deposito||d.backup||d.caso||d.abertura,tipo:n>=5?'concluido':'andamento',
+   titulo:cli+' — Chamado nº '+ch.numero+' — '+G.etapaNome(n),salvoRotulo:'Última etapa em',
+   linhas:['Usina: '+esc(us?(us.idMonitoramento||us.nome||'sem ID'):'não informada')+(ch.marca||ch.modelo?' · '+esc([ch.marca,ch.modelo].filter(Boolean).join(' ')):''),
+    'Serial com defeito: '+esc(ch.serialDefeito||'—')+(ch.serialBackup?' · backup '+esc(ch.serialBackup):'')+(ch.serialNovo?' · novo '+esc(ch.serialNovo):''),
+    'Abertura '+dataBr(d.abertura)+(d.caso?' · caso no fabricante '+dataBr(d.caso)+(ch.casoFabricante?' ('+esc(ch.casoFabricante)+')':''):'')+(d.backup?' · backup '+dataBr(d.backup):'')+(d.conclusao?' · <span class="igh-ok">troca concluída '+dataBr(d.conclusao)+'</span>':'')],
+   acoes:[{rotulo:'Abrir chamado',estilo:'primary',attrs:{'data-action':'abrir-chamado','data-rp-chamado':ch.id}},{rotulo:'Excluir',estilo:'danger',attrs:{'data-action':'excluir-chamado','data-rp-chamado':ch.id}}]};});
+ IGHistorico.render(host,{id:'replacement',itemNome:['chamado','chamados'],cliente:atual,itens,refRotulo:'Mês de abertura',tipos:[['','Todos'],['andamento','Em andamento'],['concluido','Concluídos']],buscaPlaceholder:'Cliente, usina, serial ou nº do chamado',vazio:'Nenhum chamado ainda. Abra um em "Chamado".'});}
 function renderPainel(){const host=document.querySelector('[data-page=painel]'),abertos=data.chamados.filter(c=>G.etapa(c)<5);
  const metric=(k,v)=>'<div class="metric"><span>'+k+'</span><strong>'+v+'</strong></div>',porEtapa=n=>abertos.filter(c=>G.etapa(c)===n).length;
  /* Primeira vez: três passos, em vez de um painel de zeros. */
- if(!data.chamados.length){const T='<svg class="igi" width="40" height="40" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.100#troca"/></svg>';
+ if(!data.chamados.length){const T='<svg class="igi" width="40" height="40" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.101#troca"/></svg>';
   host.innerHTML='<div class="panel g-comeco">'+T+'<h2>Comece em três passos</h2><ol class="g-passos"><li class="'+(data.usinas.length?'feito':'')+'"><strong>Cadastre a usina</strong> pelo ID do monitoramento (ex.: IOGO/EMA). '+(data.usinas.length?'<span class="tiny">Feito: '+data.usinas.length+(data.usinas.length>1?' usinas':' usina')+'.</span>':'<button type="button" class="link" data-action="nova-usina">Cadastrar usina →</button>')+'</li><li><strong>Abra o chamado</strong> do equipamento com defeito. <button type="button" class="link" data-action="novo-chamado">Abrir chamado →</button></li><li><strong>Tire as fotos</strong> no próprio chamado: equipamento, etiqueta do serial e print do monitoramento.</li></ol><p class="hint">O site conta os dias parados e calcula o ressarcimento sozinho a partir da data da visita.</p></div>';return;}
  const rs=abertos.map(c=>({c,r:G.ressarcimento(c,data,usinaById(c.usinaId))})),aReceber=rs.reduce((t,x)=>t+(x.r.valor||0),0);
  const semBackup=rs.filter(x=>G.etapa(x.c)<=2),porDia=semBackup.reduce((t,x)=>t+(x.r.perdaDia!=null&&x.r.tarifa!=null?x.r.perdaDia*x.r.tarifa:0),0),maisAntigo=rs.reduce((m,x)=>Math.max(m,x.r.parados||0),0);
@@ -96,7 +109,7 @@ function renderPainel(){const host=document.querySelector('[data-page=painel]'),
  host.innerHTML=h;}
 
 function renderChamado(){const host=document.querySelector('[data-page=chamado]'),ch=chamadoById(sel.chamado);
- if(!ch){host.innerHTML='<div class="panel empty-state"><svg class="igi" width="40" height="40" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.100#troca"/></svg><h2>Nenhum chamado aberto</h2><p class="muted">Abra um chamado para cada equipamento com defeito. Tudo fica ligado ao ID da usina no monitoramento.</p><div class="actions"><button class="primary" data-action="novo-chamado">+ Novo chamado</button></div></div>';return;}
+ if(!ch){host.innerHTML='<div class="panel empty-state"><svg class="igi" width="40" height="40" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.101#troca"/></svg><h2>Nenhum chamado aberto</h2><p class="muted">Abra um chamado para cada equipamento com defeito. Tudo fica ligado ao ID da usina no monitoramento.</p><div class="actions"><button class="primary" data-action="novo-chamado">+ Novo chamado</button></div></div>';return;}
  const us=usinaById(ch.usinaId),r=G.ressarcimento(ch,data,us),n=G.etapa(ch),m=modeloById(ch.modeloId),porEntrada=G.potenciaPorEntrada(m||{potenciaKw:ch.potenciaKw,entradas:1});
  const pot=G.num(ch.potenciaKw),afet=G.num(ch.potenciaAfetadaKw),modo=afet===null?'':pot!==null&&Math.abs(afet-pot)<1e-6?'total':porEntrada!==null&&Math.abs(afet-porEntrada)<1e-6&&(m&&m.entradas>1)?'entrada':'outra';
  const disponiveis=data.equipamentos.filter(e=>e.status==='BACKUP_DISPONIVEL');
@@ -171,7 +184,7 @@ async function enviarFotos(files,tipo){const ch=chamadoById(sel.chamado);if(!ch|
 async function apagarFotos(paths){if(!paths.length||!db)return;try{await db.storage.from(BUCKET).remove(paths);}catch(e){}for(const p of paths)urlsFotos.delete(p);}
 
 function renderUsinas(){const host=document.querySelector('[data-page=usinas]'),us=usinaById(sel.usina);
- let h='<div class="panel"><div class="section-title"><h2><svg class="igi" width="22" height="22" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.100#usina"/></svg> Usinas</h2><button class="primary" data-action="nova-usina">+ Nova usina</button></div>'+(data.usinas.length?'<div class="table-wrap"><table class="g-table"><thead><tr><th>ID no monitoramento</th><th>Usina / cliente</th><th>kWp</th><th>Fator</th><th>Tarifa</th><th>Chamados</th></tr></thead><tbody>'+data.usinas.map(u=>'<tr data-usina-sel="'+esc(u.id)+'" class="g-linha'+(u.id===sel.usina?' ativa':'')+'"><td><strong>'+esc(u.idMonitoramento||'—')+'</strong></td><td>'+esc(u.nome||'—')+'<div class="tiny">'+esc(u.cliente||'')+'</div></td><td>'+G.fmt(G.num(u.kwp),2)+'</td><td>'+G.fmt(G.num(u.fator),2)+'</td><td>'+(u.tarifa!=null?'R$ '+G.fmt(G.num(u.tarifa),4):'—')+'</td><td>'+data.chamados.filter(c=>c.usinaId===u.id).length+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Nenhuma usina cadastrada. O ID no monitoramento (ex.: IOGO/EMA) é o que liga chamados, etiquetas e relatórios.</p>')+'</div>';
+ let h='<div class="panel"><div class="section-title"><h2><svg class="igi" width="22" height="22" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.101#usina"/></svg> Usinas</h2><button class="primary" data-action="nova-usina">+ Nova usina</button></div>'+(data.usinas.length?'<div class="table-wrap"><table class="g-table"><thead><tr><th>ID no monitoramento</th><th>Usina / cliente</th><th>kWp</th><th>Fator</th><th>Tarifa</th><th>Chamados</th></tr></thead><tbody>'+data.usinas.map(u=>'<tr data-usina-sel="'+esc(u.id)+'" class="g-linha'+(u.id===sel.usina?' ativa':'')+'"><td><strong>'+esc(u.idMonitoramento||'—')+'</strong></td><td>'+esc(u.nome||'—')+'<div class="tiny">'+esc(u.cliente||'')+'</div></td><td>'+G.fmt(G.num(u.kwp),2)+'</td><td>'+G.fmt(G.num(u.fator),2)+'</td><td>'+(u.tarifa!=null?'R$ '+G.fmt(G.num(u.tarifa),4):'—')+'</td><td>'+data.chamados.filter(c=>c.usinaId===u.id).length+'</td></tr>').join('')+'</tbody></table></div>':'<p class="muted">Nenhuma usina cadastrada. O ID no monitoramento (ex.: IOGO/EMA) é o que liga chamados, etiquetas e relatórios.</p>')+'</div>';
  if(us){const id='data-us-id="'+esc(us.id)+'"';h+='<section class="panel"><h2>'+esc(us.idMonitoramento||'Nova usina')+'</h2><div class="settings-grid">'+
   field('ID da usina no monitoramento','data-us="idMonitoramento" '+id,us.idMonitoramento,'text','placeholder="ex.: IOGO/EMA"')+field('Nome da usina','data-us="nome" '+id,us.nome)+field('Cliente','data-us="cliente" '+id,us.cliente)+field('Marca dos equipamentos','data-us="marca" '+id,us.marca,'text','placeholder="ex.: APsystems"')+
   field('Potência da usina (kWp)','data-us="kwp" '+id,val(us.kwp),'text','inputmode="decimal"')+field('Fator de geração (kWh/kWp/dia)','data-us="fator" '+id,val(us.fator),'text','inputmode="decimal" placeholder="'+esc(val(data.config.fatorPadrao))+' (padrão)"')+field('Tarifa (R$/kWh, com impostos)','data-us="tarifa" '+id,val(us.tarifa),'text','inputmode="decimal" placeholder="ex.: 1,15"')+
@@ -218,9 +231,10 @@ document.addEventListener('click',e=>{if(!store)return;const iu=e.target.closest
  const se=e.target.closest('[data-side-estoque]');if(se){if(tab()!=='estoque')location.hash='estoque';else render();return;}
  if(e.target.closest('[data-side-limpar]')){sideFiltro.situacao='andamento';sideFiltro.ordem='recentes';renderSide();return;}
  const pot=e.target.closest('[data-potencia]');if(pot){const ch=chamadoById(sel.chamado),m=ch&&modeloById(ch.modeloId);if(!ch)return;ch.potenciaAfetadaKw=pot.dataset.potencia==='total'?G.num(ch.potenciaKw):G.potenciaPorEntrada(m);mudou();return;}
- const b=e.target.closest('[data-action]');if(!b)return;const a=b.dataset.action,ch=chamadoById(sel.chamado);
+ const b=e.target.closest('[data-action]');if(!b)return;if(b.dataset.rpChamado)sel.chamado=b.dataset.rpChamado;const a=b.dataset.action,ch=chamadoById(sel.chamado);
  try{
   if(a==='novo-chamado'){novoChamado();return;}
+  if(a==='abrir-chamado'){if(tab()!=='chamado')location.hash='chamado';else render();return;}
   if(a==='apagar-foto'&&ch){const f=(ch.fotos||[]).find(x=>x.id===b.dataset.foto);if(!f||!confirm('Apagar esta foto do chamado?'))return;ch.fotos=ch.fotos.filter(x=>x.id!==f.id);apagarFotos([f.path]);notify('Foto apagada.');mudou();return;}
   if(a==='nova-usina'){e.preventDefault();const u=G.usina();data.usinas.push(u);sel.usina=u.id;if(tab()!=='usinas')location.hash='usinas';mudou();setTimeout(()=>document.querySelector('[data-us="idMonitoramento"]')?.focus(),60);return;}
   if(a==='excluir-usina'){const u=usinaById(sel.usina);if(!u)return;if(data.chamados.some(c=>c.usinaId===u.id)){notify('Esta usina tem chamados. Exclua ou troque a usina dos chamados antes.','warn');return;}if(!confirm('Excluir a usina '+(u.idMonitoramento||u.nome||'')+'?'))return;data.usinas=data.usinas.filter(x=>x.id!==u.id);sel.usina=data.usinas[0]?.id||null;mudou();return;}

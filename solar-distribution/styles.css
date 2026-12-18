@@ -200,10 +200,8 @@ a.button.primary{background:var(--green);color:#fff}
 .dist-editar-dados>summary::marker{content:''}
 .dist-editar-dados>summary .igi{margin-right:8px}
 .dist-editar-dados[open]>summary{background:#f0f6ed}
-.dist-hist-acoes{align-items:center;margin-bottom:10px}
-.dist-hist-item{display:flex;align-items:flex-start;gap:10px}
-.dist-hist-item>input{margin-top:14px;width:18px;height:18px;flex:none}
-.dist-hist-item>details{flex:1;min-width:0}
+.dist-hist-topo{margin:0 0 14px}.dist-hist-topo h2{margin:0 0 4px}
+.dist-base select{min-width:min(100%,320px)}
 .dist-ficha-panel .section-title{display:block}
 /* 1.10.57: "Comece por aqui" no painel geral. */
 .dist-comece{display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;border-left:4px solid #c98a1b}

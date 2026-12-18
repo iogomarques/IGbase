@@ -143,3 +143,6 @@ Fontes incluem jsDelivr, unpkg e cdnjs, conforme o carregador de cada fluxo; nã
 ## Como usar (1.10.15)
 
 `shared/como-usar.js` guarda o passo a passo de cada sistema (texto fixo, sem dados do usuário) e expõe `window.IGHelp.open(area)`. `shared/account.js` coloca o botão **Como usar** no topo do menu Minha conta (em `IGAccount.html`) e carrega o arquivo só no primeiro clique; o Solar Budget tem o botão direto no HTML do menu. Estilos em `shared/presentation.css` (`.ig-help`, `.help-*`). Ao mudar um fluxo de tela, atualize o texto correspondente nesse arquivo.
+
+## Histórico padrão (1.10.101)
+`shared/historico.js` + `shared/historico.css`: histórico no modelo do Solar Organization (busca por cliente, "Cliente selecionado / Todos", ordenar, "Mais filtros", marcar e excluir marcados, cartões com ações). Usado por Distribution (rateios), Budget (cotações), Replacement (chamados) e Monitoring (faturas em PDF). O Organization mantém o próprio código, que é o modelo. Cada subsite monta os itens e trata os cliques pelo próprio `data-action`. Testes em `tests/historico.test.cjs`.

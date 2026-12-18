@@ -199,26 +199,6 @@ test('unidade fora do rateio sai do cálculo e o pedido à Equatorial separa exc
  assert.deepEqual(p.exclusoes.map(x=>[x.nome,x.percentual]),[['Loja antiga',80]],'exclusão leva o % de hoje');
  antiga.foraDoRateio=false;c=E.calcular(d);assert.equal(E.pedidoEquatorial(d,c,us.id).exclusoes.length,0,'voltar ao rateio desfaz a exclusão');});
 
-/* 1.10.71: o mesmo cliente não pode ter dois rateios salvos no mesmo mês no histórico. */
-test('rateios do mesmo cliente no mesmo mês são achados para substituir; outro mês ou cliente não',()=>{
-  const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
-  const src=fs.readFileSync(path.join(__dirname,'../solar-distribution/app.js'),'utf8');
-  const ini=src.indexOf('function mesLocal('),fim=src.indexOf('function renderHistorico(');
-  assert.ok(ini>0&&fim>ini,'funções da regra encontradas');
-  const ctx=vm.createContext({data:{rateios:[
-    {id:'r1',clienteId:'c1',savedAt:new Date(2026,11,2,10).toISOString()},
-    {id:'r2',clienteId:'c1',savedAt:new Date(2026,11,4,10).toISOString()},
-    {id:'r3',clienteId:'c1',savedAt:new Date(2026,10,20,10).toISOString()},
-    {id:'r4',clienteId:'c2',savedAt:new Date(2026,11,3,10).toISOString()}]}});
-  vm.runInContext(src.slice(ini,fim),ctx);
-  const ids=vm.runInContext('rateiosMesmoMes("c1",new Date(2026,11,5,9)).map(r=>r.id).join(",")',ctx);
-  assert.equal(ids,'r2,r1','os dois de dezembro do c1, mais novo primeiro');
-  assert.equal(vm.runInContext('rateiosMesmoMes("c1",new Date(2027,0,5)).length',ctx),0);
-  const txt=vm.runInContext('textoRateioRepetido({nome:"Cliente"},rateiosMesmoMes("c1",new Date(2026,11,5)))',ctx);
-  assert.match(txt,/Já existem 2 rateios de Cliente/);
-});
-
-/* 1.10.91: faturas de meses diferentes ou com leitura incompleta não entram sem conferência. */
 test('conferência da leitura: mês do lançamento, mês diferente, incompleta, mais antiga e UC repetida',()=>{
  assert.equal(E.mesRef('NOV/2026'),202611);assert.equal(E.mesRef(null),null);assert.equal(E.mesRef('XYZ/2026'),null);assert.equal(E.mesTexto(202601),'JAN/2026');
  const u=(uc,ref,o={})=>({f:Object.assign({uc,referencia:ref,consumoMedio:300,fases:'MONO'},o),ehGeradora:false});
@@ -267,3 +247,32 @@ test('1.10.100 (Iogo, M2): geração nova empurra os meses antigos; fatura do me
  assert.deepEqual(E.empurrarGeracao([null,null,null],3150,false),[3150,null,null]);
  assert.deepEqual(E.empurrarGeracao(undefined,3150,false),[3150,null,null]);
  assert.deepEqual(E.empurrarGeracao([3000],3150,false),[3150,3000,null]);});
+
+test('1.10.101: base do consumo por cliente (mês da fatura, 3, 6 ou 13 meses) nas unidades e na geradora',()=>{const d=E.fresh();const cli=E.cliente('C');d.clientes=[cli];
+ const u=E.usina('G');Object.assign(u,{clienteId:cli.id,geracaoMeses:[3150,3000,2900],fonteGeracao:'media3',mediaInjecao13:95.69,mediaRede13:1761.23,injecao3:69.33,consumoGeradora:2311.33,minimoGeradora:100,
+  historicoGeradora:[{consumo:2240,injecao:79},{consumo:2500,injecao:60},{consumo:2194,injecao:69},{consumo:1000,injecao:200},{consumo:1000,injecao:200},{consumo:1000,injecao:200}]});d.usinas.push(u);
+ const x=E.unidade('U');Object.assign(x,{clienteId:cli.id,consumoMedio:225,consumoMes:648,historicoConsumo:[648,300,200,100,100,100,100],minimo:100,saldo:0,usinas:[u.id]});d.unidades.push(x);
+ /* sem escolha: como antes (unidade pela média da fatura, geradora pelo período da conta) */
+ assert.equal(E.baseCliente(d,cli.id),null);assert.equal(E.consumoConsiderado(x,d),225);assert.equal(E.periodoUsina(d,u),3);
+ cli.baseConsumo='mes';assert.equal(E.consumoConsiderado(x,d),648);assert.equal(E.necessidade(x,d),548);assert.equal(E.periodoUsina(d,u),1);
+ let en=E.energiaUsina(u,E.periodoUsina(d,u));assert.equal(en.bruta,3150);assert.equal(en.injecao,79);assert.equal(en.consumoRede,2240);assert.equal(en.periodoUsado,1);
+ let r=E.calcular(d);assert.equal(Math.round(r.deficit),548+Math.round(3150-79+2140-3150));
+ cli.baseConsumo='3';assert.equal(E.consumoConsiderado(x,d),round(1148/3));en=E.energiaUsina(u,3);assert.equal(en.bruta,(3150+3000+2900)/3);
+ cli.baseConsumo='6';assert.equal(E.consumoConsiderado(x,d),round(1448/6));en=E.energiaUsina(u,E.periodoUsina(d,u));assert.equal(en.periodoUsado,6);assert.equal(en.injecao,round(808/6));
+ cli.baseConsumo='13';assert.equal(E.consumoConsiderado(x,d),225);assert.equal(E.energiaUsina(u,E.periodoUsina(d,u)).injecao,95.69);
+ /* fatura lançada antes, sem os meses: usa a média da fatura e avisa */
+ cli.baseConsumo='3';delete x.historicoConsumo;const nb=E.consumoNaBase(x,'3');assert.equal(nb.valor,225);assert.equal(nb.semDados,true);
+ /* ajuste manual continua somando sobre a base */
+ cli.baseConsumo='mes';x.consumoAjuste=-48;assert.equal(E.consumoConsiderado(x,d),600);});
+function round(v){return Math.round(v*100)/100;}
+
+test('1.10.101: o saldo projetado de cada unidade usa a base do cliente (consumo do mês)',()=>{const d=E.fresh();const cli=E.cliente('C');cli.baseConsumo='mes';d.clientes=[cli];
+ const u=E.usina('G');Object.assign(u,{clienteId:cli.id,geracaoMeses:[1000],fonteGeracao:'media3',minimoGeradora:0});d.usinas.push(u);
+ const x=E.unidade('U');Object.assign(x,{clienteId:cli.id,consumoMedio:225,consumoMes:648,minimo:100,saldo:0,usinas:[u.id]});d.unidades.push(x);
+ const r=E.calcular(d),pu=r.unidades.find(z=>z.id===x.id);assert.equal(pu.consumo,648);assert.equal(Math.round(pu.projetado),1000-548);});
+
+test('revisão M1: unidade só com o consumo do mês (base mês) não fica pendente de consumo',()=>{const d=E.fresh();const cli=E.cliente('C');cli.baseConsumo='mes';d.clientes=[cli];
+ const u=E.usina('G');Object.assign(u,{clienteId:cli.id,geracaoMeses:[1000],fonteGeracao:'media3',minimoGeradora:0});d.usinas.push(u);
+ const x=E.unidade('U');Object.assign(x,{clienteId:cli.id,consumoMedio:null,consumoMes:400,minimo:100,usinas:[u.id]});d.unidades.push(x);
+ assert.ok(!E.resumoCliente(d,E.calcular(d),cli.id).pendencias.some(p=>p.etapa==='dados'&&p.unidadeId===x.id));
+ cli.baseConsumo="13";assert.ok(E.resumoCliente(d,E.calcular(d),cli.id).pendencias.some(p=>p.etapa==='dados'&&p.unidadeId===x.id));});
