@@ -19,7 +19,7 @@ async function boot(){const g=++generation;$('loading').hidden=false;$('auth').h
  if(!db){db=supabase.createClient('https://zhkolwskpqhlovvdrbmv.supabase.co','sb_publishable_3bqhMMM6CndF6MKl5N1FoA_GaS_mq7E');db.auth.onAuthStateChange((ev,s)=>{if(ev==='SIGNED_OUT'){window.IGHistorico?.limpar();activate(null);}else if((ev==='SIGNED_IN'||ev==='TOKEN_REFRESHED')&&s?.user?.id!==user?.id)setTimeout(()=>activate(s?.user||null),0);});}
  const r=await timeout(db.auth.getSession());if(g!==generation)return;if(r.error)throw r.error;await activate(r.data.session?.user||null);
 }catch(e){if(g!==generation)return;$('loading').hidden=true;$('auth').hidden=false;$('retry').hidden=false;notify(e.message||'Não foi possível conectar.','error');}}
-async function activate(next){if(next&&window.IGAccount&&IGAccount.bloquearSemAcesso&&await IGAccount.bloquearSemAcesso(db,next))return;const g=++generation;user=next;store=null;data=G.fresh();importacao=null;sel={chamado:null,usina:null};
+async function activate(next){if(next&&window.IGAccount&&IGAccount.bloquearSemAcesso&&await IGAccount.bloquearSemAcesso(db,next))return;const g=++generation;user=next;store=null;data=G.fresh();importacao=null;urlsFotos.clear();sel={chamado:null,usina:null};
  $('loading').hidden=!!user;$('auth').hidden=!!user;$('workspace').hidden=true;$('budget-navigation').hidden=!user;$('side-panel').hidden=!user;$('g-account').innerHTML='';
  if(!user){$('loading').hidden=true;return;}
  let name=user.user_metadata?.username;try{const p=await timeout(db.from('perfis_usuario').select('username').eq('user_id',user.id).maybeSingle());name=p.data?.username||name;}catch(e){}
@@ -213,14 +213,16 @@ async function fotoParaPdf(f){const url=urlsFotos.get(f.path);if(!url)return nul
  const dataUrl=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result);r.onerror=no;r.readAsDataURL(blob);});
  const dim=await new Promise(ok=>{const i=new Image();i.onload=()=>ok({w:i.naturalWidth,h:i.naturalHeight});i.onerror=()=>ok({w:4,h:3});i.src=dataUrl;});
  return {tipo:TIPOS_FOTO[f.tipo]||'Foto',dataUrl,w:dim.w,h:dim.h};}
-async function gerarDossie(ch){await carregarJspdf();await carregarMiniaturas(ch);const fotos=[];let falhas=0;
+async function gerarDossie(ch){await carregarJspdf();for(const f of ch.fotos||[])urlsFotos.delete(f.path);await carregarMiniaturas(ch); /* revisão R2b: links novos (os assinados valem 1 h) */const fotos=[];let falhas=0;
  for(const f of ch.fotos||[]){try{const x=await fotoParaPdf(f);if(x)fotos.push(x);else falhas++;}catch(e){falhas++;}}
  if(falhas&&!fotos.length&&(ch.fotos||[]).length){notify('Não consegui baixar as fotos. Confira a conexão e tente de novo.','error');return;}
  const doc=SolarReplacementDocs.dossie({ch,us:usinaById(ch.usinaId),testes:G.TESTES,etapa:G.etapaNome(G.etapa(ch)),fotos});
  doc.save(nomeArquivo('Dossie garantia - chamado '+ch.numero+' - '+ch.serialDefeito)+'.pdf');notify(falhas?'Dossiê gerado sem '+falhas+' foto(s) que não baixaram.':'Dossiê gerado.',falhas?'warn':'success');}
 function itemEtiqueta(eq,ch,us){return {titulo:ch?'Chamado nº '+ch.numero:'Backup do estoque',serial:G.soSerial(eq?eq.serial:ch.serialDefeito),
  linhas:[[eq?eq.marca:ch.marca,eq?eq.modelo:ch.modelo].filter(Boolean).join(' '),us?'Usina '+(us.idMonitoramento||us.nome)+(us.cliente?' · '+us.cliente:''):'',ch?(ch.destino==='SUCATA'?'Destino: sucata':'Destino: garantia')+(ch.casoFabricante?' · caso '+ch.casoFabricante:''):'',ch&&ch.datas.deposito?'Depósito '+dataBr(ch.datas.deposito):'']};}
-async function gerarEtiquetas(itens,inicio,nome){await carregarJspdf();await carregarQr();SolarReplacementDocs.etiquetas(itens,inicio).save(nomeArquivo(nome)+'.pdf');notify(itens.length===1?'Etiqueta gerada.':itens.length+' etiquetas geradas.');}
+let gerandoEtiquetas=false;
+async function gerarEtiquetas(itens,inicio,nome){if(gerandoEtiquetas)return;gerandoEtiquetas=true;const bs=[...document.querySelectorAll('[data-action=etiqueta-chamado],[data-action=etiquetas-estoque]')];bs.forEach(b=>b.disabled=true); /* revisão M2 */
+ try{await carregarJspdf();await carregarQr();SolarReplacementDocs.etiquetas(itens,inicio).save(nomeArquivo(nome)+'.pdf');notify(itens.length===1?'Etiqueta gerada.':itens.length+' etiquetas geradas.');}finally{gerandoEtiquetas=false;bs.forEach(b=>b.disabled=false);}}
 /* Importação de planilha de garantias: lê, mostra o resumo e só grava quando a pessoa confirma. */
 let importacao=null;
 function importacaoHtml(){return '<section class="panel"><h2>Importar planilha de garantias</h2><p class="hint">XLSX ou CSV com uma linha de títulos. Colunas reconhecidas: Usina (ID do monitoramento ou nome), Cliente, Serial, Modelo, Data da visita, Caso, Data do caso, Depósito, Destino, Serial novo, Data da troca, Observações. Só a coluna Serial é obrigatória. Chamados com serial repetido ficam de fora.</p>'+
@@ -235,7 +237,7 @@ function linhasCsv(txt){const s=String(txt).replace(/^\ufeff/,''),prim=s.split(/
 async function lerPlanilha(file){if(!file)return;if(file.size>5*1024*1024){notify('Planilha acima de 5 MB.','error');return;}
  try{let linhas;if(/\.csv$/i.test(file.name)||file.type==='text/csv')linhas=linhasCsv(await file.text());
   else{/* o leitor do Budget devolve cada aba como texto: linhas por \n, células por \t */const abas=(await SolarBudgetXlsx.read(file)).map(x=>String(x.text||'').split('\n').map(r=>r.split('\t'))),aba=abas.find(rs=>rs.slice(0,20).some(r=>r.some(v=>/serial|s[eé]rie/i.test(v))))||abas[0];linhas=aba||[];}
-  const copia=G.clone(data),res=G.importarGarantias(copia,linhas);importacao={nome:file.name,copia,res,gen:generation};render();}
+  const copia=G.clone(data),res=G.importarGarantias(copia,linhas);importacao={nome:file.name,linhas,res,gen:generation};render();}
  catch(e){importacao=null;notify(e.message||'Não foi possível ler a planilha.','error');render();}}
 document.addEventListener('change',e=>{const t=e.target;if(t.dataset&&t.dataset.importarGarantias!==undefined&&store){const f=t.files&&t.files[0];t.value='';lerPlanilha(f);}});
 
@@ -275,7 +277,7 @@ document.addEventListener('click',e=>{if(!store)return;const iu=e.target.closest
   if(a==='etiquetas-estoque'){const l=data.equipamentos.filter(x=>x.backup&&G.serialValido(x.serial));if(!l.length){notify('Nenhum backup com serial válido no estoque.','warn');return;}gerarEtiquetas(l.map(x=>itemEtiqueta(x,null,usinaById(x.usinaId))),posicao('g-pos-estoque'),'Etiquetas backups').catch(err=>notify(err.message,'error'));return;}
   if(a==='modelo-garantias'){const csv='\ufeffUsina;Cliente;Serial;Modelo;Data da visita;Caso;Data do caso;Depósito;Destino;Serial novo;Data da troca;Observações\nIOGO;Fulano;703000123456;DS3-D;05/11/2026;RMA-123;06/11/2026;;Garantia;;;\n',u=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'})),l=document.createElement('a');l.href=u;l.download='modelo-garantias.csv';l.click();setTimeout(()=>URL.revokeObjectURL(u),1000);return;}
   if(a==='cancelar-importacao'){importacao=null;render();return;}
-  if(a==='confirmar-importacao'&&importacao){if(importacao.gen!==generation){importacao=null;render();return;}const r=importacao.res;data=importacao.copia;importacao=null;notify(r.novos+' chamado(s) importado(s).');mudou();return;}
+  if(a==='confirmar-importacao'&&importacao){if(importacao.gen!==generation){importacao=null;render();return;}/* revisão R2a: aplica sobre os dados de agora, não sobre a cópia de quando leu a planilha */const copia=G.clone(data),r=G.importarGarantias(copia,importacao.linhas);data=copia;importacao=null;notify(r.novos+' chamado(s) importado(s).');mudou();return;}
   if(a==='abrir-chamado'){if(tab()!=='chamado')location.hash='chamado';else render();return;}
   if(a==='apagar-foto'&&ch){const f=(ch.fotos||[]).find(x=>x.id===b.dataset.foto);if(!f||!confirm('Apagar esta foto do chamado?'))return;ch.fotos=ch.fotos.filter(x=>x.id!==f.id);apagarFotos([f.path]);notify('Foto apagada.');mudou();return;}
   if(a==='nova-usina'){e.preventDefault();const u=G.usina();data.usinas.push(u);sel.usina=u.id;if(tab()!=='usinas')location.hash='usinas';mudou();setTimeout(()=>document.querySelector('[data-us="idMonitoramento"]')?.focus(),60);return;}

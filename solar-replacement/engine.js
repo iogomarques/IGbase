@@ -98,7 +98,8 @@ function importarGarantias(d,linhas){const res={novos:0,usinasNovas:0,trocas:0,i
  if(ih<0)throw Error('Não achei a coluna do serial. A primeira linha precisa ter os títulos, por exemplo: Usina, Serial, Modelo, Abertura.');
  const existe=new Set(d.chamados.map(c=>soSerial(c.serialDefeito)).filter(Boolean));
  for(let i=ih+1;i<linhas.length;i++){const l=linhas[i]||[],pega=k=>mapa[k]===undefined?'':String(l[mapa[k]]??'').trim();
-  if(!l.some(v=>String(v??'').trim()))continue;const n=i+1,s=soSerial(pega('serial'));
+  if(!l.some(v=>String(v??'').trim()))continue;const n=i+1,bruto=pega('serial'),s=soSerial(bruto);
+  if(/^\d+([.,]\d+)?e[+]?\d+$/i.test(bruto.replace(/\s/g,''))){res.ignorados.push({linha:n,motivo:'serial em notação científica ('+bruto+'): formate a coluna como texto na planilha e exporte de novo'});continue;} /* revisão M3 */
   if(s.length<12||s.length>15){res.ignorados.push({linha:n,motivo:'serial com '+s.length+' dígitos (o esperado é de 12 a 15)'});continue;}
   if(existe.has(s)){res.ignorados.push({linha:n,motivo:'já existe um chamado com o serial '+s});continue;}
   const nomeUs=pega('usina');let us=null;

@@ -59,3 +59,12 @@ test('1.10.105: importar planilha de garantias', () => {
   assert.throws(() => G.importarGarantias(d, [['nada', 'aqui']]), /coluna do serial/);
   G.validate(d);
 });
+
+test('1.10.105 (revisão M3): serial em notação científica do Excel fica de fora com o motivo', () => {
+  const G = require('../solar-replacement/engine.js');
+  const d = G.fresh();
+  const r = G.importarGarantias(d, [['Serial'], ['7,03E+11'], ['7.03e11'], ['703000123456']]);
+  assert.equal(r.novos, 1);
+  assert.deepEqual(r.ignorados.map((x) => x.linha), [2, 3]);
+  assert.match(r.ignorados[0].motivo, /notação científica/);
+});

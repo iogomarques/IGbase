@@ -3123,7 +3123,7 @@ function renderHistorico(){
 /* 1.10.105: e-mails para o envio das faturas. Mostra os clientes sem e-mail no cadastro e deixa preencher todos de uma vez. */
 var EMAIL_VALIDO=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
 function emailsFaltandoHtml(){
-  var faltam=(state.clients||[]).filter(function(c){ return !String(c.email||'').trim(); }).sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'); });
+  var faltam=(state.clients||[]).filter(function(c){ return !c.arquivado && !String(c.email||'').trim(); }) /* revisão M1: arquivados ficam de fora */.sort(function(a,b){ return String(a.nome||'').localeCompare(String(b.nome||''),'pt-BR'); });
   if(!faltam.length) return '';
   return '<details class="panel emails-faltando"><summary><strong>'+faltam.length+(faltam.length===1?' cliente sem e-mail':' clientes sem e-mail')+'</strong> para o envio das faturas. Preencher agora</summary>'+
     '<p class="hint">Preencha os que souber e clique em Salvar. Quem ficar em branco continua sem e-mail.</p><div class="emails-faltando-lista">'+
