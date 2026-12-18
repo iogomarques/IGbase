@@ -241,3 +241,29 @@ test('1.10.99: geradora que consome mais do que gera entra no que falta (caso re
  const r=E.calcular(d);assert.equal(Math.round(r.deficit),1691);const al=r.alertas.find(a=>/não atendem/.test(a.texto));assert.match(al.texto,/125 das unidades e 1\.?566 da própria geradora/);
  /* geradora com sobra: nada muda */
  u.geracaoMeses=[6000];u.mediaInjecao13=4000;const r2=E.calcular(d);assert.equal(E.energiaUsina(u,13).faltaGeradora,0);assert.ok(r2.deficit<=0.5);});
+
+test('1.10.100: geração de 1 ou 2 meses usa a injeção e a rede dos mesmos meses da fatura (3 ou 13 meses)',()=>{const u=E.usina('G');
+ Object.assign(u,{geracaoMeses:[3150],fonteGeracao:'media3',mediaInjecao13:95.69,mediaRede13:1761.23,injecao3:69.33,consumoGeradora:2311.33,minimoGeradora:100,
+  historicoGeradora:[{consumo:900,injecao:150},{consumo:2500,injecao:40},{consumo:3534,injecao:18}]});
+ for(const p of [3,13]){const en=E.energiaUsina(u,p);assert.equal(en.alinhado,1);assert.equal(en.injecao,150);assert.equal(en.consumoRede,900);assert.equal(en.autoconsumo,3000);assert.equal(en.rede,800);assert.equal(en.faltaGeradora,650);}
+ u.geracaoMeses=[3150,3050];let en=E.energiaUsina(u,13);assert.equal(en.alinhado,2);assert.equal(en.injecao,95);assert.equal(en.consumoRede,1700);assert.equal(en.bruta,3100);
+ /* 3 meses: nada muda (média de 3 ou de 13, como antes) */
+ u.geracaoMeses=[3150,3050,2950];en=E.energiaUsina(u,13);assert.equal(en.alinhado,null);assert.equal(en.injecao,95.69);assert.equal(E.energiaUsina(u,3).injecao,69.33);
+ /* usina lançada antes, sem os meses guardados: fica a média e avisa */
+ u.geracaoMeses=[3150];delete u.historicoGeradora;en=E.energiaUsina(u,13);assert.equal(en.alinhado,null);assert.equal(en.semMesesFatura,true);assert.equal(en.injecao,95.69);
+ /* fonte "fatura" e estimada: não se aplica */
+ u.historicoGeradora=[{consumo:900,injecao:150}];u.fonteGeracao='fatura';assert.equal(E.energiaUsina(u,3).alinhado,null);});
+
+test('1.10.100 (revisão R2): sobra de uma usina não esconde a falta da outra geradora; falta = unidades + geradora',()=>{const d=E.fresh();
+ const g1=E.usina('G1');Object.assign(g1,{geracaoMeses:[1000],fonteGeracao:'media3',injecao3:0,consumoGeradora:1500,minimoGeradora:0});
+ const g2=E.usina('G2');Object.assign(g2,{geracaoMeses:[2000],fonteGeracao:'media3',injecao3:2000,consumoGeradora:0,minimoGeradora:0});d.usinas.push(g1,g2);
+ const x=E.unidade('U');Object.assign(x,{consumoMedio:1100,minimo:100,saldo:0,usinas:[g1.id,g2.id]});d.unidades.push(x);
+ const r=E.calcular(d),s=r.sistemas[0];assert.equal(s.faltaUnidades,0);assert.equal(Math.round(s.faltaGeradora),1500);assert.equal(Math.round(s.deficit),1500);
+ assert.match(r.alertas.find(a=>/não atendem/.test(a.texto)).texto,/faltam 1\.?500 kWh\/mês \(0 das unidades e 1\.?500 da própria geradora/);});
+
+test('1.10.100 (Iogo, M2): geração nova empurra os meses antigos; fatura do mesmo mês só troca o mais recente',()=>{
+ assert.deepEqual(E.empurrarGeracao([3000,2900,2800],3150,false),[3150,3000,2900]);
+ assert.deepEqual(E.empurrarGeracao([3000,2900,2800],3150,true),[3150,2900,2800]);
+ assert.deepEqual(E.empurrarGeracao([null,null,null],3150,false),[3150,null,null]);
+ assert.deepEqual(E.empurrarGeracao(undefined,3150,false),[3150,null,null]);
+ assert.deepEqual(E.empurrarGeracao([3000],3150,false),[3150,3000,null]);});
