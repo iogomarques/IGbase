@@ -392,7 +392,7 @@
     ]);
     if (minha !== vez) return;
     const nome = perfil.data?.username || user.user_metadata?.username;
-    $('#conta').innerHTML = IGAccount.html(nome, '<button type="button" id="ajustes">Configurações</button><a href="/#configuracoes">Configurações da conta no IG Base</a><button type="button" id="sair">Sair da conta</button>');
+    $('#conta').innerHTML = IGAccount.html(nome, '<button type="button" id="ajustes">Configurações</button><button type="button" id="sair">Sair da conta</button>');
     $('#ajustes').onclick = () => IGAccount.openSettings(nome, 'solar-monitoring');
     $('#sair').onclick = () => db.auth.signOut();
     if (acesso.error) { // revisão R4: sem resposta da permissão, não monta o painel
@@ -400,7 +400,9 @@
       mostrar('recado', 'Não foi possível conferir sua permissão. Confira sua internet e tente de novo.');
       return;
     }
-    if (!acesso.data || (!acesso.data.admin && !acesso.data.monitoramento)) {
+    const ve = !!(acesso.data && (acesso.data.admin || acesso.data.monitoramento));
+    try { localStorage.setItem('igbase:ve-monitoramento', ve ? '1' : '0'); } catch { /* sem armazenamento: o menu mostra o link */ }
+    if (!ve) {
       mostrar('recado', 'Sua conta ainda não pode ver o Solar Monitoring. Peça ao administrador da IG Solar para liberar.');
       return;
     }

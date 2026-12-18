@@ -20,8 +20,10 @@ document.addEventListener('auxclick',e=>{const a=e.target.closest&&e.target.clos
 document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const a=e.target.closest&&e.target.closest('a[data-ig-href]');if(a&&e.target===a){e.preventDefault();a.click();}});
 
 /* ---------- 2. Menu de sistemas junto ao logo ---------- */
+/* 1.10.93 (UX2): o Hub e o Monitoring anotam se a conta pode ver o Monitoring; sem anotação, o link aparece. */
+function semMonitoring(){try{return localStorage.getItem('igbase:ve-monitoramento')==='0';}catch(e){return false;}}
 function menu(){const d=document.createElement('details');d.className='ig-sistemas';const atual=SISTEMAS.filter(([p])=>p!=='/'&&location.pathname.startsWith(p)).map(([p])=>p)[0]||'';
- d.innerHTML='<summary aria-label="Ir para outro sistema">Sistemas <span aria-hidden="true">▾</span></summary><nav aria-label="Sistemas do IG Base">'+SISTEMAS.map(([p,n])=>'<a href="'+p+'"'+(p===atual?' aria-current="page"':'')+'>'+esc(n)+'</a>').join('')+'</nav>';
+ d.innerHTML='<summary aria-label="Ir para outro sistema">Sistemas <span aria-hidden="true">▾</span></summary><nav aria-label="Sistemas do IG Base">'+SISTEMAS.filter(([p])=>p!=='/solar-monitoring/'||semMonitoring()!==true).map(([p,n])=>'<a href="'+p+'"'+(p===atual?' aria-current="page"':'')+'>'+esc(n)+'</a>').join('')+'</nav>';
  prepararTudo(d);return d;}
 function instalarMenu(){if(naInicial)return;for(const b of document.querySelectorAll('.brand,.ig-brand')){const caixa=b.matches('a')?b.parentElement:b;if(!caixa||caixa.querySelector(':scope > .ig-sistemas'))continue;const m=menu();if(b.matches('a'))b.after(m);else b.append(m);}}
 document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.ig-sistemas[open]'))if(!d.contains(e.target))d.open=false;});

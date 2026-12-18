@@ -5,8 +5,8 @@
  const GUIDES=[
   {id:'hub',nome:'IG Base (início)',link:'/',intro:'A página inicial reúne todos os sistemas. Uma única conta vale para todos eles.',grupos:[
    {titulo:'Primeiros passos',passos:[
-    ['Entre na sua conta','Na página inicial, entre com seu e-mail (ou nome de usuário) e senha. Depois de entrar, a mesma conta abre o Solar Organization, o Solar Budget, o Solar Distribution e o cadastro de Empresas, sem novo login.'],
-    ['Escolha a ferramenta','Clique no cartão do sistema que quer usar: Solar Organization (faturas de aluguel de usinas), Solar Budget (cotação de materiais) ou Solar Distribution (rateio dos créditos).'],
+    ['Entre na sua conta','Na página inicial, entre com seu e-mail (ou nome de usuário) e senha. Depois de entrar, a mesma conta abre todos os sistemas e o cadastro de Empresas, sem novo login.'],
+    ['Escolha a ferramenta','Clique no cartão do sistema que quer usar: Solar Organization (faturas de aluguel de usinas), Solar Budget (cotação de materiais), Solar Distribution (rateio dos créditos), Solar Replacement (garantias e trocas) ou Solar Monitoring (situação das usinas; só para quem foi liberado).'],
     ['Cadastre sua empresa','Antes de emitir documentos, cadastre em Empresas a empresa que aparece nas faturas e orçamentos (nome, CNPJ, logo e rodapé).'],
     ['Ajuste sua conta','Em Minha conta → Configurações você muda o nome de usuário e sai da conta. Em todos os sistemas o menu Minha conta fica no canto superior direito.']]},
    {titulo:'Bom saber',dicas:[
@@ -99,6 +99,34 @@
     'Regra da Equatorial: toda unidade do rateio recebe no mínimo 1%, sempre em números inteiros que fecham 100%. A alteração vale a partir do ciclo seguinte ao pedido (peça com cerca de 30 dias de antecedência).',
     'Se faltar um passo, o relatório, o histórico e os formulários não saem: ao clicar, o site leva você ao que falta (a geração, uma ligação, o consumo ou o ajuste de 100%; para os formulários, também o contato da usina), destacado em laranja. No lançamento, "Aplicar" também para se faltar o nome do cliente novo, a geração de uma usina ou a usina de uma unidade.',
     'Tudo o que você muda (ajustes, dados, consumo previsto, ligações) recalcula o rateio na hora e é salvo sozinho na sua conta logo depois. O botão "Salvar na conta" continua para salvar na hora; se a internet cair, as mudanças ficam guardadas neste navegador e a barra fica amarela.']}]},
+  {id:'replacement',nome:'Solar Replacement',link:'/solar-replacement/',intro:'Acompanha as garantias: o chamado de cada equipamento com defeito, o backup instalado no lugar, a peça no depósito, a troca final e o ressarcimento da geração perdida. Em teste.',grupos:[
+   {titulo:'Uma vez: preparar',passos:[
+    ['Modelos','Em Ajustes, confira os modelos de microinversor (potência e número de entradas). Use "+ Modelo" para incluir outro.'],
+    ['Usinas','Na aba Usinas, clique em "+ Nova usina": ID no monitoramento, nome, cliente, marca, kWp, fator de geração (kWh/kWp/dia) e tarifa (R$/kWh). O fator e a tarifa entram no cálculo do ressarcimento.'],
+    ['Estoque de backup','Em "Estoque de backup", cadastre com "+ Novo backup" os equipamentos reserva que podem ser instalados enquanto a garantia anda.']]},
+   {titulo:'Cada defeito: o chamado',passos:[
+    ['Abra o chamado','Clique em "+ Novo chamado", escolha a usina, informe o serial com defeito (12 a 15 dígitos), o modelo e a potência afetada (equipamento inteiro ou uma entrada).'],
+    ['Visita e testes','Marque o checklist da visita, a perda de geração confirmada e anexe as fotos.'],
+    ['Fabricante','Informe o número do caso aberto no fabricante e o link do vídeo, se houver.'],
+    ['Backup','Se instalar um backup, escolha-o do estoque: ele fica "em uso" naquela usina e a contagem dos dias parados para ali.'],
+    ['Depósito e troca','Registre a peça no depósito (garantia ou sucata) e, quando chegar a nova, conclua a troca: o backup volta ao estoque e o serial novo fica ativo na usina.']]},
+   {titulo:'Bom saber',dicas:[
+    'O chamado anda sozinho pelas etapas conforme você preenche: visita e testes, aguardando o fabricante, backup instalado, peça no depósito e troca concluída.',
+    'Ressarcimento: perda por dia (potência afetada × fator) × dias parados além da carência (30 dias por padrão) × tarifa. Os dias contam da abertura até o backup; sem backup, até a troca. Dá para mudar em Ajustes.',
+    'Tudo grava sozinho na sua conta cerca de 1 segundo depois de cada mudança.',
+    'O dossiê em PDF para o fabricante e a etiqueta da peça ainda vão entrar.']}]},
+  {id:'monitoring',nome:'Solar Monitoring',link:'/solar-monitoring/',intro:'Mostra num só painel a situação e a geração das usinas dos clientes (APsystems e SolarEdge). Só lê: nunca comanda equipamentos. Em teste; só aparece para quem foi liberado.',grupos:[
+   {titulo:'As abas',passos:[
+    ['Situação','As usinas com problema vêm primeiro: sem internet, falha, geração zerada. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],
+    ['Geração','A geração dos últimos dias de cada usina, comparada com o esperado para o tamanho dela na mesma cidade.'],
+    ['Créditos','Envie os PDFs da Equatorial (ou clique em "Buscar" para trazer os que o Solar Organization já guardou e os que chegaram por e-mail). O painel mostra o saldo de cada unidade, o que vence em 30 e 60 dias e quando falta a fatura nova.'],
+    ['Avisos','Só para o administrador: quem recebe por e-mail, às 8h30, o resumo do que mudou.']]},
+   {titulo:'Bom saber',dicas:[
+    'Usina sem internet mostra zero por falta de dados, não por geração zero.',
+    'O "esperado" é uma estimativa: a mediana das usinas normais da mesma cidade, pelo tamanho.',
+    'Faturas que chegaram por e-mail e precisam de conferência: o "✕" só tira da lista (ela volta em "Buscar"); "Descartar" pede um segundo clique.',
+    'O link do e-mail abre direto a ficha da usina, mesmo depois de entrar na conta.',
+    'Quem pode ver o Solar Monitoring é marcado pelo administrador em Configurações → Acessos da IG Solar.']}]},
   {id:'empresas',nome:'Empresas',link:'/empresas/',intro:'Cadastro da empresa que aparece nos documentos do Solar Organization, do Solar Budget e no relatório do cliente do Solar Distribution.',grupos:[
    {titulo:'Passo a passo',passos:[
     ['Nova empresa','Clique em "+ Cadastrar empresa".'],
@@ -110,7 +138,7 @@
     'Documentos já emitidos guardam os dados da empresa da época; mudar o cadastro vale para os próximos.',
     'Para tirar uma empresa do cadastro, abra "Editar empresa" e use "Excluir empresa". Os documentos já emitidos continuam com os dados dela; se ela era a padrão de algum sistema, escolha outra.',
     'Se aparecer "Conferir dados anteriores do Solar Organization", é a passagem do cadastro antigo: confira e conclua uma vez.']}]}];
- const byPath=p=>p.startsWith('/solar-organization')?'organization':p.startsWith('/solar-budget')?'budget':p.startsWith('/solar-distribution')?'distribution':p.startsWith('/empresas')?'empresas':'hub';
+ const byPath=p=>p.startsWith('/solar-organization')?'organization':p.startsWith('/solar-budget')?'budget':p.startsWith('/solar-distribution')?'distribution':p.startsWith('/solar-replacement')?'replacement':p.startsWith('/solar-monitoring')?'monitoring':p.startsWith('/empresas')?'empresas':'hub';
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function body(g){return '<p class="help-intro">'+esc(g.intro)+'</p>'+g.grupos.map(gr=>'<section class="help-group"><h3>'+esc(gr.titulo)+'</h3>'+(gr.passos?'<ol class="help-steps">'+gr.passos.map(([t,d])=>'<li><strong>'+esc(t)+'</strong><span>'+esc(d)+'</span></li>').join('')+'</ol>':'<ul class="help-tips">'+gr.dicas.map(d=>'<li>'+esc(d)+'</li>').join('')+'</ul>')+'</section>').join('')+(location.pathname.replace(/index\.html$/,'')===g.link?'':'<div class="cfg-actions"><a class="ig-settings-button" href="'+g.link+'">Abrir o '+esc(g.nome)+'</a></div>');}
  function open(area){let d=document.getElementById('ig-help');if(!d){d=document.createElement('dialog');d.id='ig-help';d.className='ig-settings ig-help';d.setAttribute('aria-labelledby','ig-help-title');document.body.append(d);
