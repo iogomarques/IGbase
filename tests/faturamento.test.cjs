@@ -671,8 +671,8 @@ test('1.10.84: pelo enviado sem sobra nem saldo usado não repete a frase da cob
 function logosCtx(falharUpsert) {
   const banco = {}, chamadas = [];
   const supabaseClient = { from: (t) => ({
-    upsert: async (linhas) => { chamadas.push(linhas.length); if (falharUpsert) return { error: { message: 'sem tabela' } }; linhas.forEach((l) => { banco[l.hash] = l.data; }); return { error: null }; },
-    select: () => ({ eq: () => ({ in: async (_c, hs) => ({ data: hs.filter((h) => banco[h]).map((h) => ({ hash: h, data: banco[h] })), error: null }) }) }),
+    upsert: async (linhas) => { chamadas.push(linhas.length); if (falharUpsert) return { error: { message: 'sem tabela' } }; linhas.forEach((l) => { banco[l.user_id + ':' + l.hash] = l.data; }); return { error: null }; },
+    select: () => ({ eq: (_k, uid) => ({ in: async (_c, hs) => ({ data: hs.filter((h) => banco[uid + ':' + h]).map((h) => ({ hash: h, data: banco[uid + ':' + h] })), error: null }) }) }),
   }) };
   const ctx = vm.createContext({ console, crypto: globalThis.crypto, TextEncoder, supabaseClient, currentUser: { id: 'u1' }, esperarComLimite: (p) => p });
   vm.runInContext(html.slice(html.indexOf('var logosGuardadas'), html.indexOf('async function storageGet(')), ctx);
@@ -691,6 +691,7 @@ test('histórico do Organization: logo gravada uma vez e remontada igual (1.10.1
   const aberto = await ctx.juntarLogosHistorico(JSON.parse(JSON.stringify(gravado)));
   assert.deepEqual(aberto.map((q) => q.docConfigSnapshot && q.docConfigSnapshot.logoBase64), hist.map((q) => q.docConfigSnapshot && q.docConfigSnapshot.logoBase64));
   assert.equal(aberto[0].docConfigSnapshot.corPrimaria, '#123');
+  assert.ok(!('logoRef' in aberto[0].docConfigSnapshot)); // M1
   await ctx.separarLogosHistorico(JSON.parse(JSON.stringify(aberto))); assert.equal(chamadas.length, 1); // já gravadas: não reenvia
 });
 test('histórico do Organization: sem a tabela de logos grava inteiro; logo ausente não abre o histórico', async () => {
@@ -698,4 +699,20 @@ test('histórico do Organization: sem a tabela de logos grava inteiro; logo ause
   assert.equal((await a.ctx.separarLogosHistorico(hist))[0].docConfigSnapshot.logoBase64, logo);
   const b = logosCtx(false);
   await assert.rejects(b.ctx.juntarLogosHistorico([{ id: 'q1', docConfigSnapshot: { logoRef: 'f'.repeat(64) } }]), /não encontrada/);
+});
+
+test('histórico do Organization: outra conta na mesma aba grava a própria logo (revisão R1 da 1.10.103)', async () => {
+  const { ctx, banco, chamadas } = logosCtx(false), logo = 'L'.repeat(5000);
+  await ctx.separarLogosHistorico([{ id: 'a', docConfigSnapshot: { logoBase64: logo } }]);
+  ctx.currentUser = { id: 'u2' };
+  const g = await ctx.separarLogosHistorico([{ id: 'b', docConfigSnapshot: { logoBase64: logo } }]);
+  assert.equal(chamadas.length, 2, 'a conta u2 envia a logo para a linha dela');
+  assert.ok(g[0].docConfigSnapshot.logoRef && Object.keys(banco).length === 2);
+  assert.equal((await ctx.juntarLogosHistorico(g))[0].docConfigSnapshot.logoBase64, logo, 'u2 reabre o próprio histórico');
+});
+test('histórico do Organization: falha ou tempo esgotado ao gravar a logo mantém a fatura inteira (revisão M2)', async () => {
+  const { ctx } = logosCtx(false), logo = 'T'.repeat(5000);
+  ctx.esperarComLimite = () => Promise.reject(new Error('Tempo de carregamento excedido.'));
+  const g = await ctx.separarLogosHistorico([{ id: 'a', docConfigSnapshot: { logoBase64: logo } }]);
+  assert.equal(g[0].docConfigSnapshot.logoBase64, logo);
 });

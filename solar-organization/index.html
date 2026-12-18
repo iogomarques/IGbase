@@ -969,7 +969,8 @@ var TABLE_FOR_KEY = {
    por conta na tabela logos_documento; a fatura guarda só "logoRef" (SHA-256 da logo). Ao carregar, a logo volta para a
    memória, então o resto do app (PDF, prévia, Word) vê o mesmo de antes. Se a logo não puder ser gravada, a fatura
    continua com ela inteira: nada se perde. */
-var logosGuardadas = {}; /* hash -> true, já confirmadas no banco nesta sessão */
+var logosGuardadas = {}; /* "<user_id>:<hash>" -> true, já confirmadas no banco para ESSA conta nesta aba (zerado em aoDeslogar; revisão R1 da 1.10.103) */
+function chaveLogo(h){ return currentUser.id + ':' + h; }
 async function hashLogo(texto){
   var bytes=new TextEncoder().encode(texto), d=await crypto.subtle.digest('SHA-256', bytes);
   return Array.from(new Uint8Array(d)).map(function(b){ return b.toString(16).padStart(2,'0'); }).join('');
@@ -985,11 +986,14 @@ async function separarLogosHistorico(lista){
     var c=Object.assign({}, q, { docConfigSnapshot:Object.assign({}, q.docConfigSnapshot, { logoRef:h }) }); delete c.docConfigSnapshot.logoBase64;
     saida.push(c);
   }
-  var novas=Object.keys(porHash).filter(function(h){ return !logosGuardadas[h]; });
+  var novas=Object.keys(porHash).filter(function(h){ return !logosGuardadas[chaveLogo(h)]; });
   if(novas.length){
-    var r=await esperarComLimite(supabaseClient.from('logos_documento').upsert(novas.map(function(h){ return { user_id:currentUser.id, hash:h, data:porHash[h] }; }), { onConflict:'user_id,hash', ignoreDuplicates:true }), 30000);
+    var uidLogo=currentUser.id, r;
+    try{ r=await esperarComLimite(supabaseClient.from('logos_documento').upsert(novas.map(function(h){ return { user_id:uidLogo, hash:h, data:porHash[h] }; }), { onConflict:'user_id,hash', ignoreDuplicates:true }), 30000); }
+    catch(e){ r={ error:e }; } /* revisão M2: tempo esgotado ou falha de rede também gravam a fatura inteira, como antes */
     if(r.error){ console.error('Logo do histórico não separada', r.error); return lista; } /* sem a tabela: grava como antes */
-    novas.forEach(function(h){ logosGuardadas[h]=true; });
+    if(!currentUser || currentUser.id!==uidLogo) return lista; /* conta trocou durante o envio: não marca nada */
+    novas.forEach(function(h){ logosGuardadas[uidLogo+':'+h]=true; });
   }
   return saida;
 }
@@ -999,9 +1003,9 @@ async function juntarLogosHistorico(lista){
   var hs=Object.keys(precisa); if(!hs.length) return lista;
   var r=await esperarComLimite(supabaseClient.from('logos_documento').select('hash,data').eq('user_id', currentUser.id).in('hash', hs), 30000);
   if(r.error) throw r.error; /* histórico sem as logos não abre: melhor tentar de novo que emitir PDF sem a logo da época */
-  var mapa={}; (r.data||[]).forEach(function(x){ mapa[x.hash]=x.data; logosGuardadas[x.hash]=true; });
+  var mapa={}; (r.data||[]).forEach(function(x){ mapa[x.hash]=x.data; logosGuardadas[chaveLogo(x.hash)]=true; });
   var faltam=hs.filter(function(h){ return !mapa[h]; }); if(faltam.length) throw new Error('Logo de fatura do histórico não encontrada ('+faltam.length+').');
-  return lista.map(function(q){ var s=q && q.docConfigSnapshot; if(!s || !s.logoRef || s.logoBase64) return q; return Object.assign({}, q, { docConfigSnapshot:Object.assign({}, s, { logoBase64:mapa[s.logoRef] }) }); });
+  return lista.map(function(q){ var s=q && q.docConfigSnapshot; if(!s || !s.logoRef || s.logoBase64) return q; var c=Object.assign({}, s, { logoBase64:mapa[s.logoRef] }); delete c.logoRef; /* revisão M1: em memória só a logo, como antes */ return Object.assign({}, q, { docConfigSnapshot:c }); });
 }
 async function storageGet(key, estrito){
   var table = TABLE_FOR_KEY[key];
@@ -5911,6 +5915,7 @@ async function tentarInicioNovamente(){
   window.location.reload();
 }
 function aoDeslogar(){
+  logosGuardadas = {}; /* revisão R1 (1.10.103): a próxima conta confirma as próprias logos */
   if(window.IGAtualizar)IGAtualizar.limpar(); /* revisão M1: o aviso não fica sobre a tela de entrar */
   state.situacaoCliente='';state.mesFechamento='';state.soPendentesMes=false; /* revisão 1.10.97 (M1): filtros da conta anterior não passam para a próxima */
   geracaoInicio++; cargaUsuario = null; usuarioProntoId = null;
