@@ -34,3 +34,28 @@ test('chamados numerados em sequência e etapa pelo que já aconteceu (backup é
  const {d,us}=base();const a=G.chamado(d,{usinaId:us.id}),b=G.chamado(d,{usinaId:us.id});assert.equal(a.numero,1);assert.equal(b.numero,2);
  assert.equal(G.etapa(a),1);a.casoFabricante='RMA-1';assert.equal(G.etapa(a),2);a.datas.deposito='2026-02-01';assert.equal(G.etapa(a),4);
  assert.equal(G.potenciaPorEntrada({potenciaKw:2,entradas:2}),1);assert.equal(G.potenciaPorEntrada({potenciaKw:1.5,entradas:4}),0.375);});
+
+test('1.10.105: importar planilha de garantias', () => {
+  const G = require('../solar-replacement/engine.js');
+  const d = G.fresh(); d.usinas.push(G.usina({ idMonitoramento: 'IOGO', nome: 'Usina Iogo' }));
+  const r = G.importarGarantias(d, [
+    ['Planilha de garantias'],
+    ['Usina', 'Cliente', 'Nº de série', 'Modelo', 'Data da visita', 'Caso', 'Destino', 'Serial novo', 'Data da troca'],
+    ['iogo', '', '703 000 123 456', 'DS3-D', '05/11/2026', 'RMA-1', '', '', ''],
+    ['EMA', 'Ema Souza', '704000999888', 'QS1A', '46000', '', 'Sucata', '705000111222', '2026-12-01'],
+    ['', '', '123', '', '', '', '', '', ''],
+    ['IOGO', '', '703000123456', '', '', '', '', '', ''],
+    ['', '', '', '', '', '', '', '', ''],
+  ]);
+  assert.deepEqual([r.novos, r.usinasNovas, r.trocas], [2, 1, 1]);
+  assert.deepEqual(r.ignorados.map((x) => x.linha), [5, 6]);
+  const [a, b] = d.chamados;
+  assert.equal(a.usinaId, d.usinas[0].id); assert.equal(a.modelo, 'DS3-D'); assert.equal(a.potenciaKw, 2); assert.equal(a.potenciaAfetadaKw, 2);
+  assert.equal(a.datas.abertura, '2026-11-05'); assert.equal(a.casoFabricante, 'RMA-1');
+  assert.equal(d.usinas[1].idMonitoramento, 'EMA'); assert.equal(d.usinas[1].cliente, 'Ema Souza');
+  assert.equal(b.destino, 'SUCATA'); assert.equal(b.datas.conclusao, '2026-12-01'); assert.equal(b.datas.abertura, '2025-12-09');
+  assert.ok(d.equipamentos.some((e) => e.serial === '705000111222' && e.status === 'ATIVO'));
+  assert.equal(b.modelo, 'QS1A', 'modelo desconhecido fica como texto');
+  assert.throws(() => G.importarGarantias(d, [['nada', 'aqui']]), /coluna do serial/);
+  G.validate(d);
+});

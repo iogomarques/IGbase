@@ -155,3 +155,10 @@ Em `storageSet('usinas:v2:quotes')` cada `docConfigSnapshot.logoBase64` vira `lo
 
 ## Login por nome de usuário (1.10.104)
 `shared/login.js` chama `email_para_login(p_username, p_senha)` (security definer, search_path vazio): devolve o e-mail de `auth.users` só se a senha bater com o hash bcrypt (`extensions.crypt`); 8 falhas em 15 min por conta (tabela `igbase_login_tentativas`, RLS sem políticas) geram `IGBASE_MUITAS_TENTATIVAS`. Depois o login segue normal pelo Supabase Auth com o e-mail. `email_por_username` (entregava o e-mail a qualquer um) teve o execute retirado de anon/authenticated depois da publicação. SQL em `docs/supabase/2026-12-18-login-usuario.sql`.
+
+## 1.10.105
+- **Esqueci minha senha:** diálogo do Hub (modos `esqueci`/`novasenha`, hash `#esqueci-senha`), `IGLogin.requestReset` (resetPasswordForEmail, volta para a raiz) e `IGLogin.finishReset` (verifyOtp recovery + updateUser; pelo link o evento PASSWORD_RECOVERY abre a nova senha sem código). Organization e Budget têm o link para `/?voltar=...#esqueci-senha`.
+- **Organization em arquivos:** `solar-organization/index.html` (casca), `styles.css` e `app.js` (mesmo conteúdo que era inline; o changelog está em `app.js`).
+- **Organization:** quadro "clientes sem e-mail" no Histórico (`emailsFaltandoHtml`, `salvarEmailsClientes` via `salvarColecoesEstado`).
+- **Distribution:** `fonteGeracao` sem escolha gravada = `media3` (geração real; sem meses reais cai em kWp × fator).
+- **Replacement:** `documentos.js` (dossiê jsPDF, etiquetas A4 3×8 70×37 mm com QR via qrcode-generator), `importarGarantias` no engine (cabeçalhos reconhecidos, datas dd/mm/aaaa, ISO ou número do Excel, serial repetido fica de fora), leitura XLSX pelo `/solar-budget/xlsx-reader.js`.

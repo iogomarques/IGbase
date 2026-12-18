@@ -43,5 +43,23 @@ async function confirmSignUp(client,dados,code,waitMs=20000){
  if(r?.error||!r?.data?.user)throw Error('Código inválido ou vencido. Confira o número ou peça outro.');
  await salvarUsuario(client,r.data.user,dados);return r;
 }
-const api={signIn,signUp,confirmSignUp};if(typeof module!=='undefined'&&module.exports)module.exports=api;if(typeof window!=='undefined')window.IGLogin=api;
+/* Esqueci minha senha (1.10.105): o e-mail traz um código (ou link); o código + nova senha trocam a senha. */
+const EMAIL_OK=/^[^@\s]+@[^@\s]+\.[^@\s]+$/;
+async function requestReset(client,email,waitMs=20000){
+ const e=String(email||'').trim().toLowerCase();
+ if(!EMAIL_OK.test(e))throw Error('Informe o e-mail da sua conta (não o nome de usuário).');
+ const r=await timed(client.auth.resetPasswordForEmail(e,{redirectTo:location.origin+'/'}),waitMs);
+ if(r?.error){if(/rate|seconds|limit/i.test(r.error.message||''))throw Error('Espere um minuto antes de pedir outro e-mail.');throw Error('Não foi possível enviar o e-mail agora. Tente de novo em instantes.');}
+ return e; /* mesma resposta para e-mail com ou sem conta: não revela quem tem conta */
+}
+async function finishReset(client,{email,code,password},waitMs=20000){
+ if(String(password||'').length<6)throw Error('A nova senha precisa ter pelo menos 6 caracteres.');
+ if(code!==undefined){const token=String(code||'').trim();if(!token)throw Error('Digite o código recebido por e-mail.');
+  const v=await timed(client.auth.verifyOtp({email,token,type:'recovery'}),waitMs);
+  if(v?.error||!v?.data?.user)throw Error('Código inválido ou vencido. Confira o número ou peça outro e-mail.');}
+ const r=await timed(client.auth.updateUser({password}),waitMs);
+ if(r?.error)throw Error(/different|same/i.test(r.error.message||'')?'A nova senha precisa ser diferente da anterior.':/weak|short|least/i.test(r.error.message||'')?'Senha fraca. Use pelo menos 6 caracteres, misturando letras e números.':'Não foi possível trocar a senha. Peça outro e-mail e tente de novo.');
+ return r;
+}
+const api={signIn,signUp,confirmSignUp,requestReset,finishReset};if(typeof module!=='undefined'&&module.exports)module.exports=api;if(typeof window!=='undefined')window.IGLogin=api;
 })();

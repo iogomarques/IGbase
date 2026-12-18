@@ -77,6 +77,42 @@ function situacaoSerial(d,serial,usinaId){const s=soSerial(serial);if(!s)return 
  if(eq&&eq.status==='BACKUP_EM_USO')return {cor:'roxo',texto:'Backup em uso'};
  return {cor:'verde',texto:eq?'Ativo (cadastrado)':'Ativo (não cadastrado)'};}
 
-const api={VERSION,TIPOS,STATUS,ETAPAS,TESTES,uid,clone,num,round2,dias,fmt,soSerial,hojeIso,fresh,usina,modelo,equipamento,chamado,validate,etapa,etapaNome,testesFeitos,ressarcimento,potenciaPorEntrada,instalarBackup,retirarBackup,concluirTroca,serialValido,situacaoSerial};
+/* 1.10.105: importar uma planilha de garantias (XLSX ou CSV já lidos em linhas). A primeira linha com uma coluna de serial é o
+   cabeçalho. Cada linha vira um chamado; serial inválido ou já existente fica de fora, com o motivo. Usinas são achadas pelo ID do
+   monitoramento ou pelo nome (sem achar, são criadas). Com serial novo e data da troca, a troca é concluída como na tela. */
+const COLUNAS={usina:['usina','id usina','id monitoramento','id do monitoramento','monitoramento','planta'],cliente:['cliente','titular','proprietario'],
+ serial:['serial','serial com defeito','serial defeito','serial do defeito','sn','numero de serie','n de serie','serial antigo'],modelo:['modelo','equipamento','microinversor'],
+ abertura:['abertura','data abertura','data de abertura','data da visita','data visita','visita','data'],caso:['caso','n caso','numero do caso','caso fabricante','rma','protocolo'],
+ dataCaso:['data caso','data do caso','abertura do caso','data rma'],deposito:['deposito','data deposito','data do deposito','retirada','data retirada'],destino:['destino'],
+ serialNovo:['serial novo','novo serial','serial substituto','serial da troca'],troca:['troca','data troca','data da troca','conclusao','data conclusao'],observacoes:['observacoes','observacao','obs','anotacoes']};
+const semAcento=s=>String(s??'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[º°ª.#:]/g,' ').replace(/\s+/g,' ').trim();
+function dataPlanilha(v){if(v===null||v===undefined||v==='')return null;const s=String(v).trim();let m;
+ if(/^\d{4,6}(\.\d+)?$/.test(s)){const n=Number(s);if(n>20000&&n<80000){const d=new Date(Date.UTC(1899,11,30)+Math.floor(n)*86400000);return d.toISOString().slice(0,10);}}
+ if((m=/^(\d{4})-(\d{2})-(\d{2})/.exec(s)))return m[1]+'-'+m[2]+'-'+m[3];
+ if((m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/.exec(s))){const a=m[3].length===2?'20'+m[3]:m[3],mes=+m[2],dia=+m[1];if(mes>=1&&mes<=12&&dia>=1&&dia<=31)return a+'-'+String(mes).padStart(2,'0')+'-'+String(dia).padStart(2,'0');}
+ return null;}
+function importarGarantias(d,linhas){const res={novos:0,usinasNovas:0,trocas:0,ignorados:[]};if(!Array.isArray(linhas))return res;
+ let ih=-1,mapa=null;for(let i=0;i<Math.min(linhas.length,20)&&ih<0;i++){const h=(linhas[i]||[]).map(semAcento),m={};
+  for(const [k,nomes] of Object.entries(COLUNAS)){const j=h.findIndex(c=>nomes.includes(c));if(j>=0)m[k]=j;}
+  if(m.serial!==undefined){ih=i;mapa=m;}}
+ if(ih<0)throw Error('Não achei a coluna do serial. A primeira linha precisa ter os títulos, por exemplo: Usina, Serial, Modelo, Abertura.');
+ const existe=new Set(d.chamados.map(c=>soSerial(c.serialDefeito)).filter(Boolean));
+ for(let i=ih+1;i<linhas.length;i++){const l=linhas[i]||[],pega=k=>mapa[k]===undefined?'':String(l[mapa[k]]??'').trim();
+  if(!l.some(v=>String(v??'').trim()))continue;const n=i+1,s=soSerial(pega('serial'));
+  if(s.length<12||s.length>15){res.ignorados.push({linha:n,motivo:'serial com '+s.length+' dígitos (o esperado é de 12 a 15)'});continue;}
+  if(existe.has(s)){res.ignorados.push({linha:n,motivo:'já existe um chamado com o serial '+s});continue;}
+  const nomeUs=pega('usina');let us=null;
+  if(nomeUs){const k=semAcento(nomeUs);us=d.usinas.find(u=>semAcento(u.idMonitoramento)===k||semAcento(u.nome)===k)||null;
+   if(!us){us=usina({idMonitoramento:nomeUs,nome:nomeUs,cliente:pega('cliente')});d.usinas.push(us);res.usinasNovas++;}}
+  const nm=semAcento(pega('modelo')),mod=nm?d.modelos.find(m=>semAcento(m.modelo)===nm||nm.includes(semAcento(m.modelo))&&semAcento(m.modelo).length>=3):null;
+  const dest=semAcento(pega('destino')).includes('sucata')?'SUCATA':'GARANTIA',ab=dataPlanilha(pega('abertura'));
+  const ch=chamado(d,{usinaId:us?us.id:null,serialDefeito:s,modeloId:mod?mod.id:null,marca:mod?mod.marca:'',modelo:mod?mod.modelo:pega('modelo'),tipo:mod?mod.tipo:'MICROINVERSOR',potenciaKw:mod?num(mod.potenciaKw):null,potenciaAfetadaKw:mod?num(mod.potenciaKw):null,
+   casoFabricante:pega('caso'),destino:dest,observacoes:pega('observacoes')});
+  ch.datas.abertura=ab||ch.datas.abertura;ch.datas.caso=dataPlanilha(pega('dataCaso'));ch.datas.deposito=dataPlanilha(pega('deposito'));
+  d.chamados.push(ch);existe.add(s);res.novos++;
+  const sn=pega('serialNovo'),dt=dataPlanilha(pega('troca'));
+  if(sn&&dt){try{concluirTroca(d,ch.id,sn,dt);res.trocas++;}catch(e){ch.serialNovo=soSerial(sn);res.ignorados.push({linha:n,motivo:'chamado criado, mas a troca não foi concluída: '+e.message});}}}
+ return res;}
+const api={VERSION,TIPOS,STATUS,ETAPAS,TESTES,uid,clone,num,round2,dias,fmt,soSerial,hojeIso,fresh,usina,modelo,equipamento,chamado,validate,etapa,etapaNome,testesFeitos,ressarcimento,potenciaPorEntrada,instalarBackup,retirarBackup,concluirTroca,serialValido,situacaoSerial,importarGarantias,dataPlanilha};
 root.SolarReplacement=api;if(typeof module!=='undefined'&&module.exports)module.exports=api;
 })(globalThis);

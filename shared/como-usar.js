@@ -103,18 +103,19 @@
    {titulo:'Uma vez: preparar',passos:[
     ['Modelos','Em Ajustes, confira os modelos de microinversor (potência e número de entradas). Use "+ Modelo" para incluir outro.'],
     ['Usinas','Na aba Usinas, clique em "+ Nova usina": ID no monitoramento, nome, cliente, marca, kWp, fator de geração (kWh/kWp/dia) e tarifa (R$/kWh). O fator e a tarifa entram no cálculo do ressarcimento.'],
-    ['Estoque de backup','Em "Estoque de backup", cadastre com "+ Novo backup" os equipamentos reserva que podem ser instalados enquanto a garantia anda.']]},
+    ['Estoque de backup','Em "Estoque de backup", cadastre com "+ Novo backup" os equipamentos reserva que podem ser instalados enquanto a garantia anda.'],
+    ['Planilha antiga','Já controla garantias numa planilha? Em Ajustes, "Importar planilha de garantias" (XLSX ou CSV) cria os chamados e as usinas que faltarem. Baixe o modelo para ver as colunas; o site mostra o resumo antes de gravar.']]},
    {titulo:'Cada defeito: o chamado',passos:[
     ['Abra o chamado','Clique em "+ Novo chamado", escolha a usina, informe o serial com defeito (12 a 15 dígitos), o modelo e a potência afetada (equipamento inteiro ou uma entrada).'],
     ['Visita e testes','Marque o checklist da visita, a perda de geração confirmada e anexe as fotos.'],
-    ['Fabricante','Informe o número do caso aberto no fabricante e a data em que ele foi aberto.'],
+    ['Fabricante','Informe o número do caso aberto no fabricante e a data em que ele foi aberto. "Dossiê PDF para o fabricante" gera o documento com equipamento, usina, testes, datas e fotos.'],
     ['Backup','Se instalar um backup, escolha-o do estoque: ele fica "em uso" naquela usina e a contagem dos dias parados para ali.'],
-    ['Depósito e troca','Registre a peça no depósito (garantia ou sucata) e, quando chegar a nova, conclua a troca: o backup volta ao estoque e o serial novo fica ativo na usina.']]},
+    ['Depósito e troca','Registre a peça no depósito (garantia ou sucata) e imprima a etiqueta com QR do serial (folha A4 adesiva 3 × 8; dá para começar numa etiqueta já usada). Quando chegar a nova, conclua a troca: o backup volta ao estoque e o serial novo fica ativo na usina.']]},
    {titulo:'Bom saber',dicas:[
     'O chamado anda sozinho pelas etapas conforme você preenche: visita e testes, aguardando o fabricante, backup instalado, peça no depósito e troca concluída.',
     'Ressarcimento: perda por dia (potência afetada × fator) × dias parados além da carência (30 dias por padrão) × tarifa. Os dias contam da abertura até o backup; sem backup, até a troca. Dá para mudar em Ajustes.',
     'Tudo grava sozinho na sua conta cerca de 1 segundo depois de cada mudança.',
-    'O dossiê em PDF para o fabricante e a etiqueta da peça ainda vão entrar.']}]},
+    'O dossiê não leva as anotações internas nem o ressarcimento: é o documento que vai para a marca.']}]},
   {id:'monitoring',nome:'Solar Monitoring',link:'/solar-monitoring/',intro:'Mostra num só painel a situação e a geração das usinas dos clientes (APsystems e SolarEdge). Só lê: nunca comanda equipamentos. Em teste; só aparece para quem foi liberado.',grupos:[
    {titulo:'As abas',passos:[
     ['Situação','As usinas com problema vêm primeiro: sem internet, falha, geração zerada. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],

@@ -32,3 +32,34 @@ test('login por e-mail não passa pela função do banco', async () => {
   await signIn(c, 'pessoa@exemplo.com', 'x');
   assert.deepEqual(c.chamadas, [['auth', 'pessoa@exemplo.com']]);
 });
+
+/* 1.10.105: Esqueci minha senha. */
+const { requestReset, finishReset } = require('../shared/login.js');
+globalThis.location = { origin: 'https://igbase.com.br' };
+function authFake(res = {}) {
+  const ch = [];
+  return { ch, auth: {
+    resetPasswordForEmail: async (e, o) => { ch.push(['reset', e, o.redirectTo]); return res.reset || { error: null }; },
+    verifyOtp: async (a) => { ch.push(['otp', a.email, a.token, a.type]); return res.otp || { data: { user: { id: 'u' } }, error: null }; },
+    updateUser: async (a) => { ch.push(['senha', a.password]); return res.upd || { data: {}, error: null }; },
+  } };
+}
+test('esqueci a senha: pede o e-mail com volta para o Hub e não aceita nome de usuário', async () => {
+  const c = authFake();
+  assert.equal(await requestReset(c, ' Pessoa@Exemplo.com '), 'pessoa@exemplo.com');
+  assert.deepEqual(c.ch[0], ['reset', 'pessoa@exemplo.com', 'https://igbase.com.br/']);
+  await assert.rejects(requestReset(c, 'fulano'), /e-mail da sua conta/);
+  await assert.rejects(requestReset(authFake({ reset: { error: { message: 'For security purposes, you can only request this after 40 seconds' } } }), 'a@b.co'), /Espere um minuto/);
+});
+test('nova senha: confere o código antes de trocar; pelo link troca direto', async () => {
+  const c = authFake();
+  await finishReset(c, { email: 'a@b.co', code: ' 123456 ', password: 'nova123' });
+  assert.deepEqual(c.ch, [['otp', 'a@b.co', '123456', 'recovery'], ['senha', 'nova123']]);
+  const ruim = authFake({ otp: { data: {}, error: { message: 'expired' } } });
+  await assert.rejects(finishReset(ruim, { email: 'a@b.co', code: '1', password: 'nova123' }), /Código inválido/);
+  assert.equal(ruim.ch.length, 1, 'código ruim não troca a senha');
+  const link = authFake();
+  await finishReset(link, { password: 'nova123' });
+  assert.deepEqual(link.ch, [['senha', 'nova123']]);
+  await assert.rejects(finishReset(link, { password: '123' }), /pelo menos 6/);
+});

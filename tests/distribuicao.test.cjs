@@ -276,3 +276,14 @@ test('revisão M1: unidade só com o consumo do mês (base mês) não fica pende
  const x=E.unidade('U');Object.assign(x,{clienteId:cli.id,consumoMedio:null,consumoMes:400,minimo:100,usinas:[u.id]});d.unidades.push(x);
  assert.ok(!E.resumoCliente(d,E.calcular(d),cli.id).pendencias.some(p=>p.etapa==='dados'&&p.unidadeId===x.id));
  cli.baseConsumo="13";assert.ok(E.resumoCliente(d,E.calcular(d),cli.id).pendencias.some(p=>p.etapa==='dados'&&p.unidadeId===x.id));});
+
+test('1.10.105: usina antiga sem fonte escolhida usa a geração real; sem leitura estima por kWp × fator', () => {
+  const E = require('../solar-distribution/engine.js');
+  assert.equal(E.fonteGeracao({ geracaoMeses: [900, 1000, 1100] }), 'media3');
+  assert.equal(E.fonteGeracao({ fonteGeracao: 'estimada', geracaoMeses: [900] }), 'estimada', 'escolha explícita fica');
+  const real = E.energiaUsina({ kwp: 10, fator: 115, geracaoMeses: [900, 1000, 1100] });
+  assert.equal(real.fonte, 'media3');
+  assert.deepEqual(real, E.energiaUsina({ kwp: 10, fator: 115, fonteGeracao: 'media3', geracaoMeses: [900, 1000, 1100] }));
+  const sem = E.energiaUsina({ kwp: 10, fator: 115 });
+  assert.equal(sem.fonte, 'estimada');
+});

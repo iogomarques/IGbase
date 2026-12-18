@@ -5,7 +5,8 @@ const path = require('node:path');
 const vm = require('node:vm');
 
 const root = path.resolve(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'solar-organization/index.html'), 'utf8');
+/* 1.10.105: o programa do Organization saiu do index.html para app.js (mesmo conteúdo). */
+const html = fs.readFileSync(path.join(root, 'solar-organization/app.js'), 'utf8');
 function engine() {
   const context = vm.createContext({ Intl, console });
   // Load the actual pure functions without starting authentication or contacting Supabase.

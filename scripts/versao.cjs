@@ -9,7 +9,7 @@
  * rodapés "vX.Y.Z<", fallbacks 'X.Y.Z' e 'X.Y.Z-AAAA-MM-DD'. Não mexe nas
  * novidades ("X.Y.Z: ...") nem em comentários de versões antigas: a linha de
  * novidade da nova versão continua sendo escrita à mão (index.html e
- * solar-organization/index.html). Depois rode: node scripts/checar.cjs
+ * solar-organization/app.js). Depois rode: node scripts/checar.cjs
  */
 'use strict';
 const fs = require('fs');
@@ -79,7 +79,7 @@ function main() {
   }
   console.log('Versão ' + atual + ' -> ' + nova + ': ' + total + ' trocas em ' + tocados.length + ' arquivos');
   tocados.forEach(t => console.log('  ' + t));
-  console.log('\nFalta à mão: a linha de novidade "' + nova + ': ..." no IG_BASE_CHANGELOG de index.html e solar-organization/index.html.');
+  console.log('\nFalta à mão: a linha de novidade "' + nova + ': ..." no IG_BASE_CHANGELOG de index.html e solar-organization/app.js.');
   console.log('Depois: node scripts/checar.cjs');
 }
 

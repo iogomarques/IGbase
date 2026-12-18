@@ -27,9 +27,9 @@ Não confundir implementação com validação ponta a ponta em produção:
 
 Não há outro defeito funcional com reprodução/teste e correção pendente confirmado nesta tarefa. Isso não é uma garantia de ausência de bugs.
 
-- [ ] Conferir texto de exclusão de empresa versus ausência de método/controle correspondente. Decidir com o usuário se é ajuste de texto ou funcionalidade desejada.
-- [ ] Conferir promessa de contratos no Hub versus fluxos identificados de faturas/orçamentos.
-- [ ] Conferir textos sobre recuperação de acesso: o fluxo completo de redefinição de senha não foi identificado. Não apresentá-lo como entregue sem validação.
+- [x] Exclusão de empresa: existe de fato (botão "Excluir empresa" em /empresas/ e remoção em shared/companies.js). Conferido em 18/12/2026.
+- [x] O Hub não fala mais em contratos (conferido em 18/12/2026).
+- [x] Esqueci minha senha entregue na 1.10.105 (Hub, código ou link do e-mail; shared/login.js requestReset/finishReset). Falta o teste real com e-mail chegando.
 
 ## Melhorias planejadas pelo usuário
 
@@ -58,7 +58,7 @@ Detalhes em [docs/BACKUP_LOCAL.md](docs/BACKUP_LOCAL.md).
 - [x] Quatro SQLs locais lidos: DDL de `configuracoes_documento`, `perfis_usuario` e RPC `username_disponivel` agora documentados. Ainda falta `email_por_username` e a configuração Auth.
 - [x] Pasta `publicacao\` local confirmada como 1.10.04 exata; o GitHub (1.10.05) é a fonte do código.
 - [ ] Decidir com o usuário se as suítes Budget fictícias do backup devem ser trazidas para `tests/`.
-- [ ] Revisar no futuro a exposição de e-mail pela RPC `email_por_username` (hipótese; não alterar sem pedido).
+- [x] `email_por_username` fechada; login por usuário usa `email_para_login` (1.10.104).
 - [ ] Nunca versionar `CONTAS`, faturas extraídas ou nomes de clientes: o repositório é público.
 - [ ] Commitar os documentos de transferência e `docs/BACKUP_LOCAL.md` quando o usuário autorizar.
 
@@ -74,7 +74,7 @@ Relatório em [docs/TESTES_2026-10-23.md](docs/TESTES_2026-10-23.md). Organizati
 
 - [x] Primeira versão publicada: faturas, rateio sugerido, ajuste, cascata entre usinas, formulário PDF, histórico.
 - [ ] Usuário testar com dados reais e trazer ajustes.
-- [ ] Confirmar se a geração base deve continuar kWp × 115 ou passar a usar a geração real por padrão.
+- [x] Geração: real quando houver, senão kWp × fator (Iogo, 18/12/2026; 1.10.105).
 
 ## Próxima sequência recomendada
 

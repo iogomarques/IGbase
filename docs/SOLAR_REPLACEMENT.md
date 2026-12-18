@@ -49,8 +49,12 @@ Fotos: armazenamento do Supabase, pasta privada `solar-replacement` (autorizado 
 
 Espaço criado em 21/11/2026 pelo SQL Editor (projeto IG Base), com o usuário logado no painel. O SQL Editor avisa "operação destrutiva" por causa dos `drop policy if exists`: eles só apagam as quatro regras do próprio Solar Replacement, então pode confirmar. Testado na conta real: envio e leitura funcionam; pasta de outra conta, acesso sem login e arquivo que não é imagem são recusados.
 
-Em aberto: impressora e tamanho da etiqueta.
+Etiqueta: folha A4 adesiva 3 × 8 (70 × 37 mm), decisão do Iogo em 18/12/2026.
 
 ## 1.10.54 (22/11/2026)
 
 Tela no mesmo modelo do Solar Distribution: abas sublinhadas, título por aba, linha discreta "Salvo na conta às HH:MM" com o botão "Salvar agora" só quando há alteração pendente ou erro (o site salva sozinho; 1.10.97), lateral com Chamados, Usinas e Estoque, filtros de chamados (Em andamento, Concluídos, Todos; ordem) e "+ Novo" conforme o modo.
+
+## 1.10.105 (18/12/2026)
+
+Dossiê PDF para o fabricante (equipamento, usina, testes, datas e fotos; sem anotações internas nem ressarcimento), etiqueta da peça e etiquetas dos backups (A4 3 × 8 com QR do serial, começando em qualquer posição da folha) e importação da planilha de garantias em Ajustes (XLSX/CSV, com resumo antes de gravar e modelo CSV). Tutorial atualizado. Continua "Em teste" até o Iogo decidir o lançamento.

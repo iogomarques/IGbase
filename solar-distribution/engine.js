@@ -139,7 +139,9 @@ const MONITORAMENTOS=['APsystems','SolarEdge','Outro'];
 function mesesGeracao(u){const a=Array.isArray(u.geracaoMeses)?u.geracaoMeses.map(num).filter(v=>v!==null&&v>=0):[];if(a.length)return a.slice(0,3);const r=num(u.geracaoReal);return r!==null?[r]:[];}
 /* Energia de uma usina para as unidades no mês. Padrão: potência × fator (115). Opcional: geração real
    do monitoramento (APsystems, SolarEdge ou outro) ou a energia injetada lida na fatura da geradora. */
-function fonteGeracao(u){if(FONTES[u.fonteGeracao])return u.fonteGeracao;return ['apsystems','solaredge','outro'].includes(u.fonteGeracao)||u.usarGeracaoReal?'media3':'estimada';}
+/* 1.10.105 (Iogo, 18/12/2026): sem escolha gravada, usa a geração real quando houver; sem meses reais, energiaUsina cai em kWp × fator.
+   Quem escolheu 'estimada' de propósito continua estimando. */
+function fonteGeracao(u){if(FONTES[u.fonteGeracao])return u.fonteGeracao;return 'media3';}
 /* Injeção e consumo da rede da geradora no período escolhido: últimos 3 meses (padrão, regra do Ivoney de 31/10) ou
    13 meses (média impressa na fatura, como a planilha v7). Sem as médias de 13 meses guardadas (usina lançada antes da
    1.10.41), usa os 3 meses e avisa em "periodoUsado". */

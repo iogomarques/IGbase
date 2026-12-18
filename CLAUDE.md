@@ -6,13 +6,12 @@
 
 Continue o projeto existente nesta pasta. Não crie outro projeto, não duplique o repositório e não reconstrua a aplicação. Faça as mudanças que o usuário pedir; não invente refatorações, troca de dependências ou funcionalidades não solicitadas. Publicação: ver regra 7 abaixo.
 
-Leia nesta ordem:
+Leia só o que a tarefa pede (economia de leitura, pedido do Iogo em 18/12/2026). Este arquivo e o `ESTADO-ATUAL.md` da pasta conjunta bastam para começar; os demais são consulta:
 
-1. [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): decisões do usuário e histórico confirmado.
-2. [ARCHITECTURE.md](ARCHITECTURE.md): módulos, integrações e persistência reais.
-3. [SETUP.md](SETUP.md): comandos, cuidados com produção e validação.
-4. [TODO.md](TODO.md): estado da entrega e pendências.
-5. [AGENTS.md](AGENTS.md): orientações de continuidade já existentes, preservadas.
+- [ARCHITECTURE.md](ARCHITECTURE.md): módulos, integrações e persistência reais (leia a parte do módulo que vai mexer).
+- [PROJECT_CONTEXT.md](PROJECT_CONTEXT.md): decisões do usuário e histórico confirmado (41 KB; procure o assunto em vez de ler inteiro).
+- [SETUP.md](SETUP.md): comandos, cuidados com produção e validação.
+- [TODO.md](TODO.md): pendências. [AGENTS.md](AGENTS.md): orientações antigas de continuidade.
 
 O levantamento detalhado anterior continua em [docs/CONTEXTO_IGBASE.md](docs/CONTEXTO_IGBASE.md). O [inventário original](docs/INVENTARIO_INICIAL.md) corresponde à versão 1.10.04, não é uma lista de hashes da versão atual.
 
@@ -28,7 +27,7 @@ Prioridade definida pelo usuário: **faturamento**; haverá ajustes visuais post
 
 - HTML, CSS e JavaScript no navegador; sem framework, npm, bundler ou servidor de aplicação no repositório. Python serve apenas a prévia estática; Node executa os testes.
 - `index.html`: Hub, login e configurações da conta.
-- `solar-organization/index.html`: aplicação de faturamento, com estilos, motor de fórmulas, estado, eventos e exportações no mesmo arquivo. Preserve essa organização ao fazer correções pontuais.
+- `solar-organization/`: aplicação de faturamento. Desde a 1.10.105: `index.html` (só a casca), `styles.css` (estilos) e `app.js` (estado, motor de fórmulas, telas, gravação e exportações, um script clássico com funções globais, carregado sem `defer`). Os testes leem trechos de `app.js` por marcadores. Preserve essa organização ao fazer correções pontuais.
 - `solar-budget/`: módulos separados, expostos por globais e carregados em ordem pela página; alguns também exportam CommonJS para uso em Node.
 - `solar-distribution/`: rateio de créditos entre usinas e unidades (motor `engine.js`, gravação `store.js`, tela `app.js`). Regras em `docs/SOLAR_DISTRIBUTION.md`.
 - `solar-replacement/`: Solar Replacement (garantias, trocas, estoque de backup e ressarcimento), no Hub e no menu Sistemas como "Em teste" desde a 1.10.50 (22/11/2026), a pedido do usuário para testar. Mesmo modelo do Distribution; área `solarReplacement` na conta. Ver `docs/SOLAR_REPLACEMENT.md`.
@@ -72,6 +71,6 @@ No Windows, se `python3` não existir, use `py -3 -m http.server 8000 --bind 127
 3. Não execute `setup-supabase[1].sql` como receita completa ou migração automática; faltam tabelas/RPCs e políticas reais não foram auditadas. Não recrie o banco para viabilizar a transferência.
 4. Não copie chaves, tokens, senhas, credenciais do Codex ou arquivos de autenticação para documentação. Não existe `.env` consumido pelo site atual; a configuração pública está no código cliente.
 5. Faça alterações pequenas no módulo solicitado. Execute os testes existentes e valide o fluxo afetado; teste mudanças compartilhadas nos cinco caminhos do site. Não descreva teste de cálculo como teste completo de login, banco ou PDFs.
-6. Release funcional: rode `node scripts/versao.cjs proxima` (troca `shared/version.js`, fallbacks, cache `?v=` e rodapés), escreva à mão a linha `"X.Y.Z: ..."` no `IG_BASE_CHANGELOG` de `index.html` e `solar-organization/index.html`, e só publique com `node scripts/checar.cjs` em OK. Mudança só de documentação não muda a versão.
+6. Release funcional: rode `node scripts/versao.cjs proxima` (troca `shared/version.js`, fallbacks, cache `?v=` e rodapés), escreva à mão a linha `"X.Y.Z: ..."` no `IG_BASE_CHANGELOG` de `index.html` e `solar-organization/app.js`, e só publique com `node scripts/checar.cjs` em OK. Mudança só de documentação não muda a versão.
 7. **Publicação automática autorizada (23/10/2026).** O usuário autorizou publicar na `main` as atualizações que ele pedir, sem nova confirmação: implementar de forma completa, testar, versionar, fazer push, acompanhar o Pages até o resultado final e conferir o site no ar. **Pergunte antes** quando houver dúvida sobre o pedido ou quando a mudança envolver banco/Supabase, cálculos ou regras de cobrança do faturamento, ou risco de apagar dados. Nunca use force push. Não publique mudanças que o usuário não pediu. O **Solar Distribution está em beta** (31/10/2026): mudanças de cálculo nele podem ser publicadas sem pedir antes, explicando o que mudou.
 8. Registre novos alinhamentos e evidências nos documentos pertinentes. Não presuma acesso às conversas de outro bot; todo o contexto recuperável está descrito nos arquivos de transferência.
