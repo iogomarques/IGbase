@@ -25,6 +25,7 @@ async function boot(){
 async function activate(next){
  if(next&&window.IGAccount&&IGAccount.bloquearSemAcesso&&await IGAccount.bloquearSemAcesso(db,next))return;
  if(window.IGAtualizar)IGAtualizar.limpar(); /* revisão M1 */
+ ultimosCarrinhos=[]; /* revisão 1.10.97 (M3) */
  const generation=++sessionGeneration;documentSnapshot=null;for(const id of ['preview-dialog','review-dialog','settings-page'])if($(id).open)$(id).close();$('document').innerHTML='';$('history').innerHTML='';$('quote-detail').innerHTML='';$('sources').innerHTML='';$('preview-company').innerHTML='';$('company-settings').innerHTML='';$('company-quote').innerHTML='';user=next;review=null;history=[];data=E.fresh();cloud=false;cloudVersions={};dirty=false;
  setAccount(user?.user_metadata?.username);$('account-menu').hidden=!user;$('budget-navigation').hidden=!user;$('account-menu').open=false;companyService=null;archiveService=null;$('archive-page').hidden=true;$('logout').hidden=!user;$('loading').hidden=true;$('auth').hidden=!!user;$('workspace').hidden=!user;
  document.body.classList.toggle('signed-in',!!user);renderSidebar();
@@ -312,7 +313,7 @@ async function pdf(all=false,saveOnly=false){
  finally{busy=false;$('download-pdf').disabled=false;$('download-all').disabled=false;$('save-documents').disabled=false;$('report-kind').disabled=false;$('preview-company').querySelector('select')?.removeAttribute('disabled');$('report-scope').inert=false;}
 }
 /* 1.10.96 (UX7): pedido de um carrinho em texto para colar no WhatsApp ou no e-mail do vendedor. Só lê o carrinho calculado. */
-let ultimosCarrinhos=[];
+var ultimosCarrinhos=[]; /* var: activate() pode zerar antes desta linha rodar */
 function textoPedido(c){
  const linhas=['Pedido'+(data.name?' · '+data.name:''),'Fornecedor: '+c.name,''];
  for(const l of c.lines)linhas.push('• '+(l.original||l.description)+' — '+amount(l.buy)+(l.bundle?' kit'+(l.buy===1?'':'s'):' un. de venda'));

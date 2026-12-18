@@ -98,7 +98,7 @@
     'Saldo das unidades: "Não considerar" segue só o consumo (bom para deixar o rateio muito tempo sem mexer); "Considerar o saldo": quem tem saldo para mais de 3 meses fica com 1% e a energia vai para as demais — refaça o rateio em 3 meses.',
     'Regra da Equatorial: toda unidade do rateio recebe no mínimo 1%, sempre em números inteiros que fecham 100%. A alteração vale a partir do ciclo seguinte ao pedido (peça com cerca de 30 dias de antecedência).',
     'Se faltar um passo, o relatório, o histórico e os formulários não saem: ao clicar, o site leva você ao que falta (a geração, uma ligação, o consumo ou o ajuste de 100%; para os formulários, também o contato da usina), destacado em laranja. No lançamento, "Aplicar" também para se faltar o nome do cliente novo, a geração de uma usina ou a usina de uma unidade.',
-    'Tudo o que você muda (ajustes, dados, consumo previsto, ligações) recalcula o rateio na hora e é salvo sozinho na sua conta logo depois. O botão "Salvar na conta" continua para salvar na hora; se a internet cair, as mudanças ficam guardadas neste navegador e a barra fica amarela.']}]},
+    'Tudo o que você muda (ajustes, dados, consumo previsto, ligações) recalcula o rateio na hora e é salvo sozinho na sua conta logo depois. O botão "Salvar agora" aparece enquanto há alteração esperando para ir à conta e salva na hora; se a internet cair, as mudanças ficam guardadas neste navegador e a barra fica amarela.']}]},
   {id:'replacement',nome:'Solar Replacement',link:'/solar-replacement/',intro:'Acompanha as garantias: o chamado de cada equipamento com defeito, o backup instalado no lugar, a peça no depósito, a troca final e o ressarcimento da geração perdida. Em teste.',grupos:[
    {titulo:'Uma vez: preparar',passos:[
     ['Modelos','Em Ajustes, confira os modelos de microinversor (potência e número de entradas). Use "+ Modelo" para incluir outro.'],
@@ -107,7 +107,7 @@
    {titulo:'Cada defeito: o chamado',passos:[
     ['Abra o chamado','Clique em "+ Novo chamado", escolha a usina, informe o serial com defeito (12 a 15 dígitos), o modelo e a potência afetada (equipamento inteiro ou uma entrada).'],
     ['Visita e testes','Marque o checklist da visita, a perda de geração confirmada e anexe as fotos.'],
-    ['Fabricante','Informe o número do caso aberto no fabricante e o link do vídeo, se houver.'],
+    ['Fabricante','Informe o número do caso aberto no fabricante e a data em que ele foi aberto.'],
     ['Backup','Se instalar um backup, escolha-o do estoque: ele fica "em uso" naquela usina e a contagem dos dias parados para ali.'],
     ['Depósito e troca','Registre a peça no depósito (garantia ou sucata) e, quando chegar a nova, conclua a troca: o backup volta ao estoque e o serial novo fica ativo na usina.']]},
    {titulo:'Bom saber',dicas:[

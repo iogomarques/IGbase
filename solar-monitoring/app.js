@@ -372,6 +372,7 @@
     vez += 1;
     const minha = vez;
     pessoa = user;
+    if (!user) { try { localStorage.removeItem('igbase:ve-monitoramento'); } catch { /* sem armazenamento */ } }
     dados = null;
     if ($('#ficha').open) $('#ficha').close();
     $('#conta').innerHTML = '';
@@ -401,7 +402,7 @@
       return;
     }
     const ve = !!(acesso.data && (acesso.data.admin || acesso.data.monitoramento));
-    try { localStorage.setItem('igbase:ve-monitoramento', ve ? '1' : '0'); } catch { /* sem armazenamento: o menu mostra o link */ }
+    try { localStorage.setItem('igbase:ve-monitoramento', (ve ? '1' : '0') + ':' + user.id); } catch { /* sem armazenamento: o menu mostra o link */ }
     if (!ve) {
       mostrar('recado', 'Sua conta ainda não pode ver o Solar Monitoring. Peça ao administrador da IG Solar para liberar.');
       return;

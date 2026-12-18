@@ -270,7 +270,8 @@
       const caminhos = vindas.filter((c) => c.startsWith('entrada/'));
       if (!caminhos.length) return;
       const { error } = await db.from('monit_recebidos').update({ situacao }).in('arquivo', caminhos);
-      if (!error && situacao === 'guardada') await db.storage.from(PASTA).remove(caminhos); // a fatura aceita já tem a cópia dela; a descartada fica, para poder voltar atrás
+      if (error) throw error; // revisão 1.10.97 (R2): quem chama decide o que fazer com a falha
+      if (situacao === 'guardada') await db.storage.from(PASTA).remove(caminhos); // a fatura aceita já tem a cópia dela; a descartada fica, para poder voltar atrás
     }
 
     async function guardarUma({ linha: dadosFatura, arquivo, vindas }) {
@@ -379,9 +380,15 @@
           setTimeout(() => { if (b.isConnected) { delete b.dataset.certeza; b.textContent = 'Descartar'; } }, 4000);
           return;
         }
-        const [fora] = fila.splice(Number(b.dataset.descartar), 1);
-        if (!fora) return;
-        resolverRecebidas(fora.vindas, 'descartada').then(() => { recado = 'Fatura do e-mail descartada.'; }).catch(() => { recado = 'Não foi possível descartar. Tente de novo.'; }).finally(() => { if (viva()) desenharEnvio(); });
+        const fora = fila[Number(b.dataset.descartar)];
+        if (!fora || b.disabled) return;
+        b.disabled = true;
+        b.textContent = 'Descartando…';
+        // Revisão 1.10.97 (R2): o item só sai da lista depois que o banco confirmar o descarte.
+        resolverRecebidas(fora.vindas, 'descartada')
+          .then(() => { const i = fila.indexOf(fora); if (i > -1) fila.splice(i, 1); recado = 'Fatura do e-mail descartada.'; })
+          .catch(() => { recado = 'Não foi possível descartar. Tente de novo.'; })
+          .finally(() => { if (viva()) desenharEnvio(); });
       }
     };
     caixa.onchange = (e) => { if (e.target.type === 'file') doComputador(e.target.files); };

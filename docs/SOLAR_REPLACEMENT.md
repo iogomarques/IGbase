@@ -53,4 +53,4 @@ Em aberto: impressora e tamanho da etiqueta.
 
 ## 1.10.54 (22/11/2026)
 
-Tela no mesmo modelo do Solar Distribution: abas sublinhadas, título por aba, barra "Salvar na conta" (o site também salva sozinho), lateral com Chamados, Usinas e Estoque, filtros de chamados (Em andamento, Concluídos, Todos; ordem) e "+ Novo" conforme o modo.
+Tela no mesmo modelo do Solar Distribution: abas sublinhadas, título por aba, linha discreta "Salvo na conta às HH:MM" com o botão "Salvar agora" só quando há alteração pendente ou erro (o site salva sozinho; 1.10.97), lateral com Chamados, Usinas e Estoque, filtros de chamados (Em andamento, Concluídos, Todos; ordem) e "+ Novo" conforme o modo.

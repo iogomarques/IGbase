@@ -21,7 +21,10 @@ document.addEventListener('keydown',e=>{if(e.key!=='Enter')return;const a=e.targ
 
 /* ---------- 2. Menu de sistemas junto ao logo ---------- */
 /* 1.10.93 (UX2): o Hub e o Monitoring anotam se a conta pode ver o Monitoring; sem anotação, o link aparece. */
-function semMonitoring(){try{return localStorage.getItem('igbase:ve-monitoramento')==='0';}catch(e){return false;}}
+/* Revisão 1.10.97 (R3): a anotação leva o id da conta ('0:<id>'). Só esconde se for da conta logada agora,
+   lida da sessão do Supabase guardada no navegador; trocar de conta ou sair por qualquer página não esconde o link de outra pessoa. */
+function contaLogada(){try{for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i);if(/^sb-.+-auth-token$/.test(k||'')){const v=JSON.parse(localStorage.getItem(k)||'null');return (v&&v.user&&v.user.id)||'';}}}catch(e){}return '';}
+function semMonitoring(){try{const u=contaLogada();return !!u&&localStorage.getItem('igbase:ve-monitoramento')==='0:'+u;}catch(e){return false;}}
 function menu(){const d=document.createElement('details');d.className='ig-sistemas';const atual=SISTEMAS.filter(([p])=>p!=='/'&&location.pathname.startsWith(p)).map(([p])=>p)[0]||'';
  d.innerHTML='<summary aria-label="Ir para outro sistema">Sistemas <span aria-hidden="true">▾</span></summary><nav aria-label="Sistemas do IG Base">'+SISTEMAS.filter(([p])=>p!=='/solar-monitoring/'||semMonitoring()!==true).map(([p,n])=>'<a href="'+p+'"'+(p===atual?' aria-current="page"':'')+'>'+esc(n)+'</a>').join('')+'</nav>';
  prepararTudo(d);return d;}

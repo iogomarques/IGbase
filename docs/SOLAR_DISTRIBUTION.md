@@ -36,7 +36,7 @@ Percentuais somando 100% (o titular pode reservar parte para a geradora); no aut
 | `solar-distribution/report.js` (`IGDistributionReport`) | PDFs: relatório do cliente (empresa no cabeçalho) e formulário da Equatorial |
 | `tests/distribuicao.test.cjs` | 29 testes com dados fictícios |
 
-Rascunho não salvo fica no navegador (`igbase:solar-distribution:v1:<userId>`) até "Salvar na conta". Rateios salvos no histórico são cópias fixas: não mudam quando o cadastro muda.
+Rascunho não salvo fica no navegador (`igbase:solar-distribution:v1:<userId>`) até ir para a conta (salvamento automático ou "Salvar agora"). Rateios salvos no histórico são cópias fixas: não mudam quando o cadastro muda.
 
 ## Validação desta versão
 
@@ -194,7 +194,7 @@ Pedido do usuário: duas folhas ficam cheias demais e a segunda com poucas linha
 
 - "Lançar faturas" deixou de ser aba: fica no topo do Rateio (`#dist-lancar`). Com um cliente aberto, as faturas sem CPF conhecido vão para ele. Depois de aplicar, "Editar dados do cliente" abre logo abaixo para conferir. O endereço antigo `#faturas` abre o Rateio no lançamento.
 - Usinas e Unidades são telas de consulta (ficha com geração, energia para o rateio, contato e % de cada unidade). A edição fica em "Editar dados desta usina/unidade". Depois de mudar, um aviso verde confirma que o rateio, o relatório e os formulários já usam os dados novos, com o botão "Ver o rateio".
-- Salvamento automático: cada alteração vai para a conta 1,5 s depois da última (`salvarAuto`). O botão "Salvar na conta" continua.
+- Salvamento automático: cada alteração vai para a conta 1,5 s depois da última (`salvarAuto`). Desde a 1.10.97 (UX8) a barra é uma linha discreta ("Salvo na conta às HH:MM") e o botão "Salvar agora" só aparece com alteração pendente ou erro.
 - Histórico: marcar vários e "Excluir marcados".
 
 ## Faturas do mesmo mês e aviso "Atualizar" (17/12/2026, versão 1.10.91)
