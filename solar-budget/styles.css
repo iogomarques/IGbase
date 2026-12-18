@@ -76,3 +76,4 @@ a.button.primary{background:var(--green);color:#fff}
 .logo-previa .folha .linha{position:absolute;height:3%;min-height:3px;border-radius:2px;background:#dfe6dd}
 .logo-tamanho[hidden],.logo-previas[hidden]{display:none}
 .logo-padrao{flex:1 1 100%;margin:6px 0 0}
+.cart-copy{margin-top:10px;display:flex;justify-content:flex-end}
