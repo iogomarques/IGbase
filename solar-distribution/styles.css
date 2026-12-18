@@ -224,3 +224,5 @@ tr.dist-lida-bloqueada td{background:#fff3f1}tr.dist-lida-alerta td{background:#
 .dist-toolbar.sujo .actions button{padding:6px 12px;font-size:13px}
 @media(max-width:600px){.panel.dist-toolbar{justify-content:flex-start}}
 .dist-escolher-cliente .dist-ou{margin:10px 0 4px}
+/* 1.10.106: usinas e unidades do cliente escolhidas no topo da aba */
+.dist-seletor{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 14px}.dist-seletor button{border-radius:999px;padding:6px 14px;font-size:13.5px}.dist-seletor button[aria-pressed=true]{background:var(--ig-green-dark,#1f5136);color:#fff;border-color:transparent}

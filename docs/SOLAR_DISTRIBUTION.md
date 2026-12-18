@@ -234,3 +234,6 @@ Pedido do usuário: faturas de meses diferentes estavam sendo aplicadas juntas, 
 
 ## 1.10.102 — PDF original das faturas (18/12/2026)
 - Pedido do Iogo: guardar as faturas da Equatorial usadas. Ao aplicar as faturas, o PDF vai para a pasta comum da conta (ver ARCHITECTURE.md), depois do lançamento e sem impedi-lo. O rateio salvo guarda a lista (`faturasPdf`) e o histórico mostra "Faturas originais (PDF)". Rateios de antes desta versão não têm os PDFs.
+
+## 1.10.106 (18/12/2026, pedido do Iogo)
+Lateral só de clientes (os botões Clientes/Usinas/Unidades saíram; escolha antiga guardada no navegador é ignorada). A contagem mostra só os ativos e cita os arquivados à parte. As abas Usinas e Unidades mostram só as do cliente escolhido (`seletorItens`, `nova-usina-cliente`, `nova-unidade-cliente`); sem cliente, pedem para escolher. Cliente único automático passa a considerar só os ativos.
