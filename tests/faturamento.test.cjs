@@ -666,3 +666,36 @@ test('1.10.84: pelo enviado sem sobra nem saldo usado não repete a frase da cob
   const r = g.construirResumoEnergia(g.presetGD1(), { scope: { injecaoTotal: 2979, energiaAtiva: 0, saldoDelta: 0, saldoJaCobrado: 1, cobrancaPeloEnviado: 1 }, energiaDocumentoInputs: { consumoRealKwh: 2979 } });
   assert.doesNotMatch(g.notaResumoEnergia(r), /Cobrança pelo total enviado/);
 });
+
+/* 1.10.103: logo da empresa gravada uma vez (logos_documento); o histórico guarda só logoRef e volta igual ao abrir. */
+function logosCtx(falharUpsert) {
+  const banco = {}, chamadas = [];
+  const supabaseClient = { from: (t) => ({
+    upsert: async (linhas) => { chamadas.push(linhas.length); if (falharUpsert) return { error: { message: 'sem tabela' } }; linhas.forEach((l) => { banco[l.hash] = l.data; }); return { error: null }; },
+    select: () => ({ eq: () => ({ in: async (_c, hs) => ({ data: hs.filter((h) => banco[h]).map((h) => ({ hash: h, data: banco[h] })), error: null }) }) }),
+  }) };
+  const ctx = vm.createContext({ console, crypto: globalThis.crypto, TextEncoder, supabaseClient, currentUser: { id: 'u1' }, esperarComLimite: (p) => p });
+  vm.runInContext(html.slice(html.indexOf('var logosGuardadas'), html.indexOf('async function storageGet(')), ctx);
+  return { ctx, banco, chamadas };
+}
+test('histórico do Organization: logo gravada uma vez e remontada igual (1.10.103)', async () => {
+  const { ctx, banco, chamadas } = logosCtx(false);
+  const logo = 'data:image/png;base64,' + 'A'.repeat(5000), outra = 'data:image/png;base64,' + 'B'.repeat(5000);
+  const hist = [1, 2, 3].map((i) => ({ id: 'q' + i, referencia: 'Mês ' + i, docConfigSnapshot: { nomeEmpresa: 'E', logoBase64: logo, corPrimaria: '#123' } }))
+    .concat([{ id: 'q4', docConfigSnapshot: { logoBase64: outra } }, { id: 'q5', docConfigSnapshot: { logoBase64: null } }, { id: 'q6' }]);
+  const gravado = await ctx.separarLogosHistorico(JSON.parse(JSON.stringify(hist)));
+  assert.equal(chamadas.length, 1); assert.equal(Object.keys(banco).length, 2);
+  assert.ok(gravado.slice(0, 4).every((q) => q.docConfigSnapshot.logoRef && !('logoBase64' in q.docConfigSnapshot)));
+  assert.ok(JSON.stringify(gravado).length < 2000);
+  assert.deepEqual(gravado[4], hist[4]); assert.deepEqual(gravado[5], hist[5]);
+  const aberto = await ctx.juntarLogosHistorico(JSON.parse(JSON.stringify(gravado)));
+  assert.deepEqual(aberto.map((q) => q.docConfigSnapshot && q.docConfigSnapshot.logoBase64), hist.map((q) => q.docConfigSnapshot && q.docConfigSnapshot.logoBase64));
+  assert.equal(aberto[0].docConfigSnapshot.corPrimaria, '#123');
+  await ctx.separarLogosHistorico(JSON.parse(JSON.stringify(aberto))); assert.equal(chamadas.length, 1); // já gravadas: não reenvia
+});
+test('histórico do Organization: sem a tabela de logos grava inteiro; logo ausente não abre o histórico', async () => {
+  const a = logosCtx(true), logo = 'x'.repeat(5000), hist = [{ id: 'q1', docConfigSnapshot: { logoBase64: logo } }];
+  assert.equal((await a.ctx.separarLogosHistorico(hist))[0].docConfigSnapshot.logoBase64, logo);
+  const b = logosCtx(false);
+  await assert.rejects(b.ctx.juntarLogosHistorico([{ id: 'q1', docConfigSnapshot: { logoRef: 'f'.repeat(64) } }]), /não encontrada/);
+});
