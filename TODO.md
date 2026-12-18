@@ -47,7 +47,7 @@ Não há outro defeito funcional com reprodução/teste e correção pendente co
 - [ ] Fluxos reais de login, persistência, PDFs/Pix, OCR e dispositivos ainda precisam de teste ponta a ponta apropriado.
 - [ ] Fonte/pasta exata do Pages no painel não foi lida; publicação por `main` foi observada.
 - [ ] O texto de saúde dos sistemas no Hub é estático, não um monitoramento real.
-- [ ] Revisar futuramente risco de gravação concorrente de coleções Organization; ausência de verificação otimista equivalente à do arquivo Budget foi observada, sem incidente reproduzido.
+- [x] (1.10.109) Revisar futuramente risco de gravação concorrente de coleções Organization; ausência de verificação otimista equivalente à do arquivo Budget foi observada, sem incidente reproduzido.
 - [ ] Observar crescimento do arquivo JSON Budget/PDFs, limitado a 24 MB pelo cliente. Não migrar para Storage sem escopo novo.
 - [ ] Histórico/conversas de outro bot e documentos externos não fornecidos não foram recuperados. Incorporar apenas se forem efetivamente disponibilizados.
 

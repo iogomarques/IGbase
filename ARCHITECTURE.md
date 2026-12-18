@@ -162,3 +162,6 @@ Em `storageSet('usinas:v2:quotes')` cada `docConfigSnapshot.logoBase64` vira `lo
 - **Organization:** quadro "clientes sem e-mail" no Histórico (`emailsFaltandoHtml`, `salvarEmailsClientes` via `salvarColecoesEstado`).
 - **Distribution:** `fonteGeracao` sem escolha gravada = `media3` (geração real; sem meses reais cai em kWp × fator).
 - **Replacement:** `documentos.js` (dossiê jsPDF, etiquetas A4 3×8 70×37 mm com QR via qrcode-generator), `importarGarantias` no engine (cabeçalhos reconhecidos, datas dd/mm/aaaa, ISO ou número do Excel, serial repetido fica de fora), leitura XLSX pelo `/solar-budget/xlsx-reader.js`.
+
+## 1.10.109 — Organization: duas abas salvando
+`storageGet` guarda o `updated_at` lido de `clientes`, `perfis_faturamento` e `orcamentos` (`versaoGravada["<user_id>|<chave>"]`). `storageSet` grava com `update ... eq(updated_at, lido)`; sem linha antes, `insert` (23505 = conflito). Em conflito não grava, devolve false, mostra `#aviso-conflito-gravacao` (Recarregar) e `salvarColecoesEstado` desfaz só as coleções já gravadas. Sem leitura anterior, grava como antes (upsert). Configurações do documento seguem pelo serviço de empresas. Sem mudança no banco. Testes em `tests/faturamento.test.cjs` (1.10.109).

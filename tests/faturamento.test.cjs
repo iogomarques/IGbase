@@ -717,3 +717,63 @@ test('histórico do Organization: falha ou tempo esgotado ao gravar a logo mant�
   const g = await ctx.separarLogosHistorico([{ id: 'a', docConfigSnapshot: { logoBase64: logo } }]);
   assert.equal(g[0].docConfigSnapshot.logoBase64, logo);
 });
+
+/* 1.10.109: duas abas (ou dois aparelhos) na mesma conta. A segunda não sobrescreve o que a primeira gravou. */
+function bancoAbas() {
+  const tabelas = {}; let relogio = 0;
+  const client = { from: (t) => {
+    const rows = tabelas[t] || (tabelas[t] = []); let op = 'select', payload = null; const f = [];
+    const b = {
+      select: () => b, eq: (k, v) => { f.push([k, v]); return b; }, maybeSingle: () => b,
+      upsert: (p) => { op = 'upsert'; payload = p; return b; }, insert: (p) => { op = 'insert'; payload = p; return b; }, update: (p) => { op = 'update'; payload = p; return b; },
+      then: (ok, no) => Promise.resolve().then(() => {
+        const casa = (r) => f.every(([k, v]) => r[k] === v);
+        if (op === 'select') { const r = rows.find(casa); return { data: r ? { data: JSON.parse(JSON.stringify(r.data)), updated_at: r.updated_at } : null, error: null }; }
+        const carimbo = 't' + (++relogio); /* o banco guarda o valor que chega; aqui um carimbo único por gravação */
+        if (op === 'insert') { if (rows.some((r) => r.user_id === payload.user_id)) return { data: null, error: { code: '23505' } }; rows.push({ ...payload, updated_at: carimbo }); return { data: [{ updated_at: carimbo }], error: null }; }
+        if (op === 'upsert') { const i = rows.findIndex((r) => r.user_id === payload.user_id); const n = { ...payload, updated_at: carimbo }; if (i >= 0) rows[i] = n; else rows.push(n); return { data: [{ updated_at: carimbo }], error: null }; }
+        const m = rows.filter(casa); m.forEach((r) => Object.assign(r, payload, { updated_at: carimbo })); return { data: m.map(() => ({ updated_at: carimbo })), error: null };
+      }).then(ok, no),
+    };
+    return b;
+  } };
+  return { tabelas, client };
+}
+function abaOrganization(banco) {
+  const avisos = [];
+  const ctx = vm.createContext({ console, JSON, Promise, Date, supabaseClient: banco.client, currentUser: { id: 'u1' }, esperarComLimite: (p) => p,
+    document: { getElementById: () => null, createElement: () => ({ style: {}, setAttribute() {}, addEventListener() {} }), body: { appendChild: () => avisos.push('conflito') } },
+    toast: (m) => avisos.push(m), renderInicio: (m) => avisos.push('inicio:' + m), copiarDados: (x) => JSON.parse(JSON.stringify(x)), atualizarListaClientes() {}, setTimeout });
+  vm.runInContext(html.slice(html.indexOf('var TABLE_FOR_KEY'), html.indexOf('/* Mantém a MESMA interface')), ctx);
+  vm.runInContext(html.slice(html.indexOf('var versaoGravada'), html.indexOf('function docConfigPadrao(){')), ctx);
+  vm.runInContext('var state={clients:[],profiles:[]};', ctx);
+  return { ctx, avisos };
+}
+test('1.10.109: segunda aba não sobrescreve o que a primeira gravou; depois de recarregar grava normalmente', async () => {
+  const banco = bancoAbas();
+  const A = abaOrganization(banco), B = abaOrganization(banco);
+  assert.equal(await A.ctx.storageGet('usinas:v2:clients'), null);
+  assert.equal(await B.ctx.storageGet('usinas:v2:clients'), null);
+  assert.equal(await A.ctx.storageSet('usinas:v2:clients', JSON.stringify([{ id: 'c1', nome: 'Cliente da aba A' }])), true);
+  assert.equal(await B.ctx.storageSet('usinas:v2:clients', JSON.stringify([{ id: 'c2', nome: 'Cliente da aba B' }])), false, 'linha criada pela outra aba: conflito');
+  assert.equal(B.avisos.filter((x) => x === 'conflito').length, 1);
+  assert.equal(await A.ctx.storageSet('usinas:v2:clients', JSON.stringify([{ id: 'c1', nome: 'A de novo' }])), true, 'a mesma aba grava várias vezes');
+  B.ctx.storageGet('usinas:v2:clients'); await B.ctx.storageGet('usinas:v2:clients'); /* recarregou */
+  assert.equal(await B.ctx.storageSet('usinas:v2:clients', JSON.stringify([{ id: 'c1', nome: 'A de novo' }, { id: 'c2', nome: 'B' }])), true);
+  assert.equal(await A.ctx.storageSet('usinas:v2:clients', JSON.stringify([])), false, 'agora é a aba A que está desatualizada');
+  assert.deepEqual(banco.tabelas.clientes[0].data.map((c) => c.id), ['c1', 'c2'], 'nada da aba B foi apagado');
+});
+test('1.10.109: em conflito, salvarColecoesEstado desfaz só o que gravou e não regrava a coleção em conflito', async () => {
+  const banco = bancoAbas();
+  const A = abaOrganization(banco), B = abaOrganization(banco);
+  for (const aba of [A, B]) { await aba.ctx.storageGet('usinas:v2:clients'); await aba.ctx.storageGet('usinas:v2:profiles'); }
+  assert.equal(await A.ctx.storageSet('usinas:v2:profiles', JSON.stringify([{ id: 'p-A' }])), true);
+  const ok = await B.ctx.salvarColecoesEstado([
+    { campo: 'clients', chave: 'usinas:v2:clients', valor: [{ id: 'c-B' }] },
+    { campo: 'profiles', chave: 'usinas:v2:profiles', valor: [{ id: 'p-B' }] },
+  ]);
+  assert.equal(ok, false);
+  assert.deepEqual(banco.tabelas.perfis_faturamento[0].data, [{ id: 'p-A' }], 'perfil da aba A ficou');
+  assert.deepEqual(banco.tabelas.clientes[0].data, [], 'clientes gravados por B foram desfeitos');
+  assert.ok(!B.avisos.some((x) => String(x).startsWith('inicio:')), 'restauração confirmada');
+});
