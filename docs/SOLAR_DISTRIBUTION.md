@@ -240,3 +240,6 @@ Lateral só de clientes (os botões Clientes/Usinas/Unidades saíram; escolha an
 
 ## 1.10.107 (18/12/2026, melhorias M1–M3 da revisão 1.10.106)
 "Todos os clientes" no cabeçalho só com outro cliente ativo (ou cliente arquivado aberto). Rótulos iniciais do HTML já dizem Clientes / + Novo cliente. Ordem no rateio e mover-usina contam só as usinas do cliente (troca com a vizinha do mesmo cliente na lista geral).
+
+## 1.10.108 (18/12/2026, N1–N2 da revisão 1.10.107)
+"↓ Depois" desligado na última usina do cliente (`lista.length-1`); rótulo inicial da lateral "Clientes".
