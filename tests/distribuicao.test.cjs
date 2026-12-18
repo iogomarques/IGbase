@@ -234,3 +234,10 @@ test('conferência da leitura: mês do lançamento, mês diferente, incompleta, 
  /* mesma UC duas vezes marcada: duplicada; desmarcada a antiga, só ela fica com o aviso de mês */
  const a2=u('1.000.001.012-11','OUT/2026');r=E.conferirLeitura([a,b,a2],()=>null,[a,b,a2]);assert.deepEqual(r.itens.map(x=>x.duplicada),[true,false,true]);
  r=E.conferirLeitura([a,b,a2],()=>null,[a,b]);assert.deepEqual(r.itens.map(x=>x.duplicada),[false,false,false]);assert.equal(r.itens[2].problemas.length,1);});
+test('1.10.99: geradora que consome mais do que gera entra no que falta (caso real de 18/12, média de 13 meses)',()=>{const d=E.fresh();d.periodoGeradora=13;
+ const u=E.usina('G');Object.assign(u,{geracaoMeses:[3150],fonteGeracao:'media3',mediaInjecao13:95.69,mediaRede13:1761.23,injecao3:69.33,consumoGeradora:2311.33,minimoGeradora:100});d.usinas.push(u);
+ const x=E.unidade('U');Object.assign(x,{consumoMedio:225,minimo:100,saldo:0,usinas:[u.id]});d.unidades.push(x);
+ const en=E.energiaUsina(u,13);assert.equal(Math.round(en.autoconsumo),3054);assert.equal(Math.round(en.rede),1661);assert.equal(en.liquida,0);assert.equal(Math.round(en.faltaGeradora),1566);
+ const r=E.calcular(d);assert.equal(Math.round(r.deficit),1691);const al=r.alertas.find(a=>/não atendem/.test(a.texto));assert.match(al.texto,/125 das unidades e 1\.?566 da própria geradora/);
+ /* geradora com sobra: nada muda */
+ u.geracaoMeses=[6000];u.mediaInjecao13=4000;const r2=E.calcular(d);assert.equal(E.energiaUsina(u,13).faltaGeradora,0);assert.ok(r2.deficit<=0.5);});
