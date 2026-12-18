@@ -165,3 +165,6 @@ Em `storageSet('usinas:v2:quotes')` cada `docConfigSnapshot.logoBase64` vira `lo
 
 ## 1.10.109 — Organization: duas abas salvando
 `storageGet` guarda o `updated_at` lido de `clientes`, `perfis_faturamento` e `orcamentos` (`versaoGravada["<user_id>|<chave>"]`). `storageSet` grava com `update ... eq(updated_at, lido)`; sem linha antes, `insert` (23505 = conflito). Em conflito não grava, devolve false, mostra `#aviso-conflito-gravacao` (Recarregar) e `salvarColecoesEstado` desfaz só as coleções já gravadas. Sem leitura anterior, grava como antes (upsert). Configurações do documento seguem pelo serviço de empresas. Sem mudança no banco. Testes em `tests/faturamento.test.cjs` (1.10.109).
+
+## 1.10.110 — revisão M1–M3 da 1.10.109
+Linha com `updated_at` nulo fica sem versão (upsert único). Carimbo novo sempre maior que o lido. Em conflito, `salvarColecoesEstado` guarda `foiConflito` antes de restaurar e a mensagem fala da outra aba.

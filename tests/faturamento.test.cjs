@@ -758,7 +758,7 @@ test('1.10.109: segunda aba não sobrescreve o que a primeira gravou; depois de 
   assert.equal(await B.ctx.storageSet('usinas:v2:clients', JSON.stringify([{ id: 'c2', nome: 'Cliente da aba B' }])), false, 'linha criada pela outra aba: conflito');
   assert.equal(B.avisos.filter((x) => x === 'conflito').length, 1);
   assert.equal(await A.ctx.storageSet('usinas:v2:clients', JSON.stringify([{ id: 'c1', nome: 'A de novo' }])), true, 'a mesma aba grava várias vezes');
-  B.ctx.storageGet('usinas:v2:clients'); await B.ctx.storageGet('usinas:v2:clients'); /* recarregou */
+  await B.ctx.storageGet('usinas:v2:clients'); /* recarregou */
   assert.equal(await B.ctx.storageSet('usinas:v2:clients', JSON.stringify([{ id: 'c1', nome: 'A de novo' }, { id: 'c2', nome: 'B' }])), true);
   assert.equal(await A.ctx.storageSet('usinas:v2:clients', JSON.stringify([])), false, 'agora é a aba A que está desatualizada');
   assert.deepEqual(banco.tabelas.clientes[0].data.map((c) => c.id), ['c1', 'c2'], 'nada da aba B foi apagado');
@@ -776,4 +776,5 @@ test('1.10.109: em conflito, salvarColecoesEstado desfaz só o que gravou e não
   assert.deepEqual(banco.tabelas.perfis_faturamento[0].data, [{ id: 'p-A' }], 'perfil da aba A ficou');
   assert.deepEqual(banco.tabelas.clientes[0].data, [], 'clientes gravados por B foram desfeitos');
   assert.ok(!B.avisos.some((x) => String(x).startsWith('inicio:')), 'restauração confirmada');
+  assert.ok(B.avisos.some((x) => /outra aba/.test(String(x))), 'revisão M2: mensagem fala da outra aba, não da conexão');
 });

@@ -466,7 +466,8 @@ async function storageGet(key, estrito){
     var uidLido = currentUser.id;
     var resp = await esperarComLimite(supabaseClient.from(table).select('data,updated_at').eq('user_id', uidLido).maybeSingle(), 15000);
     if(resp.error){ throw resp.error; }
-    versaoGravada[uidLido + '|' + key] = resp.data ? (resp.data.updated_at || null) : null;
+    if(resp.data && !resp.data.updated_at) delete versaoGravada[uidLido + '|' + key]; /* revisão M1 (1.10.109): linha sem carimbo grava uma vez por upsert e passa a ter */
+    else versaoGravada[uidLido + '|' + key] = resp.data ? resp.data.updated_at : null;
     if(resp.data && key==='usinas:v2:quotes') return JSON.stringify(await juntarLogosHistorico(resp.data.data));
     return resp.data ? JSON.stringify(resp.data.data) : null;
   }catch(e){ console.error(e); if(estrito) throw e; return null; }
@@ -479,6 +480,7 @@ async function storageSet(key, value){
     if(key==='usinas:v2:docconfig'){var service=companyService||IGCompanies.service(supabaseClient,currentUser);await service.load();await service.saveLegacy(parsed);return true;}
     if(key==='usinas:v2:quotes') parsed=await separarLogosHistorico(parsed);
     var uid = currentUser.id, vk = uid + '|' + key, lida = versaoGravada[vk], agora = new Date().toISOString(), resp;
+    if(lida && Date.parse(lida) >= Date.parse(agora)) agora = new Date(Date.parse(lida) + 1).toISOString(); /* revisão M3: carimbo novo sempre maior que o lido */
     if(lida === undefined){
       resp = await esperarComLimite(supabaseClient.from(table).upsert({ user_id: uid, data: parsed, updated_at: agora }, { onConflict: 'user_id' }).select('updated_at'), 15000);
     } else if(lida === null){ /* a linha não existia quando esta aba leu: se outra aba criou antes, é conflito */
@@ -509,13 +511,14 @@ async function salvarColecoesEstado(alteracoes){
         var restaurado=true;
         /* Uma resposta perdida pode esconder uma gravação concluída no servidor.
            Restaurar também a coleção cuja resposta falhou, além das anteriores. */
-        var restaurar=ultimoConflito?gravadas.slice():gravadas.concat([item]); /* 1.10.109: em conflito nada foi gravado nesta coleção */
+        var foiConflito=ultimoConflito; /* revisão M2: guardado antes das restaurações, que zeram o sinal */
+        var restaurar=foiConflito?gravadas.slice():gravadas.concat([item]); /* 1.10.109: em conflito nada foi gravado nesta coleção */
         for(var j=restaurar.length-1;j>=0;j--){
           var anterior=restaurar[j];
           if(!await storageSet(anterior.chave,JSON.stringify(anteriores[anterior.campo])))restaurado=false;
         }
         if(!restaurado)renderInicio('A operação não foi concluída e a restauração não pôde ser confirmada. Recarregue o sistema para conferir os dados antes de continuar.',true);
-        toast(restaurado?'Não foi possível concluir a gravação. Os dados anteriores foram mantidos. Confira a conexão e tente novamente.':'Falha de conexão. Confira os dados ao recarregar o sistema.');
+        toast(foiConflito&&restaurado?'Nada foi salvo: os dados mudaram em outra aba ou aparelho. Recarregue a página.':restaurado?'Não foi possível concluir a gravação. Os dados anteriores foram mantidos. Confira a conexão e tente novamente.':'Falha de conexão. Confira os dados ao recarregar o sistema.');
         return false;
       }
       gravadas.push(item);
@@ -884,7 +887,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.109#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.110#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1337,7 +1340,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.109#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.110#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -5244,9 +5247,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.109';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.109-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.110';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.110-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.110: Solar Organization: quando outra aba já salvou, a mensagem explica isso (em vez de pedir para conferir a conexão); ajustes de segurança na conferência das gravações.",
   "1.10.109: Solar Organization protegido contra duas abas ou dois aparelhos salvando ao mesmo tempo: se outra aba já salvou, esta não grava por cima e mostra um aviso para recarregar.",
   "1.10.108: Solar Distribution: o botão Depois fica desligado na última usina do cliente e a lateral já abre com o título Clientes.",
   "1.10.107: Solar Distribution: o botão Todos os clientes só aparece quando há outro cliente ativo; a ordem das usinas no rateio e os botões Antes/Depois contam só as usinas do cliente aberto.",
