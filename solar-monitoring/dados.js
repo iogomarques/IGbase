@@ -100,7 +100,10 @@
 
     const cidade = arrumarCidades(bruto.usinas.map((u) => u.cidade));
     const primeiraLeitura = {};
-    for (const u of bruto.usinas) primeiraLeitura[u.fonte] = Math.min(primeiraLeitura[u.fonte] ?? Infinity, Date.parse(u.situacao_desde));
+    for (const u of bruto.usinas) { // data vazia ou inválida não conta (revisão R2: NaN apagava o "Desde" do fabricante todo)
+      const ts = Date.parse(u.situacao_desde);
+      if (Number.isFinite(ts)) primeiraLeitura[u.fonte] = Math.min(primeiraLeitura[u.fonte] ?? Infinity, ts);
+    }
     const alertas = agrupar(bruto.alertas);
     const usinas = bruto.usinas.map((u) => {
       const dias = leituras.get(u.id);

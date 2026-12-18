@@ -14,7 +14,7 @@ function desenharColunas(caixa, pontos, altura = 190) {
     const esq = num(topo).length * 7 + 12;
     const [cima, baixo] = [10, altura - 24];
     const vao = (largura - esq) / pontos.length;
-    const grossura = Math.min(24, vao - 2);
+    const grossura = Math.max(2, Math.min(24, vao - 2));
     const y = (v) => baixo - (v / topo) * (baixo - cima);
     const meio = (i) => esq + vao * (i + 0.5);
     let s = '';

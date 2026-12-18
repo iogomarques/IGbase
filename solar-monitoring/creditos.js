@@ -16,8 +16,8 @@
     const m = MESES.indexOf(mes) + 1;
     if (!/^\d{5,15}$/.test(uc) || !m || !/^\d{4}$/.test(ano)) return null;
     const anoMes = `${ano}-${String(m).padStart(2, '0')}`;
-    const porUc = new Map((f.scee?.geradoras ?? []).map((g) => [digitos(g.uc), null]));
-    for (const r of f.rateioCadastrado ?? []) porUc.set(digitos(r.uc), r.percentual);
+    const porUc = new Map((f.scee?.geradoras ?? []).map((g) => [digitos(g.uc), null]).filter(([u]) => u));
+    for (const r of f.rateioCadastrado ?? []) if (digitos(r.uc)) porUc.set(digitos(r.uc), r.percentual);
     const recebidos = (f.scee?.geradoras ?? []).map((g) => g.excedenteRecebido).filter((v) => v !== null);
     return {
       uc, referencia: `${anoMes}-01`, titular: f.titular, endereco: f.endereco ?? null, cidade: f.cidade ?? null, geradora: !!f.ehGeradora,
@@ -154,12 +154,13 @@
         ${g.falta ? `<p class="nota">Faltam as faturas das unidades que recebem os outros ${pct(g.falta)}.</p>` : ''}</section>`;
     }
 
-    function itemLido({ nome: titulo, linha: f, erro, motivo }, i) {
+    function itemLido({ nome: titulo, linha: f, erro, motivo, vindas = [] }, i) {
       const repetida = f && faturas.some((y) => y.uc === f.uc && y.referencia === f.referencia);
       const texto = erro ? esc(erro) : `${f.geradora ? 'Geradora' : 'Unidade'} ${formatar(f.uc)}. ${f.saldo_kwh === null ? 'Sem créditos nesta fatura' : `Saldo ${n(f.saldo_kwh)} kWh`}.${repetida ? ' Já existe: vai substituir.' : ''}`
         + (motivo ? ` Por e-mail: ${esc(motivo)}.` : '');
       return `<li class="${erro ? 'falha' : ''}"><div><b>${esc(f ? `${f.titular ?? 'Unidade'}, ${mesAno(f.referencia)}` : titulo)}</b><small>${texto}</small></div>
-        <button type="button" class="quadrado" data-tirar="${i}" aria-label="Tirar ${esc(titulo)} da lista" ${ocupado ? 'disabled' : ''}>${icone('fechar')}</button></li>`;
+        <span class="acoes">${!erro && vindas.some((c) => c.startsWith('entrada/')) ? `<button type="button" class="botao" data-descartar="${i}" title="Marca a fatura do e-mail como descartada" ${ocupado ? 'disabled' : ''}>Descartar</button>` : ''}
+        <button type="button" class="quadrado" data-tirar="${i}" aria-label="Tirar ${esc(titulo)} da lista (volta depois em Buscar)" title="Tirar da lista: a fatura do e-mail continua esperando" ${ocupado ? 'disabled' : ''}>${icone('fechar')}</button></span></li>`;
     }
 
     const atalho = (qual, forte, resto) => `<div class="do-organization"><p><b>${forte}</b> ${resto}</p>
@@ -285,17 +286,17 @@
       if (ocupado) return;
       ocupado = true;
       const boas = fila.filter((x) => x.linha);
-      let certas = 0;
+      let certas = 0, motivo = '';
       for (const item of boas) {
         recado = `Guardando ${certas + 1} de ${boas.length}…`;
         desenharEnvio();
-        try { await guardarUma(item); } catch { break; }
+        try { await guardarUma(item); } catch (e) { motivo = e?.message || ''; break; }
         fila = fila.filter((x) => x !== item);
         certas += 1;
       }
       ocupado = false;
       if (!viva()) return;
-      recado = certas < boas.length ? `${certas} de ${boas.length} guardadas. As outras continuam na lista: tente de novo.`
+      recado = certas < boas.length ? `${certas} de ${boas.length} guardadas.${motivo ? ` Erro: ${motivo}.` : ''} As outras continuam na lista: tente de novo.`
         : `${certas} ${certas === 1 ? 'fatura guardada' : 'faturas guardadas'}.`;
       try { await carregar(); } catch { recado += ' Atualize a página para ver os números novos.'; }
       if (viva()) desenhar();
@@ -311,7 +312,7 @@
         const g = r.unidades.find((x) => x.uc === o.uc);
         return `${g ? esc(nome(g)) : 'geradora'} (${formatar(o.uc)})${o.percentual === null ? '' : `, ${pct(o.percentual)}`}`;
       });
-      const item = (f) => `<li><div><b>${mesAno(f.referencia)}</b><small>${reais(f.valor)}. ${f.saldo_kwh === null ? 'Sem créditos' : `Saldo ${n(f.saldo_kwh)} kWh`}${f.geradora ? `, enviou ${n(f.injetada_kwh)} kWh` : ''}</small></div>
+      const item = (f) => `<li><div><b>${mesAno(f.referencia)}</b><small>${reais(f.valor)}. ${f.saldo_kwh === null ? 'Sem créditos' : `Saldo ${n(f.saldo_kwh)} kWh`}${f.geradora && f.injetada_kwh !== null ? `, enviou ${n(f.injetada_kwh)} kWh` : ''}</small></div>
         <span class="acoes"><a class="botao" data-pdf="${esc(f.arquivo)}" hidden target="_blank" rel="noopener">Abrir PDF</a>
         ${admin ? `<button type="button" class="botao" data-apagar="${f.id}">Excluir</button>` : ''}</span></li>`;
       ficha.innerHTML = `<div class="barra-ficha"><p class="suave num">Unidade ${formatar(u.uc)}</p>
@@ -339,12 +340,14 @@
       }
       botao.disabled = true;
       const f = faturas.find((x) => x.id === Number(botao.dataset.apagar));
+      if (!f) { botao.disabled = false; return; }
       try {
         const pdf = await db.storage.from(PASTA).remove([f.arquivo]); // o PDF primeiro: nunca sobra arquivo de cliente sem linha
         if (pdf.error) throw pdf.error;
         const { error } = await db.from('monit_faturas').delete().eq('id', f.id);
         if (error) throw error;
         await carregar();
+        if (!viva()) return;
         desenhar();
         if (r.unidades.some((u) => u.uc === f.uc)) abrir(f.uc); else ficha.close();
       } catch {
@@ -361,16 +364,29 @@
       else if (perto('[data-organization]')) buscarNoOrganization();
       else if (perto('[data-recebidas]')) buscarRecebidas();
       else if (perto('[data-tentar]')) iniciar();
+      /* 1.10.92 (revisão R1): o "✕" só tira da lista; a fatura do e-mail continua esperando e volta em "Buscar".
+         Descartar no banco é outro botão e pede um segundo clique. */
       else if (perto('[data-tirar]')) {
-        const [fora] = fila.splice(Number(perto('[data-tirar]').dataset.tirar), 1);
-        resolverRecebidas(fora.vindas, 'descartada').catch(() => {});
+        fila.splice(Number(perto('[data-tirar]').dataset.tirar), 1);
         recado = '';
         desenharEnvio();
+        procurarRecebidas().then(() => { if (viva()) desenharEnvio(); }).catch(() => {});
+      } else if (perto('[data-descartar]')) {
+        const b = perto('[data-descartar]');
+        if (!b.dataset.certeza) {
+          b.dataset.certeza = '1';
+          b.textContent = 'Descartar de vez?';
+          setTimeout(() => { if (b.isConnected) { delete b.dataset.certeza; b.textContent = 'Descartar'; } }, 4000);
+          return;
+        }
+        const [fora] = fila.splice(Number(b.dataset.descartar), 1);
+        if (!fora) return;
+        resolverRecebidas(fora.vindas, 'descartada').then(() => { recado = 'Fatura do e-mail descartada.'; }).catch(() => { recado = 'Não foi possível descartar. Tente de novo.'; }).finally(() => { if (viva()) desenharEnvio(); });
       }
     };
+    caixa.onchange = (e) => { if (e.target.type === 'file') doComputador(e.target.files); };
     caixa.oninput = (e) => {
-      if (e.target.type === 'file') doComputador(e.target.files);
-      else if (e.target.type === 'search') { busca = e.target.value; caixa.querySelector('.listas').innerHTML = listas(); }
+      if (e.target.type === 'search') { busca = e.target.value; caixa.querySelector('.listas').innerHTML = listas(); }
     };
     caixa.ondragover = (e) => { if (e.target.closest('.soltar')) e.preventDefault(); };
     caixa.ondrop = (e) => { if (e.target.closest('.soltar')) { e.preventDefault(); doComputador(e.dataTransfer.files); } };

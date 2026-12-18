@@ -350,7 +350,12 @@
       if (minha !== vez) return;
       dados = novos;
       carregadoEm = Date.now();
-      if (!dados.usinas.length) { mostrar('recado', 'Nenhuma usina foi lida ainda.'); return; }
+      if (!dados.usinas.length) { // revisão M4: abas Créditos e Avisos continuam abertas
+        mostrar('painel');
+        for (const id of ['situacao', 'geracao']) $(`#${id}`).innerHTML = '<div class="quadro vazio"><p>Nenhuma usina foi lida ainda.</p></div>';
+        $('#filtros').hidden = true;
+        return;
+      }
       prepararFiltros();
       mostrar('painel');
       desenhar();
@@ -390,7 +395,12 @@
     $('#conta').innerHTML = IGAccount.html(nome, '<button type="button" id="ajustes">Configurações</button><a href="/#configuracoes">Configurações da conta no IG Base</a><button type="button" id="sair">Sair da conta</button>');
     $('#ajustes').onclick = () => IGAccount.openSettings(nome, 'solar-monitoring');
     $('#sair').onclick = () => db.auth.signOut();
-    if (acesso.data && !acesso.data.admin && !acesso.data.monitoramento) {
+    if (acesso.error) { // revisão R4: sem resposta da permissão, não monta o painel
+      $('#tentar').hidden = false;
+      mostrar('recado', 'Não foi possível conferir sua permissão. Confira sua internet e tente de novo.');
+      return;
+    }
+    if (!acesso.data || (!acesso.data.admin && !acesso.data.monitoramento)) {
       mostrar('recado', 'Sua conta ainda não pode ver o Solar Monitoring. Peça ao administrador da IG Solar para liberar.');
       return;
     }

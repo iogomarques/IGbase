@@ -127,3 +127,8 @@ test('créditos: vale a fatura mais nova, o saldo não soma em dobro e o rateio 
   assert.equal(r.atrasadas, 2);
   assert.equal(g.recebem[1].alem, 100);
 });
+
+test('usina com data de início vazia não apaga o "desde" das outras do mesmo fabricante (revisão R2)', () => {
+  const r = montar({ usinas: [usina(1), usina(2, { situacao: 'alarme', situacao_desde: '2026-12-17T14:00:00-03:00' }), usina(3, { situacao_desde: null })], geracao: dias(2, 5) });
+  assert.equal(r.usinas[1].ha, 0);
+});
