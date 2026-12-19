@@ -887,7 +887,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.111#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.112#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1340,7 +1340,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.111#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.112#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -5247,9 +5247,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.111';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.111-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.112';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.112-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.112: Solar Monitoring: a comparação da geração mostra o período (a APsystems é lida uma vez por mês) e usina sem geração aparece como \"não gerou nada\".",
   "1.10.111: Solar Monitoring: usinas prioritárias (marcadas na ficha, com e-mail a cada mudança), anotação da equipe, quadro com o que os dados mostram (entradas em alarme, geração comparada e dias sem internet) e alertas da SolarEdge pela lista oficial, em português.",
   "1.10.110: Solar Organization: quando outra aba já salvou, a mensagem explica isso (em vez de pedir para conferir a conexão); ajustes de segurança na conferência das gravações.",
   "1.10.109: Solar Organization protegido contra duas abas ou dois aparelhos salvando ao mesmo tempo: se outra aba já salvou, esta não grava por cima e mostra um aviso para recarregar.",

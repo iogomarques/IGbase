@@ -162,9 +162,9 @@ test('o que os dados mostram: só fatos (entradas em alarme e hora, geração co
     geracao: [...geracaoNormais, ...dias(7, 38), ...dias(8, 10)], mudancas: mud(7, 3) });
   const [p7, p8, p9] = [7, 8, 9].map((id) => r.usinas.find((u) => u.id === id).pistas);
   assert.equal(p7[0], 'Entrou em alarme 3 vezes nos últimos 7 dias, sempre na leitura das 11h.');
-  assert.match(p7[1], /^Gerou 95% do esperado/);
+  assert.equal(p7[1], 'Gerou 95% do esperado de 10/12 a 16/12 (7 dias lidos).');
   assert.doesNotMatch(p7.join(' '), /provavelmente|falha pequena|mau contato/);
-  assert.match(p8[0], /Gerou 25% do esperado.*Abaixo de 60%, o critério da IG Solar/);
+  assert.match(p8[0], /^Gerou 25% do esperado de 10\/12 a 16\/12 \(7 dias lidos\)\. Abaixo de 60%, o critério da IG Solar/);
   assert.equal(p9[0], 'Sem internet há 4 dias.');
   assert.deepEqual(r.usinas[0].pistas, []);
 });
@@ -174,4 +174,9 @@ test('revisão R2: usina "sem dados" não vira "sem internet"; hora da leitura s
     mudancas: [1, 2].map((d) => ({ usina_id: 2, de: 'normal', para: 'alarme', detectada_em: `2026-12-1${d}T08:01:00-03:00` })) });
   assert.deepEqual(r.usinas[0].pistas, []);
   assert.equal(r.usinas[1].pistas[0], 'Entrou em alarme 2 vezes nos últimos 7 dias, sempre na leitura das 8h.');
+});
+
+test('1.10.112: geração zerada diz "não gerou nada" com o período', () => {
+  const r = montar({ usinas: [...normais, usina(7, { situacao: 'alarme', situacao_desde: '2026-12-12T10:00:00-03:00' })], geracao: [...geracaoNormais, ...dias(7, 0)] });
+  assert.match(r.usinas[3].pistas[0], /^Não gerou nada de 10\/12 a 16\/12 \(7 dias lidos\)\. Abaixo de 60%/);
 });

@@ -149,7 +149,10 @@
       const esperado = soma(pares.map(([, e]) => e));
       if (pares.length >= 2 && esperado > 0) {
         const pct = Math.round((soma(pares.map(([v]) => v)) / esperado) * 100);
-        lista.push(`Gerou ${pct}% do esperado nos últimos ${pares.length} dias lidos${u.problema.desde ? ' desde a falha' : ''}.`
+        // 1.10.112: diz o período (a APsystems só é lida no dia 2 de cada mês) e "não gerou nada" no lugar de "0%"
+        const dm = (dia) => dia.split('-').reverse().slice(0, 2).join('/');
+        const periodo = `de ${dm(pares[0][2])} a ${dm(pares.at(-1)[2])} (${pares.length} dias lidos${u.problema.desde ? ', desde a falha' : ''})`;
+        lista.push(`${pct === 0 && soma(pares.map(([v]) => v)) === 0 ? `Não gerou nada ${periodo}.` : `Gerou ${pct}% do esperado ${periodo}.`}`
           + `${pct < LIMITE * 100 ? ' Abaixo de 60%, o critério da IG Solar para avisar.' : ''}`);
       }
     }
