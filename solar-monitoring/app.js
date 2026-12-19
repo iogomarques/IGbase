@@ -11,7 +11,7 @@
   const dm = (dia) => dia.split('-').reverse().slice(0, 2).join('/');
   const dma = (dia) => dia.split('-').reverse().join('/');
   const tipo = (u) => u.problema?.tipo ?? 'ok';
-  const tela = { filtro: 'atencao', ordem: 'rendimento', fila: [], tudo: false };
+  const tela = { filtro: 'atencao', ordem: 'rendimento', ordemSit: 'prioridade', fila: [], tudo: false };
   const NO_CELULAR = 10; // linhas antes do botão "Mostrar mais" (só no celular)
   let dados = null;
 
@@ -101,6 +101,30 @@
       : '<p class="nota">Nenhuma usina mudou de situação.</p>'}</section>`;
   }
 
+  /* Ordenar a lista de situação (pedido do Iogo, 19/12/2026): clique em "Usina" ou "Desde" no cabeçalho
+     (no celular, pela caixa "Ordenar por"). Clicar de novo inverte; o 3º clique volta ao padrão, por prioridade. */
+  const porPrioridade = (a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0)
+    || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome);
+  const inicioFalha = (u) => (u.problema && u.ha !== null ? u.ha : null); // dias desde o início; null = sem falha ou sem data
+  const porDesde = (recente) => (a, b) => {
+    const x = inicioFalha(a), y = inicioFalha(b);
+    if (x === null || y === null) return (x === null) - (y === null) || !!b.problema - !!a.problema || a.nome.localeCompare(b.nome);
+    return (recente ? x - y : y - x) || a.nome.localeCompare(b.nome);
+  };
+  const ORDENS_SIT = {
+    prioridade: ['Prioridade (padrão)', porPrioridade],
+    desde: ['Desde: mais recente', porDesde(true)],
+    'desde-antiga': ['Desde: mais antiga', porDesde(false)],
+    nome: ['Nome: A a Z', (a, b) => a.nome.localeCompare(b.nome)],
+    'nome-za': ['Nome: Z a A', (a, b) => b.nome.localeCompare(a.nome)],
+  };
+  function cabecalho(chave, rotulo) {
+    const atual = tela.ordemSit === chave ? (chave === 'nome' ? 'ascending' : 'descending')
+      : tela.ordemSit === (chave === 'nome' ? 'nome-za' : 'desde-antiga') ? (chave === 'nome' ? 'descending' : 'ascending') : null;
+    const seta = !atual ? '↕' : (chave === 'nome') === (atual === 'ascending') ? '↓' : '↑';
+    return `<th${atual ? ` aria-sort="${atual}"` : ''}><button type="button" class="ordenar-col" data-ordenar="${chave}">${rotulo} <span aria-hidden="true">${seta}</span></button></th>`;
+  }
+
   function desenharSituacao(lista) {
     const conta = (t) => lista.filter((u) => tipo(u) === t).length;
     const ruins = lista.length - conta('ok');
@@ -111,8 +135,7 @@
     const partes = [['falha', 'Com falha'], ['rede', 'Sem internet'], ['ok', 'Normais']];
     // Quem busca uma usina normal estando em "Precisam de atenção" deve achá-la
     const filtro = $('#busca').value.trim() && !lista.some(GRUPOS[tela.filtro][1]) ? 'todas' : tela.filtro;
-    const linhas = lista.filter(GRUPOS[filtro][1]).sort((a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0)
-      || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome));
+    const linhas = lista.filter(GRUPOS[filtro][1]).sort(ORDENS_SIT[tela.ordemSit][1]);
     tela.fila = linhas.map((u) => u.id);
     const botoes = Object.entries(GRUPOS).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">
       ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : chave === 'prioritarias' ? icone('estrela', 'estrela') : ''}${nome} <span class="num">${lista.filter(regra).length}</span></button>`);
@@ -124,8 +147,10 @@
         <dl class="legenda">${partes.map(([t, nome]) => `<div><dt><i style="background:var(--m-${t})"></i>${nome}</dt><dd class="num">${conta(t)}</dd></div>`).join('')}</dl>
         <p class="rodape">${ultima ? `Última leitura: ${quando(ultima).toLowerCase()}. ` : ''}Próxima ${M.proximaLeitura(new Date())}.</p></div>
       <div class="detalhe"><h3>Usinas por cidade</h3><p class="suave">Cada quadrado é uma usina. Clique para abrir.</p>${mapaCidades(lista)}</div></div>
-      <div class="linha-titulo"><div class="filtros" role="group" aria-label="Mostrar usinas">${botoes.join('')}</div></div>
-      <div class="quadro${tela.tudo ? '' : ' curta'}">${linhas.length ? `<table><thead><tr><th>Usina</th><th>Situação</th><th>Desde</th><th>Geração por dia</th><th class="dir">Perda estimada</th>
+      <div class="linha-titulo"><div class="filtros" role="group" aria-label="Mostrar usinas">${botoes.join('')}</div>
+        <label class="ordenar ordenar-sit"><span>Ordenar por</span><select id="ordem-sit">${Object.entries(ORDENS_SIT).map(([k, [t]]) =>
+          `<option value="${k}"${k === tela.ordemSit ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <div class="quadro${tela.tudo ? '' : ' curta'}">${linhas.length ? `<table><thead><tr>${cabecalho('nome', 'Usina')}<th>Situação</th>${cabecalho('desde', 'Desde')}<th>Geração por dia</th><th class="dir">Perda estimada</th>
         <th aria-label="Abrir"></th></tr></thead><tbody>${linhas.map(linhaSituacao).join('')}</tbody></table>${!tela.tudo && linhas.length > NO_CELULAR
     ? `<button type="button" class="mostrar-mais" data-tudo>Mostrar mais ${linhas.length - NO_CELULAR}</button>` : ''}` : vazio}</div>
       ${mudancasRecentes(lista)}`;
@@ -323,7 +348,11 @@
 
   document.addEventListener('input', (e) => {
     if (!dados) return;
-    if (e.target.id === 'ordem') {
+    if (e.target.id === 'ordem-sit') {
+      tela.ordemSit = e.target.value;
+      desenharSituacao(visiveis());
+      $('#ordem-sit').focus();
+    } else if (e.target.id === 'ordem') {
       tela.ordem = e.target.value;
       desenharGeracao(visiveis());
       $('#ordem').focus();
@@ -331,7 +360,12 @@
   });
   document.addEventListener('click', (e) => {
     const perto = (seletor) => e.target.closest(seletor);
-    if (perto('[data-filtro]')) {
+    if (perto('[data-ordenar]')) {
+      const chave = perto('[data-ordenar]').dataset.ordenar, inverso = chave === 'nome' ? 'nome-za' : 'desde-antiga';
+      tela.ordemSit = tela.ordemSit === chave ? inverso : tela.ordemSit === inverso ? 'prioridade' : chave; // revisão M1: 3º clique volta ao padrão
+      desenharSituacao(visiveis());
+      $(`[data-ordenar=${chave}]`).focus();
+    } else if (perto('[data-filtro]')) {
       tela.filtro = perto('[data-filtro]').dataset.filtro;
       tela.tudo = false;
       desenharSituacao(visiveis());

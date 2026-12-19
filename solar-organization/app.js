@@ -898,7 +898,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.116#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.117#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1354,7 +1354,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.116#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.117#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -5364,9 +5364,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.116';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.116-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.117';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.117-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.117: Solar Monitoring: na lista de usinas, clique em \"Usina\" para ordenar pelo nome (A a Z, clique de novo para Z a A) ou em \"Desde\" para ver primeiro a falha mais recente (de novo, a mais antiga; o 3º clique volta à ordem padrão); no celular, pela caixa \"Ordenar por\".",
   "1.10.116: Solar Organization: o Fechamento do mês subiu para logo abaixo de Sistemas, menor e em destaque verde; na aba Faturas do mês, o botão \"Marcar como enviada por fora\" registra a fatura entregue pelo WhatsApp ou em mãos (conta como enviada no fechamento, sem mandar e-mail) e pode ser desfeito.",
   "1.10.115: Solar Organization, aba Faturas do mês: as faturas da Equatorial que chegam por e-mail aparecem em Recebidas por e-mail, ligadas ao cliente pela UC. O botão Abrir e lançar anexa o PDF no cliente e já lê a fatura; você confere e salva. UC sem cliente cadastrado fica como ignorada. No GD2, com a usina do Solar Monitoring ligada no cadastro do cliente, a geração do período da fatura é preenchida sozinha; se faltar dia, o sistema oferece buscar na usina (pede confirmação antes de usar a API) e, se falhar, pede para digitar.",
   "1.10.114: Solar Organization ganhou a aba Faturas do mês: cada fatura é conferida por uma pessoa (com nome e hora) e um botão envia todas as conferidas; também mostra todas as faturas, enviadas e a enviar, por cliente. A lista de clientes mostra só cidade e estado, o fechamento abre no mês anterior e fatura enviada só para a empresa conta como enviada.",
