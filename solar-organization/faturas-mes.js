@@ -123,7 +123,10 @@ window.FaturasMesCriar = function(A){
 
   function total(q){ var p = perfilDoDocumento(q); var v = p && q.scope ? Number(q.scope[p.chaveTotalFinal]) : NaN; return isFinite(v) ? v : null; }
   function assinatura(q){ var t = total(q); return [q.updatedAt || q.createdAt || '', t === null ? '' : t.toFixed(2)].join('|'); }
-  function enviada(q){ return (q.envios || []).some(function(e){ return e && (e.para || e.empresa); }); }
+  /* Envio que conta: por e-mail (cliente/empresa) ou marcado à mão como enviado por fora (WhatsApp ou em mãos; pedido do Iogo, 19/12/2026). */
+  function envioConta(e){ return !!(e && (e.para || e.empresa || e.fora)); }
+  function enviada(q){ return (q.envios || []).some(envioConta); }
+  function soPorFora(q){ var v = (q.envios || []).filter(envioConta); return v.length > 0 && v.every(function(e){ return e.fora; }); }
   function conferida(q){ return !!(q.conferencia && q.conferencia.assinatura === assinatura(q)); }
   /* Situação de uma fatura: enviada > conferida > a conferir. */
   function situacao(q){ return enviada(q) ? 'enviada' : (conferida(q) ? 'conferida' : 'conferir'); }
@@ -168,7 +171,7 @@ window.FaturasMesCriar = function(A){
     return itens.slice(0, 5).map(function(x){ return '<div><dt>' + x[0] + '</dt><dd>' + escapeHtml(x[1]) + '</dd></div>'; }).join('');
   }
   function destinos(q){ var c = emailCliente(q), e = emailEmpresa(q); return [c ? 'cliente (' + c + ')' : '', e ? 'empresa (' + e + ')' : ''].filter(Boolean).join(' e ') || 'ninguém: cadastre o e-mail da empresa em Empresas'; }
-  function ultimoEnvio(q){ var e = (q.envios || []).filter(function(x){ return x && (x.para || x.empresa); }).pop(); return e ? 'Enviada em ' + dataHora(e.em) + (e.para ? ' para ' + escapeHtml(e.para) + (e.empresa ? ' e para a empresa' : '') : ' para a empresa') : ''; }
+  function ultimoEnvio(q){ var e = (q.envios || []).filter(envioConta).pop(); if(e && e.fora) return 'Marcada como enviada por fora (WhatsApp ou em mãos) por <strong>' + escapeHtml(e.por || '') + '</strong> em ' + dataHora(e.em); return e ? 'Enviada em ' + dataHora(e.em) + (e.para ? ' para ' + escapeHtml(e.para) + (e.empresa ? ' e para a empresa' : '') : ' para a empresa') : ''; }
 
   function cartao(c, q){
     var st = q ? situacao(q) : 'aguardando', p = q ? perfilDoDocumento(q) : getProfile(c.profileId), gd = tipoGDDoPerfil(p), t = q ? total(q) : null;
@@ -186,10 +189,11 @@ window.FaturasMesCriar = function(A){
       '<button type="button" class="btn-link" data-action="fm-pdf" data-modo="cliente" data-id="' + escapeHtml(q.id) + '">Fatura do cliente</button>' +
       '<button type="button" class="btn-link" data-action="fm-pdf" data-modo="interno" data-id="' + escapeHtml(q.id) + '">Resumo interno</button></div>';
     var rodape;
-    if(st === 'enviada') rodape = '<p class="fm-feito">' + ultimoEnvio(q) + '.</p>';
-    else if(st === 'conferida') rodape = '<p class="fm-feito">Conferida por <strong>' + escapeHtml(q.conferencia.por) + '</strong> em ' + dataHora(q.conferencia.em) + '. Vai para: ' + escapeHtml(destinos(q)) + '.</p><div class="btn-row"><button type="button" class="btn btn-ghost" data-action="fm-desfazer" data-id="' + escapeHtml(q.id) + '">Desfazer conferência</button><button type="button" class="btn btn-ghost" data-action="abrir-quote" data-id="' + escapeHtml(q.id) + '">Abrir lançamento</button></div>';
+    var porFora = '<button type="button" class="btn btn-ghost" data-action="fm-marcar-fora" data-id="' + escapeHtml(q.id) + '">Marcar como enviada por fora</button>';
+    if(st === 'enviada') rodape = '<p class="fm-feito">' + ultimoEnvio(q) + '.</p>' + (soPorFora(q) ? '<div class="btn-row"><button type="button" class="btn btn-ghost" data-action="fm-desmarcar-fora" data-id="' + escapeHtml(q.id) + '">Desfazer: não foi enviada</button></div>' : '');
+    else if(st === 'conferida') rodape = '<p class="fm-feito">Conferida por <strong>' + escapeHtml(q.conferencia.por) + '</strong> em ' + dataHora(q.conferencia.em) + '. Vai para: ' + escapeHtml(destinos(q)) + '.</p><div class="btn-row"><button type="button" class="btn btn-ghost" data-action="fm-desfazer" data-id="' + escapeHtml(q.id) + '">Desfazer conferência</button>' + porFora + '<button type="button" class="btn btn-ghost" data-action="abrir-quote" data-id="' + escapeHtml(q.id) + '">Abrir lançamento</button></div>';
     else rodape = (q.conferencia ? '<p class="fm-alerta">A fatura mudou depois da conferência de ' + escapeHtml(q.conferencia.por) + '. Confira de novo.</p>' : '') +
-      '<div class="btn-row"><button type="button" class="btn btn-primary" data-action="fm-conferir" data-id="' + escapeHtml(q.id) + '">Conferir</button><button type="button" class="btn btn-ghost" data-action="abrir-quote" data-id="' + escapeHtml(q.id) + '">Abrir lançamento</button></div>';
+      '<div class="btn-row"><button type="button" class="btn btn-primary" data-action="fm-conferir" data-id="' + escapeHtml(q.id) + '">Conferir</button>' + porFora + '<button type="button" class="btn btn-ghost" data-action="abrir-quote" data-id="' + escapeHtml(q.id) + '">Abrir lançamento</button></div>';
     return h + '<footer class="fm-card-rodape">' + rodape + '</footer></article>';
   }
 
@@ -298,6 +302,14 @@ window.FaturasMesCriar = function(A){
     var marca = { por:quem(), em:new Date().toISOString(), assinatura:assinatura(q) };
     if(await gravar(id, function(x){ x.conferencia = marca; return x; }, botao)){ closeModal(); toast('Fatura conferida.'); redesenhar(); }
   }
+  /* Só registra no histórico que a fatura já foi entregue por fora; não manda e-mail nem muda valores. */
+  async function marcarFora(id, botao){
+    var registro = { id:'fora-' + Date.now(), em:new Date().toISOString(), fora:true, por:quem() };
+    if(await gravar(id, function(x){ x.envios = (x.envios || []).concat([registro]); return x; }, botao)){ toast('Fatura marcada como enviada por fora.'); redesenharFundo(); atualizarListaClientes(); }
+  }
+  async function desmarcarFora(id, botao){
+    if(await gravar(id, function(x){ x.envios = (x.envios || []).filter(function(e){ return !(e && e.fora); }); if(!x.envios.length) delete x.envios; return x; }, botao)){ toast('Marcação desfeita: a fatura volta a aparecer como não enviada.'); redesenharFundo(); atualizarListaClientes(); }
+  }
   async function desfazer(id, botao){ if(await gravar(id, function(x){ delete x.conferencia; return x; }, botao)){ toast('Conferência desfeita.'); redesenhar(); } }
 
   /* Gera o PDF de uma fatura salva com o mesmo gerador da tela. Revisão R3: passa a fatura em opcoes.draft,
@@ -390,6 +402,8 @@ window.FaturasMesCriar = function(A){
       case 'fm-vista': vista = el.dataset.vista === 'todas' ? 'todas' : 'mes'; redesenhar(); return true;
       case 'fm-conferir': abrirConferir(id); return true;
       case 'fm-confirmar': confirmar(id, el); return true;
+      case 'fm-marcar-fora': handleConfirmClick(el, function(){ marcarFora(id, el); }, 'Confirmar: já foi enviada'); return true;
+      case 'fm-desmarcar-fora': handleConfirmClick(el, function(){ desmarcarFora(id, el); }, 'Confirmar: desfazer'); return true;
       case 'fm-desfazer': handleConfirmClick(el, function(){ desfazer(id, el); }, 'Confirmar: desfazer'); return true;
       case 'fm-pdf': verPdf(id, el.dataset.modo === 'interno' ? 'interno' : 'cliente', el); return true;
       case 'fm-pdf-eq': abrirFaturaOriginal(id, el); return true;

@@ -837,7 +837,7 @@ function situacoesDoMes(){
     if(!q || !q.clientId) return;
     var r=referenciaPeriodo(q.referencia);
     if(!r || r.ano!==alvo.ano || r.mes!==alvo.mes) return;
-    var enviada=(q.envios||[]).some(function(e){return e && (e.para || e.empresa);}); /* 1.10.114: cliente sem e-mail: envio à empresa conta como enviado */
+    var enviada=(q.envios||[]).some(function(e){return e && (e.para || e.empresa || e.fora);}); /* 1.10.114: envio à empresa conta; 1.10.116: marcada como enviada por fora também */
     if(mapa[q.clientId]!=='enviado') mapa[q.clientId]=enviada?'enviado':'calculado';
   });
   return mapa;
@@ -861,7 +861,7 @@ function fechamentoMesHtml(){
     '<div class="fechamento-resumo" id="fechamento-resumo" aria-live="polite">' + escapeHtml(resumoFechamentoTexto()) + '</div>' +
     '<div class="fechamento-acoes"><label><input type="checkbox" id="so-pendentes"' + (state.soPendentesMes?' checked':'') + '> Só pendentes</label>' +
     '<button type="button" class="btn btn-ghost" data-action="proximo-pendente">Próximo pendente →</button></div>' +
-    '<button type="button" class="btn fechamento-conferir" data-action="fm-abrir">Conferir e enviar faturas</button></div>';
+    '<button type="button" class="btn btn-primary fechamento-conferir" data-action="fm-abrir">Conferir e enviar faturas</button></div>';
 }
 function proximoPendente(){
   var mapa=situacoesDoMes();
@@ -898,7 +898,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.115#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.116#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -953,8 +953,8 @@ function renderSidebar(){
     '<div class="brand" style="justify-content:space-between;align-items:center;margin-bottom:8px">' +
       '<a href="/" title="Voltar para o IG Base" aria-label="Voltar para o IG Base" style="display:block;line-height:0">' + sunIconSvg('clamp(44px,8vw,64px)') + '</a>' +
     '</div>' +
+    fechamentoMesHtml() + /* pedido do Iogo (19/12/2026): em cima, logo abaixo de Sistemas, em destaque verde e compacto */
     buscaClienteInputHtml() +
-    fechamentoMesHtml() +
     '<div class="side-label">Clientes</div>' +
     '<button class="btn-new-client" data-action="new-client">+ Iniciar novo aluguel</button>' +
     '<div class="client-list" id="client-list" aria-live="polite">' + clientRowsHtml() + '</div>';
@@ -1354,7 +1354,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.115#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.116#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -3947,6 +3947,7 @@ function apagarPdfsEquatorialSemUso(removidas){
 function envioHistoricoHtml(q){
   var envios=(q && q.envios) || []; if(!envios.length) return '';
   var u=envios[envios.length-1], dt=new Date(u.em);
+  if(u.fora) return ' <span class="envio-historico"><strong>Enviada por fora</strong> (WhatsApp ou em mãos) em ' + (isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR'):'—') + '</span>';
   return ' <span class="envio-historico"><strong>Enviada por e-mail</strong> em ' + (isFinite(dt.getTime())?dt.toLocaleDateString('pt-BR'):'—') + (u.para ? ' para ' + escapeHtml(u.para) + (u.empresa?' e para a empresa':'') : ' só para a empresa (cliente sem e-mail)') + (envios.length>1?' ('+envios.length+' envios)':'') + '</span>';
 }
 var envioEmailAberto=null;
@@ -5363,9 +5364,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.115';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.115-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.116';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.116-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.116: Solar Organization: o Fechamento do mês subiu para logo abaixo de Sistemas, menor e em destaque verde; na aba Faturas do mês, o botão \"Marcar como enviada por fora\" registra a fatura entregue pelo WhatsApp ou em mãos (conta como enviada no fechamento, sem mandar e-mail) e pode ser desfeito.",
   "1.10.115: Solar Organization, aba Faturas do mês: as faturas da Equatorial que chegam por e-mail aparecem em Recebidas por e-mail, ligadas ao cliente pela UC. O botão Abrir e lançar anexa o PDF no cliente e já lê a fatura; você confere e salva. UC sem cliente cadastrado fica como ignorada. No GD2, com a usina do Solar Monitoring ligada no cadastro do cliente, a geração do período da fatura é preenchida sozinha; se faltar dia, o sistema oferece buscar na usina (pede confirmação antes de usar a API) e, se falhar, pede para digitar.",
   "1.10.114: Solar Organization ganhou a aba Faturas do mês: cada fatura é conferida por uma pessoa (com nome e hora) e um botão envia todas as conferidas; também mostra todas as faturas, enviadas e a enviar, por cliente. A lista de clientes mostra só cidade e estado, o fechamento abre no mês anterior e fatura enviada só para a empresa conta como enviada.",
   "1.10.113: Solar Monitoring mostra só o que dá para usar agora: as abas Créditos e Histórico saíram (voltam com o plano de monitoramento pago); a ajuda fala das usinas prioritárias e do resumo às 11h30.",

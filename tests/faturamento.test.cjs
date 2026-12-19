@@ -821,6 +821,27 @@ test('1.10.114: Faturas do mês — conferida só vale para a fatura como estava
   assert.equal(T.faturasDoMes('Novembro/2026').a.id, 'q1', 'a mais recente do mês');
 });
 
+test('1.10.116: fatura marcada como enviada por fora (WhatsApp ou em mãos) conta como enviada e pode ser desfeita', async () => {
+  const e = engine();
+  vm.runInContext(trecho('function mesAnteriorRef(', 'function situacoesDoMes(') + trecho('function situacoesDoMes(', 'var TEXTO_SITUACAO_MES'), e);
+  e.state = { mesFechamento: 'Novembro/2026', quotes: [{ clientId: 'h', referencia: 'Novembro/2026', envios: [{ id: 'fora-1', em: 'x', fora: true, por: 'Iogo' }] }] };
+  e.referenciaPeriodo = (r) => r === 'Novembro/2026' ? { ano: 2026, mes: 11 } : null;
+  assert.deepEqual({ ...e.situacoesDoMes() }, { h: 'enviado' }, 'fechamento conta como enviado');
+  const ctx = vm.createContext({ window: {}, console, document: { getElementById: () => null } });
+  vm.runInContext(fs.readFileSync(path.join(root, 'solar-organization/faturas-mes.js'), 'utf8'), ctx);
+  const estado = { quotes: [{ id: 'q1', clientId: 'h', referencia: 'Novembro/2026', envios: [{ em: 'antigo', para: '' }] }] };
+  const toasts = [];
+  const mod = ctx.window.FaturasMesCriar({ state: estado, usuario: () => null, perfilDoDocumento: () => null, mesmoMesReferencia: (a, b) => a === b,
+    saveQuotes: async () => true, toast: (m) => toasts.push(m), renderTabs: () => {}, atualizarListaClientes: () => {}, handleConfirmClick: (el, f) => f() });
+  assert.equal(mod._teste.situacao(estado.quotes[0]), 'conferir', 'registro sem destino não conta');
+  mod.acao('fm-marcar-fora', { dataset: { id: 'q1' } }); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(mod._teste.situacao(estado.quotes[0]), 'enviada');
+  assert.equal(estado.quotes[0].envios.length, 2, 'acrescenta, não apaga o que havia');
+  mod.acao('fm-desmarcar-fora', { dataset: { id: 'q1' } }); await new Promise((r) => setTimeout(r, 0));
+  assert.equal(mod._teste.situacao(estado.quotes[0]), 'conferir');
+  assert.deepEqual(estado.quotes[0].envios, [{ em: 'antigo', para: '' }], 'desfazer só tira a marcação por fora');
+  assert.match(fs.readFileSync(path.join(root, 'solar-organization/app.js'), 'utf8'), /if\(u\.fora\) return ' <span class="envio-historico"><strong>Enviada por fora/);
+});
 test('1.10.114 (revisão R1–R3): envio em lote não sai incompleto, não reenvia e não grava duas vezes', async () => {
   const ctx = vm.createContext({ window: {}, console });
   vm.runInContext(fs.readFileSync(path.join(root, 'solar-organization/faturas-mes.js'), 'utf8'), ctx);

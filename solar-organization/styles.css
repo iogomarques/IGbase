@@ -64,12 +64,15 @@
   .client-row:hover .edit-btn{ opacity:1; }
   .client-row .edit-btn:hover{ background: var(--surface-2); color: var(--ink); }
   /* 1.10.95 (UX6): fechamento do mês na lateral. Só lê o histórico; não calcula nada. */
-  .fechamento-mes{ margin: 10px 0 4px; padding: 10px; border:1px solid var(--line); border-radius: var(--radius-s); background:#fff; display:grid; gap:7px; }
-  .fechamento-mes select{ width:100%; }
-  .fechamento-resumo{ font-size:12px; color: var(--ink-soft); }
-  .fechamento-acoes{ display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; font-size:12.5px; }
-  .fechamento-acoes label{ display:flex; align-items:center; gap:6px; cursor:pointer; }
-  .fechamento-acoes .btn{ padding:5px 10px; font-size:12.5px; }
+  /* 19/12/2026: em cima (abaixo de Sistemas), destaque verde e compacto. */
+  .fechamento-mes{ margin: 4px 0 12px; padding: 8px 9px; border:1px solid var(--accent); border-left-width:4px; border-radius: var(--radius-s); background: var(--accent-soft); display:grid; gap:5px; }
+  .fechamento-mes .filter-label{ margin:0; color: var(--accent); font-weight:700; font-size:13px; }
+  .fechamento-mes select{ width:100%; padding:3px 8px; min-height:0; } /* campos ficam em 16 px (regra 1.10.59) */
+  .fechamento-resumo{ font-size:11.5px; color: var(--ink); font-weight:600; }
+  .fechamento-acoes{ display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; font-size:12px; }
+  .fechamento-acoes label{ display:flex; align-items:center; gap:5px; cursor:pointer; }
+  .fechamento-acoes .btn{ padding:3px 6px; font-size:12px; color: var(--accent); }
+  .fechamento-mes .fechamento-conferir{ padding:6px 10px; font-size:12.5px; }
   .client-row .meta .mes-linha{ display:block; margin-top:3px; }
   .mes-status{ display:inline-block; font-size:10.5px; font-weight:600; line-height:1; padding:3px 7px; border-radius:999px; }
   .mes-status.mes-falta{ background:#fff4e0; color:#8a5a00; }
