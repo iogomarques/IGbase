@@ -778,3 +778,97 @@ test('1.10.109: em conflito, salvarColecoesEstado desfaz só o que gravou e não
   assert.ok(!B.avisos.some((x) => String(x).startsWith('inicio:')), 'restauração confirmada');
   assert.ok(B.avisos.some((x) => /outra aba/.test(String(x))), 'revisão M2: mensagem fala da outra aba, não da conexão');
 });
+
+/* 1.10.114: lateral só com cidade/UF; fechamento no mês anterior; envio só à empresa conta como enviado; aba Faturas do mês. */
+function trecho(ini, fim) { const i = html.indexOf(ini); assert.ok(i >= 0, ini); return html.slice(i, html.indexOf(fim, i)); }
+test('1.10.114: cidade e estado saem do cadastro ou do fim do endereço da Equatorial', () => {
+  const e = engine();
+  vm.runInContext(trecho('function limparTextoExibicao(', '\n}\n') + '\n}', e);
+  vm.runInContext(trecho('function localCliente(c)', 'function situacoesDoMes('), e);
+  assert.equal(e.cidadeUfTexto({ local: 'RUA DAS FLORES, Q. 1, L. 2, SETOR CENTRAL, CEP: 74000000 SAO LUIS DE MONTES BELOS GO' }), 'Sao Luis de Montes Belos/GO');
+  assert.equal(e.cidadeUfTexto({ local: 'Rua X, Residencial Y' }), '', 'sem CEP e cidade: não inventa local');
+  assert.equal(e.cidadeUfTexto({ local: 'Rua X, CEP: 74000000 CIDADE ZZ' }), '', 'UF inexistente');
+  assert.equal(e.cidadeUfTexto({ local: 'Rua X, CEP: 74000000 ANAPOLIS GO', cidade: 'Goiânia', uf: 'go' }), 'Goiânia/GO', 'o cadastro vale mais que o endereço');
+});
+test('1.10.114: fechamento abre no mês anterior e envio só para a empresa conta como enviado', () => {
+  const e = engine();
+  vm.runInContext(trecho('function mesAnteriorRef(', 'function situacoesDoMes(') + trecho('function situacoesDoMes(', 'var TEXTO_SITUACAO_MES'), e);
+  const hoje = new Date(), ant = new Date(hoje.getFullYear(), hoje.getMonth() - 1, 1);
+  e.state = { quotes: [] };
+  assert.equal(e.mesFechamento(), e.MESES_PT[ant.getMonth()] + '/' + ant.getFullYear());
+  e.state = { mesFechamento: 'Novembro/2026', quotes: [
+    { clientId: 'a', referencia: 'Novembro/2026', envios: [{ em: 'x', para: '', empresa: 'emp@ex.com', soEmpresa: true }] },
+    { clientId: 'b', referencia: 'Novembro/2026' }] };
+  e.referenciaPeriodo = (r) => r === 'Novembro/2026' ? { ano: 2026, mes: 11 } : null;
+  assert.deepEqual({ ...e.situacoesDoMes() }, { a: 'enviado', b: 'calculado' });
+});
+test('1.10.114: Faturas do mês — conferida só vale para a fatura como estava ao conferir', () => {
+  const ctx = vm.createContext({ window: {}, console });
+  vm.runInContext(fs.readFileSync(path.join(root, 'solar-organization/faturas-mes.js'), 'utf8'), ctx);
+  const estado = { quotes: [] };
+  const T = ctx.window.FaturasMesCriar({ state: estado, usuario: () => null, perfilDoDocumento: () => ({ chaveTotalFinal: 'valorFinal' }), mesmoMesReferencia: (a, b) => a === b })._teste;
+  const q = { id: 'q1', clientId: 'a', referencia: 'Novembro/2026', createdAt: '2026-12-01T10:00:00Z', scope: { valorFinal: 100 } };
+  assert.equal(T.situacao(q), 'conferir');
+  q.conferencia = { por: 'Iogo', em: '2026-12-01T11:00:00Z', assinatura: T.assinatura(q) };
+  assert.equal(T.situacao(q), 'conferida');
+  q.updatedAt = '2026-12-02T09:00:00Z'; /* recalculada depois da conferência */
+  assert.equal(T.situacao(q), 'conferir');
+  q.conferencia.assinatura = T.assinatura(q);
+  q.envios = [{ em: 'x', para: '', empresa: 'emp@ex.com' }];
+  assert.equal(T.situacao(q), 'enviada');
+  estado.quotes = [q, { id: 'q0', clientId: 'a', referencia: 'Novembro/2026', createdAt: '2026-11-30T10:00:00Z' }, { id: 'q2', clientId: 'b', referencia: 'Outubro/2026' }];
+  assert.deepEqual(Object.keys(T.faturasDoMes('Novembro/2026')), ['a']);
+  assert.equal(T.faturasDoMes('Novembro/2026').a.id, 'q1', 'a mais recente do mês');
+});
+
+test('1.10.114 (revisão R1–R3): envio em lote não sai incompleto, não reenvia e não grava duas vezes', async () => {
+  const ctx = vm.createContext({ window: {}, console });
+  vm.runInContext(fs.readFileSync(path.join(root, 'solar-organization/faturas-mes.js'), 'utf8'), ctx);
+  const q = { id: 'q1', clientId: 'a', referencia: 'Novembro/2026', createdAt: '2026-12-01T10:00:00Z', scope: { valorFinal: 100 }, conferencia: { por: 'Iogo', em: '2026-12-01T11:00:00Z' } };
+  const estado = { quotes: [q], clients: [{ id: 'a', nome: 'Cliente A', email: 'a@ex.com' }], lastDraft: { id: 'tela' } };
+  const enviados = [], gravacoes = [];
+  let salvar = true, falharEq = false, draftsRecebidos = [];
+  const A = { state: estado, usuario: () => null, perfilDoDocumento: () => ({ chaveTotalFinal: 'valorFinal' }), mesmoMesReferencia: (a, b) => a === b,
+    emailValidoEnvio: (e) => /@/.test(e), emailEmpresaDoDocumento: () => 'emp@ex.com', configDoDocumento: () => ({ nomeEmpresa: 'IG Solar' }),
+    fmtBRL: (v) => 'R$ ' + v, limparTextoExibicao: (x) => x, toast: () => {}, copiarDados: (x) => JSON.parse(JSON.stringify(x)),
+    baixarPdf: async (modo, op) => { draftsRecebidos.push(op.draft.id); await new Promise((r) => setTimeout(r, 5)); return { blob: modo, nome: modo + '.pdf' }; },
+    pdfEquatorialParaEnvio: async () => { if (falharEq) throw new Error('download falhou'); return { blob: 'eq', nome: 'eq.pdf' }; },
+    anexoDe: async (b, n) => ({ nomeArquivo: n }), chamarEnvio: async (m) => { enviados.push(m.para); return 'id'; },
+    saveQuotes: async (qs) => { gravacoes.push(qs); await new Promise((r) => setTimeout(r, 5)); return salvar; } };
+  const T = ctx.window.FaturasMesCriar(A)._teste;
+  /* R1: tem PDF da Equatorial guardado e o download falha: nada sai. */
+  q.importacaoEquatorial = { pdfCaminho: 'x/y.pdf' }; falharEq = true;
+  await assert.rejects(T.enviarUma(q), /download falhou/);
+  assert.equal(enviados.length, 0, 'nenhum e-mail sem a conta da Equatorial');
+  /* Lançamento manual (sem PDF guardado): segue sem o anexo. */
+  delete q.importacaoEquatorial;
+  await T.enviarUma(q);
+  assert.deepEqual(enviados, ['a@ex.com', 'emp@ex.com']);
+  /* R2: e-mail saiu mas o histórico não gravou: avisa (naoSalvou) para o lote parar. */
+  salvar = false;
+  const r = await T.enviarUma(q);
+  assert.equal(r.naoSalvou, true);
+  /* R3a: dois cliques seguidos gravam uma vez só. */
+  salvar = true; gravacoes.length = 0;
+  const [g1, g2] = await Promise.all([T.gravar('q1', (x) => x), T.gravar('q1', (x) => x)]);
+  assert.deepEqual([g1, g2], [true, false]);
+  assert.equal(gravacoes.length, 1);
+  /* R3b: dois PDFs juntos usam cada um a sua fatura e não mexem no rascunho da tela. */
+  draftsRecebidos = [];
+  await Promise.all([T.pdfDe({ id: 'f1' }, 'cliente'), T.pdfDe({ id: 'f2' }, 'interno')]);
+  assert.deepEqual(draftsRecebidos, ['f1', 'f2']);
+  assert.equal(estado.lastDraft.id, 'tela');
+  assert.match(html, /var draftFixo=opcoes && opcoes\.draft, d=draftFixo \|\| state\.lastDraft/);
+});
+
+test('1.10.114: app.js entrega ao módulo Faturas do mês todas as funções que ele usa (app.js é uma função fechada)', () => {
+  const modulo = fs.readFileSync(path.join(root, 'solar-organization/faturas-mes.js'), 'utf8');
+  const pedidas = [...modulo.match(/var state = A\.state;\n  var ([\s\S]*?);\n/)[1].matchAll(/(\w+) = A\.\w+/g)].map((m) => m[1]);
+  const entrega = html.slice(html.indexOf('var FaturasMes = window.FaturasMesCriar'), html.indexOf('/* ============================================================\n   INIT'));
+  for (const n of pedidas) {
+    assert.match(entrega, new RegExp('\\b' + n + ':' + n + '\\b'), 'falta entregar ' + n);
+    assert.match(html, new RegExp('function ' + n + '\\('), n + ' existe no app.js');
+  }
+  const ordem = fs.readFileSync(path.join(root, 'solar-organization/index.html'), 'utf8');
+  assert.ok(ordem.indexOf('faturas-mes.js') < ordem.indexOf('src="app.js'), 'faturas-mes.js carrega antes do app.js');
+});

@@ -256,7 +256,7 @@ function renderHeading(){const t=tab(),titles={rateio:['Rateio','Tudo do cliente
 /* Filtros da lateral, no padrão do Solar Organization (buscar, filtrar, ordenar, limpar). Só mudam a lista exibida; a ordem do rateio continua a da lateral sem filtro. */
 const SIDE_FILTER_DEFAULT={clientes:{situacao:'',ordem:'az'},usinas:{ordem:'rateio'},unidades:{fases:'',situacao:'',ordem:'az'}};
 let sideFilter=JSON.parse(JSON.stringify(SIDE_FILTER_DEFAULT));
-const PEN='<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.113#editar"/></svg>';
+const PEN='<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#editar"/></svg>';
 function sideOpt(list,v){return list.map(([k,t])=>'<option value="'+k+'"'+(k===v?' selected':'')+'>'+t+'</option>').join('');}
 function mostrarNoRateio(sel){requestAnimationFrame(()=>{const el=document.querySelector('[data-page=rateio] '+sel);
   if(!el)return;
@@ -675,7 +675,7 @@ function consultaUsina(us,en,idx){const cli=clienteById(us.clienteId),r=resumoDo
  const recebem=data.unidades.filter(un=>un.usinas.includes(us.id)).map(un=>esc(un.nome)+(fin[un.id]!=null?' <strong>'+
    fin[un.id]+'%</strong>':'')+(un.foraDoRateio?' <span class="tiny">(fora do rateio)</span>':'')).join('<br>')||
    '<span class="muted">nenhuma unidade ligada</span>';
- return avisoConsulta('usina',us.clienteId)+'<div class="panel dist-ficha-panel"><div class="section-title"><div><h2><svg class="igi" width="22" height="22" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.113#usina"/></svg> '+
+ return avisoConsulta('usina',us.clienteId)+'<div class="panel dist-ficha-panel"><div class="section-title"><div><h2><svg class="igi" width="22" height="22" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#usina"/></svg> '+
    esc(us.nome)+' <span class="pill gd">'+esc(us.gd||'GD não informada')+'</span></h2><p class="hint">'+(cli?'Cliente '+
    esc(cli.nome)+' · ':'')+'UC '+esc(us.uc||'—')+' · '+(idx+1)+'ª no rateio</p></div></div><dl class="dist-ficha">'+
   fichaItem('Titular',esc(us.titular||'—')+(us.documento?'<div class="tiny">'+esc(us.documento)+'</div>':''))+
@@ -691,7 +691,7 @@ function consultaUnidade(un){const cli=clienteById(un.clienteId),r=resumoDoClien
   const u=r&&r.porUsina.find(x=>x.usinaId===id),p=u&&u.final[un.id];
   return esc(us.nome)+(p!=null?' <strong>'+p+'%</strong>':'');
   }).filter(Boolean).join('<br>')||'<span class="bad">não recebe de nenhuma usina</span>';
- return avisoConsulta('unidade',un.clienteId)+'<div class="panel dist-ficha-panel"><div class="section-title"><div><h2><svg class="igi" width="22" height="22" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.113#unidade"/></svg> '+
+ return avisoConsulta('unidade',un.clienteId)+'<div class="panel dist-ficha-panel"><div class="section-title"><div><h2><svg class="igi" width="22" height="22" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#unidade"/></svg> '+
    esc(un.nome)+(un.foraDoRateio?' <span class="pill warn">fora do rateio</span>':'')+'</h2><p class="hint">'+(cli?
    'Cliente '+esc(cli.nome)+' · ':'')+'UC '+esc(un.uc||'—')+'</p></div></div><dl class="dist-ficha">'+
   fichaItem('Titular',esc(un.titular||'—')+(un.documento?'<div class="tiny">'+esc(un.documento)+'</div>':''))+
@@ -725,7 +725,7 @@ function renderUsinas(){const host=document.querySelector('[data-page=usinas]'),
   }
  const en=E.energiaUsina(us,E.periodoUsina(data,us)),idx=lista.indexOf(us); /* 1.10.107: posição entre as usinas deste cliente */
  host.innerHTML=seletorItens('usina',lista,us.id)+consultaUsina(us,en,idx)+'<details class="dist-editar-dados" data-editar-ficha="usina"'+
-   (fichaAberta.usina?' open':'')+'><summary><svg class="igi" width="18" height="18" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.113#editar"/></svg> Editar dados desta usina</summary><div class="panel"><div class="section-title"><h2>'+
+   (fichaAberta.usina?' open':'')+'><summary><svg class="igi" width="18" height="18" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#editar"/></svg> Editar dados desta usina</summary><div class="panel"><div class="section-title"><h2>'+
    esc(us.nome)+'</h2><div class="actions"><button data-action="mover-usina" data-dir="-1"'+(idx===0?' disabled':
    '')+'>↑ Antes</button><button data-action="mover-usina" data-dir="1"'+(idx===lista.length-1?' disabled':'')+'>↓ Depois</button><button class="danger" data-action="remover-usina">Remover usina</button></div></div><p class="hint">Ordem no rateio: '+
    (idx+1)+'º. As primeiras usinas atendem antes; o que faltar passa para as seguintes.</p><div class="settings-grid">'+
@@ -781,7 +781,7 @@ function renderUnidades(){const host=document.querySelector('[data-page=unidades
   return;
   }
  host.innerHTML=seletorItens('unidade',lista,un.id)+consultaUnidade(un)+'<details class="dist-editar-dados" data-editar-ficha="unidade"'+
-   (fichaAberta.unidade?' open':'')+'><summary><svg class="igi" width="18" height="18" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.113#editar"/></svg> Editar dados desta unidade</summary><div class="panel"><div class="section-title"><h2>'+
+   (fichaAberta.unidade?' open':'')+'><summary><svg class="igi" width="18" height="18" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#editar"/></svg> Editar dados desta unidade</summary><div class="panel"><div class="section-title"><h2>'+
    esc(un.nome)+'</h2><button class="danger" data-action="remover-unidade">Remover unidade</button></div><div class="settings-grid">'+
  field('Nome / apelido','data-n','nome',un.nome)+selCliente('data-n',un.clienteId)+'<div class="dist-gd-unidade"><span class="filter-label">Classificação GD</span>'+
    (E.gdUnidade(data,un).map(g=>'<span class="pill gd">'+esc(g.gd||'GD não informada')+'</span> <span class="tiny">da usina '+

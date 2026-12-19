@@ -796,18 +796,26 @@ function tipoGDDoPerfil(p){
 }
 function dadosBuscaCliente(c){
   if(!c) return [];
-  var campos = [c.nome,c.uc,c.documento,c.cpf,c.cnpj,c.local,c.endereco,c.cidade];
+  var campos = [c.nome,c.uc,c.documento,c.cpf,c.cnpj,c.local,c.endereco,c.cidade,c.uf,cidadeUfTexto(c)];
   (c.pontosPadrao || []).forEach(function(p){if(typeof p === 'string') campos.push(p);else campos.push(p.nome,p.uc);});
   return campos;
 }
 function localCliente(c){ return limparTextoExibicao(c && (c.local || c.endereco || c.cidade) || ''); }
+/* 1.10.114 (pedido do Iogo): a lateral mostra só cidade e estado. Vem dos campos Cidade/Estado do cadastro ou do fim do
+   endereço lido da fatura da Equatorial ("... CEP: 76520000 NOVA CRIXAS GO"). Sem isso, o cartão não mostra local. */
+var UFS_BR='AC AL AP AM BA CE DF ES GO MA MT MS MG PA PB PR PE PI RJ RN RS RO RR SC SP SE TO'.split(' ');
+function nomeProprioLocal(t){return String(t||'').toLowerCase().replace(/(^|[\s\-'])([a-zà-ÿ])/g,function(m,a,b){return a+b.toUpperCase();}).replace(/\b(De|Da|Do|Das|Dos|E)\b/g,function(m){return m.toLowerCase();});}
+function cidadeUfDoEndereco(t){var m=/CEP\s*:?\s*[\d.\-]{8,10}\s*,?\s*(.+?)\s*[,\-\/]?\s*([A-Za-z]{2})\s*$/.exec(limparTextoExibicao(t));if(!m || UFS_BR.indexOf(m[2].toUpperCase())<0)return null;var cidade=m[1].replace(/^[,\-\s]+|[,\-\s]+$/g,'');return cidade && !/\d/.test(cidade)?{cidade:nomeProprioLocal(cidade),uf:m[2].toUpperCase()}:null;}
+function cidadeUfCliente(c){if(!c)return null;var cidade=limparTextoExibicao(c.cidade),uf=limparTextoExibicao(c.uf).toUpperCase();if(cidade || uf)return {cidade:cidade,uf:uf};return cidadeUfDoEndereco(c.local || c.endereco);}
+function cidadeUfTexto(c){var x=cidadeUfCliente(c);return x?[x.cidade,x.uf].filter(Boolean).join('/'):'';}
 function ordenarPorIdentificacao(lista, ordem, clienteFn){
   var local = /^local-/.test(ordem), inverso = /-za$/.test(ordem);
   var colador = new Intl.Collator('pt-BR',{sensitivity:'base',numeric:true});
   return lista.slice().sort(function(a,b){
     var ca=clienteFn(a) || {}, cb=clienteFn(b) || {};
-    var ta=local ? localCliente(ca) : limparTextoExibicao(ca.nome);
-    var tb=local ? localCliente(cb) : limparTextoExibicao(cb.nome);
+    /* 1.10.114: "Local" ordena por cidade/UF (o endereço completo começava pela rua). */
+    var ta=local ? cidadeUfTexto(ca) : limparTextoExibicao(ca.nome);
+    var tb=local ? cidadeUfTexto(cb) : limparTextoExibicao(cb.nome);
     if(!ta && tb) return 1; if(ta && !tb) return -1;
     var resultado=colador.compare(ta,tb) || colador.compare(ca.nome || '',cb.nome || '');
     if(resultado) return inverso ? -resultado : resultado;
@@ -819,7 +827,9 @@ function opcoesFiltro(opcoes, valor){
 }
 /* 1.10.95 (UX6, pedido do usuário): situação de cada cliente no mês do fechamento, lida do histórico já carregado.
    Falta faturar = nenhuma fatura do mês; Calculado = fatura do mês salva; Enviado = fatura do mês enviada por e-mail ao cliente. */
-function mesFechamento(){ return state.mesFechamento || refPadrao(); }
+/* 1.10.114: o fechamento abre no mês anterior: no dia 1º (e durante o mês) se enviam as faturas do mês que passou. */
+function mesAnteriorRef(){ var d=new Date(); var x=new Date(d.getFullYear(),d.getMonth()-1,1); return MESES_PT[x.getMonth()]+'/'+x.getFullYear(); }
+function mesFechamento(){ return state.mesFechamento || mesAnteriorRef(); }
 function situacoesDoMes(){
   var alvo=referenciaPeriodo(mesFechamento()), mapa={};
   if(!alvo) return mapa;
@@ -827,7 +837,7 @@ function situacoesDoMes(){
     if(!q || !q.clientId) return;
     var r=referenciaPeriodo(q.referencia);
     if(!r || r.ano!==alvo.ano || r.mes!==alvo.mes) return;
-    var enviada=(q.envios||[]).some(function(e){return e && e.para;});
+    var enviada=(q.envios||[]).some(function(e){return e && (e.para || e.empresa);}); /* 1.10.114: cliente sem e-mail: envio à empresa conta como enviado */
     if(mapa[q.clientId]!=='enviado') mapa[q.clientId]=enviada?'enviado':'calculado';
   });
   return mapa;
@@ -850,7 +860,8 @@ function fechamentoMesHtml(){
     '<select id="mes-fechamento">' + opcoesFiltro(opcoesMesFechamento(),mesFechamento()) + '</select>' +
     '<div class="fechamento-resumo" id="fechamento-resumo" aria-live="polite">' + escapeHtml(resumoFechamentoTexto()) + '</div>' +
     '<div class="fechamento-acoes"><label><input type="checkbox" id="so-pendentes"' + (state.soPendentesMes?' checked':'') + '> Só pendentes</label>' +
-    '<button type="button" class="btn btn-ghost" data-action="proximo-pendente">Próximo pendente →</button></div></div>';
+    '<button type="button" class="btn btn-ghost" data-action="proximo-pendente">Próximo pendente →</button></div>' +
+    '<button type="button" class="btn fechamento-conferir" data-action="fm-abrir">Conferir e enviar faturas</button></div>';
 }
 function proximoPendente(){
   var mapa=situacoesDoMes();
@@ -876,7 +887,7 @@ function clientRowsHtml(){
   if(!lista.length && state.soPendentesMes && !state.buscaCliente) return '<div class="busca-vazio">Nenhum cliente pendente em '+escapeHtml(mesFechamento())+'. Desmarque "Só pendentes" para ver todos.</div>';
   if(!lista.length) return '<div class="busca-vazio">'+(state.situacaoCliente==='arquivados'?'Nenhum cliente arquivado.':'Nenhum cliente corresponde aos filtros. Limpe a busca ou altere o tipo de usina.')+(state.situacaoCliente!=='arquivados'&&state.clients.some(function(c){return c.arquivado;})?' Clientes arquivados ficam em Filtros → Situação.':'')+'</div>';
   return lista.map(function(c){
-    var p=getProfile(c.profileId), tipo=tipoGDDoPerfil(p), local=localCliente(c);
+    var p=getProfile(c.profileId), tipo=tipoGDDoPerfil(p), local=cidadeUfTexto(c);
     var documento=limparTextoExibicao(c.documento || c.cpf || c.cnpj);
     var dotColor=p && p.possuiItensMultiplos ? 'var(--dot-multi)' : 'var(--dot-single)';
     return '<div class="client-row' + (c.id === state.selectedClientId ? ' active' : '') + '" data-action="select-client" data-id="' + escapeHtml(c.id) + '">' +
@@ -887,7 +898,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.113#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -898,7 +909,7 @@ function buscaClienteInputHtml(){
     '<label class="filter-label" for="tipo-cliente">Tipo de usina</label><select id="tipo-cliente">' + opcoesFiltro([['','Todos os tipos'],['GD1','GD1'],['GD2','GD2']],state.tipoCliente || '') + '</select>' +
     '<label class="filter-label" for="situacao-cliente">Situação</label><select id="situacao-cliente">' + opcoesFiltro([['','Ativos'],['arquivados','Arquivados'],['todos','Todos']],state.situacaoCliente || '') + '</select>' +
     '<label class="filter-label" for="ordem-cliente">Ordenar clientes</label><select id="ordem-cliente">' +
-    opcoesFiltro([['cliente-az','Cliente: A–Z'],['cliente-za','Cliente: Z–A'],['local-az','Local: A–Z'],['local-za','Local: Z–A']],state.ordemCliente || 'cliente-az') + '</select>' +
+    opcoesFiltro([['cliente-az','Cliente: A–Z'],['cliente-za','Cliente: Z–A'],['local-az','Cidade: A–Z'],['local-za','Cidade: Z–A']],state.ordemCliente || 'cliente-az') + '</select>' +
     '<button type="button" class="btn btn-ghost" data-action="limpar-filtros-clientes">Limpar filtros</button></div></details></div>';
 }
 /* No celular os filtros da lateral ficam recolhidos para o lançamento aparecer logo; no computador, abertos.
@@ -952,6 +963,7 @@ function renderSidebar(){
 function renderTopbar(){
   var el=document.getElementById('topbar'),c=selectedClient();
   var account=IGAccount.html(state.username || currentUser?.user_metadata?.username,'<button type="button" data-action="abrir-config">Configurações</button><button type="button" data-action="sign-out">Sair da conta</button>');
+  if(state.activeTab==='mes'){el.innerHTML='<div><h1>Faturas do mês</h1><div class="sub">Conferência humana antes do envio · '+escapeHtml(mesFechamento())+'</div></div>'+account;return;}
   if(!c){el.innerHTML='<div><h1>Nenhum cliente selecionado</h1><div class="sub">Clique em "Iniciar novo aluguel" e comece pela fatura do cliente.</div></div>'+account;return;}
   var profile=getProfile(c.profileId),profileNome=profile?profile.nome:'(perfil não encontrado — edite o cliente)';
   el.innerHTML='<div class="client-heading"><div class="client-title-row"><h1>'+textoExibicao(c.nome)+'</h1><button type="button" class="btn edit-client-action" data-action="edit-client" data-id="'+escapeHtml(c.id)+'">Editar dados do cliente</button></div><div class="sub">'+(c.uc?'UC: '+textoExibicao(c.uc)+' · ':'')+'Perfil: '+textoExibicao(profileNome)+'</div>'+(localCliente(c)?'<div class="sub">Local: '+textoExibicao(localCliente(c))+'</div>':'')+'</div>'+account;
@@ -960,7 +972,9 @@ function renderTopbar(){
 function renderTabs(){
   var el = document.getElementById('tabs');
   var hasClient = !!selectedClient();
-  var tabs = [ ['novo','Novo orçamento', !hasClient], ['historico','Histórico', !hasClient] ];
+  var pend = FaturasMes ? FaturasMes.pendentes() : 0;
+  /* 1.10.114: "Faturas do mês" vale para todos os clientes, então fica ativa sem cliente selecionado. */
+  var tabs = [ ['novo','Novo orçamento', !hasClient], ['historico','Histórico', !hasClient], ['mes','Faturas do mês' + (pend ? ' · ' + pend + ' a enviar' : ''), !FaturasMes] ];
   el.innerHTML = tabs.map(function(t){
     var disabled = t[2] ? ' disabled' : '';
     var active = state.activeTab === t[0] ? ' active' : '';
@@ -968,7 +982,7 @@ function renderTabs(){
   }).join('');
   conferirAtualizacaoFatura();
 }
-function setTab(tab){ state.activeTab = tab; renderTabs(); renderTabContent(); }
+function setTab(tab){ state.activeTab = tab; renderTopbar(); renderTabs(); renderTabContent(); }
 function selectClient(id){ state.selectedClientId = id; state.activeTab = 'novo'; state.lastDraft = null; state.buscaHistorico = ''; state.filtrosHistorico=filtrosHistoricoPadrao(); renderAll(); }
 
 /* ============================================================
@@ -1340,7 +1354,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.113#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -3107,7 +3121,7 @@ function buscaHistoricoInputHtml(){
     '<div class="historico-busca-principal">'+
       input('hist-cliente','Buscar cliente','cliente','search','Nome, documento, UC ou local')+
       select('hist-escopo','Consultar','escopo',[['atual','Cliente selecionado'],['todos','Todos os clientes']])+
-      select('hist-ordem','Ordenar','ordem',[['recentes','Mês mais recente'],['cliente-az','Cliente: A–Z'],['cliente-za','Cliente: Z–A'],['local-az','Local: A–Z'],['local-za','Local: Z–A']])+'</div>'+
+      select('hist-ordem','Ordenar','ordem',[['recentes','Mês mais recente'],['cliente-az','Cliente: A–Z'],['cliente-za','Cliente: Z–A'],['local-az','Cidade: A–Z'],['local-za','Cidade: Z–A']])+'</div>'+
     '<details class="historico-mais-filtros" id="hist-filtros-secundarios"><summary>Mais filtros <span id="hist-filtros-quantidade"></span></summary><div class="filtros-grid">'+
       select('hist-tipo','Tipo de usina','tipo',[['','Todos os tipos'],['GD1','GD1'],['GD2','GD2']])+
       select('hist-base-data','Filtrar datas por','baseData',[['referencia','Mês da fatura'],['salvamento','Data de salvamento']])+
@@ -3173,7 +3187,7 @@ function atualizarFiltroLista(target){
   if(target.id === 'tipo-cliente'){state.tipoCliente=target.value;atualizarListaClientes();}
   if(target.id === 'ordem-cliente'){state.ordemCliente=target.value;atualizarListaClientes();}
   if(target.id === 'situacao-cliente'){state.situacaoCliente=target.value;atualizarListaClientes();}
-  if(target.id === 'mes-fechamento'){state.mesFechamento=target.value;atualizarListaClientes();}
+  if(target.id === 'mes-fechamento'){state.mesFechamento=target.value;atualizarListaClientes();if(state.activeTab==='mes'){renderTopbar();renderTabs();renderTabContent();}}
   if(target.id === 'so-pendentes'){state.soPendentesMes=target.checked;atualizarListaClientes();}
   var chave=target.dataset && target.dataset.filtroHistorico;
   if(chave && Object.prototype.hasOwnProperty.call(filtrosHistorico(),chave)){filtrosHistorico()[chave]=target.value;atualizarListaHistorico();}
@@ -4039,8 +4053,8 @@ async function confirmarEnvioEmail(){
 /* 1.10.68: com {retornar:true} não baixa: devolve {blob,nome} para anexar no e-mail (mesmo PDF do botão Baixar). */
 async function baixarPdf(modo,opcoes){
   modo=modo || 'cliente';
-  var d=state.lastDraft, retornar=!!(opcoes && opcoes.retornar);
-  if(retornar){ if(!d || state.faturaDesatualizada) throw new Error('Calcule a fatura novamente antes de enviar.'); }
+  var draftFixo=opcoes && opcoes.draft, d=draftFixo || state.lastDraft, retornar=!!(opcoes && opcoes.retornar); /* revisão R3 (1.10.114): a aba Faturas do mês passa a fatura salva aqui, sem trocar state.lastDraft */
+  if(retornar){ if(!d || (!draftFixo && state.faturaDesatualizada)) throw new Error('Calcule a fatura novamente antes de enviar.'); }
   else if(!iniciarExportacao(d,modo==='interno'?'PDF interno':'fatura PDF'))return;
   if(!retornar)baixandoPdf=true;
   var emissaoStatus=document.getElementById('emissao-status');
@@ -4811,6 +4825,7 @@ function openClientModal(id){
         '<div class="field"><label>Documento do cliente (CPF/CNPJ, opcional)</label><input type="text" id="m-documento" value="' + (editing ? escapeHtml(editing.documento || editing.cpf || editing.cnpj || '') : '') + '" inputmode="numeric"></div>' +
         '<div class="field"><label>E-mail do cliente (para enviar a fatura)</label><input type="email" id="m-email" value="' + (editing?escapeHtml(editing.email||''):'') + '" autocomplete="off" placeholder="cliente@exemplo.com"><span class="hint">Opcional. Com ele, a fatura conferida pode ser enviada ao cliente direto do site.</span></div>' +
         '<div class="field"><label>Local / endereço (opcional)</label><input type="text" id="m-local" value="' + (editing ? escapeHtml(localCliente(editing)) : '') + '" placeholder="Ex.: Unidade Centro — Rua das Flores, 120"></div>' +
+        (function(x){return '<div class="field-pair"><div class="field"><label for="m-cidade">Cidade</label><input type="text" id="m-cidade" value="' + escapeHtml(x.cidade||'') + '" placeholder="Ex.: Goiânia" maxlength="80"></div><div class="field field-uf"><label for="m-uf">Estado</label><select id="m-uf"><option value="">—</option>' + UFS_BR.map(function(u){return '<option'+(u===x.uf?' selected':'')+'>'+u+'</option>';}).join('') + '</select></div></div>';})((editing && cidadeUfCliente(editing)) || {}) +
         '<div class="field"><label>Projeto / unidade</label><input type="text" id="m-projeto" value="' + (editing?escapeHtml(editing.projeto||''):'') + '" maxlength="500"></div>' +
         '<div class="field"><label for="m-profile">Perfil de faturamento</label><select id="m-profile" aria-describedby="m-gd-hint">' +
           state.profiles.map(function(p){ return '<option value="'+p.id+'"'+(profileAtual&&p.id===profileAtual.id?' selected':'')+'>'+escapeHtml(p.nome+rotuloGdPerfil(p))+'</option>'; }).join('') +
@@ -4957,7 +4972,7 @@ function limparLeituraNovoAluguel(){
 function preencherNovoAluguel(d){
   /* Cada leitura substitui a anterior (trocar de PDF não mistura dados de duas faturas) e pede nova conferência. */
   function setLido(id,v){var el=document.getElementById(id);if(el)el.value=v || '';}
-  setLido('m-nome',d.titular);setLido('m-uc',d.uc);setLido('m-documento',d.documento);setLido('m-local',d.endereco);
+  setLido('m-nome',d.titular);setLido('m-uc',d.uc);setLido('m-documento',d.documento);setLido('m-local',d.endereco);(function(x){var cid=document.getElementById('m-cidade'),uf=document.getElementById('m-uf');if(!x){if(cid)cid.value='';if(uf)uf.value='';return;}setLido('m-cidade',x.cidade);if(uf)uf.value=x.uf;})(cidadeUfDoEndereco(d.endereco)); /* revisão M2 (1.10.114): sem cidade no PDF novo, não fica a do anterior */
   var conf=document.getElementById('na-conferi');if(conf)conf.checked=false;
   var lidos=[['nome',d.titular],['UC',d.uc],['CPF/CNPJ',d.documento],['endereço',d.endereco]].filter(function(x){return x[1];}).map(function(x){return x[0];});
   var listaLidos=lidos.length>1?lidos.slice(0,-1).join(', ')+' e '+lidos[lidos.length-1]:lidos.join('');
@@ -5002,7 +5017,7 @@ async function saveClientFromModal(existingId){
   var existente = existingId ? state.clients.find(function(c){ return c.id === existingId; }) : null;
   var data = Object.assign({}, existente || {}, {
     id: existingId || uid(), nome: nome, uc: limparTextoExibicao(txt('m-uc')), profileId: profileId,
-    documento:limparTextoExibicao(txt('m-documento')), email:txt('m-email').toLowerCase(), local:limparTextoExibicao(txt('m-local')), projeto:txt('m-projeto'),
+    documento:limparTextoExibicao(txt('m-documento')), email:txt('m-email').toLowerCase(), local:limparTextoExibicao(txt('m-local')), cidade:limparTextoExibicao(txt('m-cidade')), uf:(document.getElementById('m-uf')||{}).value||'', projeto:txt('m-projeto'),
     overridesFixos: overridesFixos, pontosPadrao: pontosPadrao,
     vigenciasTarifarias: programacao.rows,
     chavePix: txt('m-pix'), banco: txt('m-banco'), beneficiario: txt('m-beneficiario'), condicaoPagamento: txt('m-condicao'),
@@ -5247,9 +5262,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.113';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.113-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.114';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.114-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.114: Solar Organization ganhou a aba Faturas do mês: cada fatura é conferida por uma pessoa (com nome e hora) e um botão envia todas as conferidas; também mostra todas as faturas, enviadas e a enviar, por cliente. A lista de clientes mostra só cidade e estado, o fechamento abre no mês anterior e fatura enviada só para a empresa conta como enviada.",
   "1.10.113: Solar Monitoring mostra só o que dá para usar agora: as abas Créditos e Histórico saíram (voltam com o plano de monitoramento pago); a ajuda fala das usinas prioritárias e do resumo às 11h30.",
   "1.10.112: Solar Monitoring: a comparação da geração mostra o período (a APsystems é lida uma vez por mês) e usina sem geração aparece como \"não gerou nada\".",
   "1.10.111: Solar Monitoring: usinas prioritárias (marcadas na ficha, com e-mail a cada mudança), anotação da equipe, quadro com o que os dados mostram (entradas em alarme, geração comparada e dias sem internet) e alertas da SolarEdge pela lista oficial, em português.",
@@ -5414,6 +5430,7 @@ async function tentarInicioNovamente(){
 function aoDeslogar(){
   logosGuardadas = {}; versaoGravada = {}; var avisoConflito=document.getElementById("aviso-conflito-gravacao"); if(avisoConflito) avisoConflito.remove(); /* 1.10.109 */ /* revisão R1 (1.10.103): a próxima conta confirma as próprias logos */
   if(window.IGAtualizar)IGAtualizar.limpar(); /* revisão M1: o aviso não fica sobre a tela de entrar */
+  if(FaturasMes)FaturasMes.limpar(); /* revisão M2 (1.10.114): filtros da aba Faturas do mês não passam para a próxima conta */
   state.situacaoCliente='';state.mesFechamento='';state.soPendentesMes=false; /* revisão 1.10.97 (M1): filtros da conta anterior não passam para a próxima */
   geracaoInicio++; cargaUsuario = null; usuarioProntoId = null;
   currentUser = null;
@@ -5430,7 +5447,8 @@ function renderTabContent(){
   var el = document.getElementById('tab-content');
   el.style.opacity = '0';
   el.style.transform = 'translateY(6px)';
-  if(state.activeTab === 'novo') renderNovoOrcamento();
+  if(state.activeTab === 'mes' && FaturasMes) FaturasMes.render(el);
+  else if(state.activeTab === 'novo') renderNovoOrcamento();
   else renderHistorico();
   requestAnimationFrame(function(){
     requestAnimationFrame(function(){
@@ -5545,6 +5563,8 @@ document.addEventListener('click', function(e){
     salvarRascunhoAtual(); onCalcular(); return;
   }
   var id = el.dataset.id;
+  /* 1.10.114: ações da aba Faturas do mês (faturas-mes.js). */
+  if(/^fm-/.test(action) && FaturasMes && FaturasMes.acao(action, el)) return;
 
   switch(action){
     case 'auth-set-mode': setAuthMode(el.dataset.mode); break;
@@ -5625,6 +5645,10 @@ document.addEventListener('click', function(e){
     case 'reset-all-confirm': handleConfirmClick(el, function(){ resetAllData(); }); break;
   }
 });
+
+/* 1.10.114: aba Faturas do mês (faturas-mes.js). Este arquivo é uma função fechada: o módulo recebe o que usa. */
+var FaturasMes = window.FaturasMesCriar ? window.FaturasMesCriar({ state:state, usuario:function(){ return currentUser; },
+  perfilDoDocumento:perfilDoDocumento, clienteDoDocumento:clienteDoDocumento, emailValidoEnvio:emailValidoEnvio, emailEmpresaDoDocumento:emailEmpresaDoDocumento, configDoDocumento:configDoDocumento, mesmoMesReferencia:mesmoMesReferencia, ordenarPorIdentificacao:ordenarPorIdentificacao, tipoGDDoPerfil:tipoGDDoPerfil, fmtKwh:fmtKwh, fmtBRL:fmtBRL, escapeHtml:escapeHtml, textoExibicao:textoExibicao, cidadeUfTexto:cidadeUfTexto, getProfile:getProfile, mesFechamento:mesFechamento, opcoesFiltro:opcoesFiltro, opcoesMesFechamento:opcoesMesFechamento, referenciaPeriodo:referenciaPeriodo, limparTextoExibicao:limparTextoExibicao, atualizarListaClientes:atualizarListaClientes, renderTopbar:renderTopbar, renderTabs:renderTabs, saveQuotes:saveQuotes, toast:toast, faltaCampo:faltaCampo, closeModal:closeModal, copiarDados:copiarDados, baixarPdf:baixarPdf, compartilharOuBaixarBlob:compartilharOuBaixarBlob, pdfEquatorialParaEnvio:pdfEquatorialParaEnvio, anexoDe:anexoDe, chamarEnvio:chamarEnvio, handleConfirmClick:handleConfirmClick, abrirFaturaOriginal:abrirFaturaOriginal, selectClient:selectClient, renderAll:renderAll }) : null;
 
 /* ============================================================
    INIT
