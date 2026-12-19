@@ -120,12 +120,12 @@
    {titulo:'As abas',passos:[
     ['Situação','As usinas com problema vêm primeiro: sem internet, falha, geração zerada. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],
     ['Geração','A geração dos últimos dias de cada usina, comparada com o esperado para o tamanho dela na mesma cidade.'],
-    ['Créditos','Envie os PDFs da Equatorial (ou clique em "Buscar" para trazer os que o Solar Organization já guardou e os que chegaram por e-mail). O painel mostra o saldo de cada unidade, o que vence em 30 e 60 dias e quando falta a fatura nova.'],
-    ['Avisos','Só para o administrador: quem recebe por e-mail, às 8h30, o resumo do que mudou.']]},
+    ['Avisos','Só para o administrador: quem recebe por e-mail o resumo do que mudou (todo dia às 11h30) e o aviso das usinas prioritárias.']]},
    {titulo:'Bom saber',dicas:[
     'Usina sem internet mostra zero por falta de dados, não por geração zero.',
     'O "esperado" é uma estimativa: a mediana das usinas normais da mesma cidade, pelo tamanho.',
-    'Faturas que chegaram por e-mail e precisam de conferência: o "✕" só tira da lista (ela volta em "Buscar"); "Descartar" pede um segundo clique.',
+    'Usina prioritária (recém-instalada, por exemplo): na ficha, "Marcar como prioritária". Quando ela muda, chega um e-mail 20 minutos depois da leitura (8h, 11h, 14h e 17h).',
+    'A anotação da equipe, na ficha, vai junto no e-mail.',
     'O link do e-mail abre direto a ficha da usina, mesmo depois de entrar na conta.',
     'Quem pode ver o Solar Monitoring é marcado pelo administrador em Configurações → Acessos da IG Solar.']}]},
   {id:'empresas',nome:'Empresas',link:'/empresas/',intro:'Cadastro da empresa que aparece nos documentos do Solar Organization, do Solar Budget e no relatório do cliente do Solar Distribution.',grupos:[

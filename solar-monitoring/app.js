@@ -310,7 +310,7 @@
     $('#atraso').textContent = atrasadas.length ? `A leitura da ${atrasadas.join(' e da ')} está atrasada. A situação abaixo pode estar desatualizada.` : '';
   }
 
-  const semFiltro = (aba) => ['t-creditos', 't-historico', 't-avisos'].includes(aba.id);
+  const semFiltro = (aba) => aba.id === 't-avisos'; // 1.10.113: Créditos e Histórico saíram (dependem das faturas, parte do plano pago)
   function trocarAba(aba) {
     for (const b of document.querySelectorAll('[role=tab]')) {
       const ativa = b === aba;
@@ -411,7 +411,7 @@
       if (minha !== vez) return;
       dados = novos;
       carregadoEm = Date.now();
-      if (!dados.usinas.length) { // revisão M4: abas Créditos e Avisos continuam abertas
+      if (!dados.usinas.length) { // revisão M4: a aba Avisos continua aberta
         mostrar('painel');
         for (const id of ['situacao', 'geracao']) $(`#${id}`).innerHTML = '<div class="quadro vazio"><p>Nenhuma usina foi lida ainda.</p></div>';
         $('#filtros').hidden = true;
@@ -439,8 +439,6 @@
     $('#conta').innerHTML = '';
     $('#t-avisos').hidden = true;
     $('#avisos').innerHTML = '';
-    $('#creditos').innerHTML = '';
-    $('#historico').innerHTML = '';
     trocarAba($('#t-situacao'));
     $('#tentar').hidden = true;
     if (!user) {
@@ -470,7 +468,6 @@
       return;
     }
     $('#t-avisos').hidden = !acesso.data?.admin;
-    montarCreditos($('#creditos'), db, !!acesso.data?.admin, user.id, $('#historico'));
     if (acesso.data?.admin) montarAvisos($('#avisos'), db);
     await carregarPainel();
   }

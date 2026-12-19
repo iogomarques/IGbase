@@ -89,7 +89,7 @@ test('carregar: busca todas as páginas da geração (limite de 1.000 linhas) e 
   await assert.rejects(M.carregar(db(true), AGORA), /negado/);
 });
 
-/* Aba Créditos */
+/* creditos.js (fora do painel desde a 1.10.113; o robô monit-receber usa) */
 const C = require('../solar-monitoring/creditos.js');
 const lida = (extra = {}) => ({ uc: '9.876.543.012-10', referencia: 'SET/2026', titular: 'FULANO', documento: '111.222.333-44', ehGeradora: false, valorFatura: 35.1,
   consumoMes: 832, geracaoMedida: null, naoCompensado: 30, minimo: 30, leituraAtual: '2026-09-28', proximaLeitura: '2026-10-29', rateioCadastrado: [], scee: null, ...extra });
@@ -179,4 +179,11 @@ test('revisão R2: usina "sem dados" não vira "sem internet"; hora da leitura s
 test('1.10.112: geração zerada diz "não gerou nada" com o período', () => {
   const r = montar({ usinas: [...normais, usina(7, { situacao: 'alarme', situacao_desde: '2026-12-12T10:00:00-03:00' })], geracao: [...geracaoNormais, ...dias(7, 0)] });
   assert.match(r.usinas[3].pistas[0], /^Não gerou nada de 10\/12 a 16\/12 \(7 dias lidos\)\. Abaixo de 60%/);
+});
+
+test('1.10.113: o painel mostra só as abas que dá para usar agora (Créditos e Histórico saíram)', () => {
+  const html = require('fs').readFileSync(require('path').join(__dirname, '../solar-monitoring/index.html'), 'utf8');
+  const abas = [...html.matchAll(/role="tab" id="t-(\w+)"/g)].map((m) => m[1]);
+  assert.deepEqual(abas, ['situacao', 'geracao', 'avisos']);
+  assert.doesNotMatch(html, /creditos\.js|historico\.js/);
 });

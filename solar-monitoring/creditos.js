@@ -1,4 +1,6 @@
-/* Solar Monitoring: aba Créditos. Lê as faturas da Equatorial em PDF (leitor do Solar Distribution) e mostra saldo, vencimento e rateio.
+/* 1.10.113 (Iogo, 19/12/2026): a aba Créditos saiu do painel até o plano pago; este arquivo continua porque o robô
+   (MONITORAMENTO/receber, preso a um commit) e os testes usam daFatura e resumir, e a aba volta com o plano pago.
+   Solar Monitoring: aba Créditos. Lê as faturas da Equatorial em PDF (leitor do Solar Distribution) e mostra saldo, vencimento e rateio.
    daFatura() e resumir() são puras (tests/monitoring.test.cjs). Tabela monit_faturas e pasta privada monit-faturas:
    a equipe vê; só o administrador envia e apaga (o banco confere de novo). */
 (function (raiz) {
