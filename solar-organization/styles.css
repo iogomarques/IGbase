@@ -587,6 +587,15 @@
 .fm-envio-lista{ list-style:none; margin:10px 0; padding:0; border:1px solid var(--line); border-radius: var(--radius-s); }
 .fm-envio-lista li{ display:flex; justify-content:space-between; gap:12px; padding:9px 12px; border-top:1px solid var(--line); font-size:13px; }
 .fm-envio-lista li:first-child{ border-top:0; }
+/* 1.10.115: faturas recebidas por e-mail */
+.fm-recebidas header{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; margin-bottom:8px; }
+.fm-recebidas h3{ margin:0; font-size:15px; }
+.fm-rec-lista{ list-style:none; margin:0; padding:0; border:1px solid var(--line); border-radius: var(--radius-s); }
+.fm-rec-lista li{ display:flex; justify-content:space-between; align-items:center; gap:12px; padding:9px 12px; border-top:1px solid var(--line); font-size:13px; }
+.fm-rec-lista li:first-child{ border-top:0; }
+.fm-rec-ignoradas{ margin-top:10px; font-size:13px; color: var(--ink-soft, inherit); }
+.fm-rec-ignoradas ul{ margin:6px 0; padding-left:18px; }
+@media (max-width: 560px){ .fm-rec-lista li{ flex-direction:column; align-items:stretch; } }
 .fm-envio-lista small{ color: var(--ink-soft); }
 .fm-envio-st{ white-space:nowrap; color: var(--ink-soft); font-size:12.5px; }
 .fm-envio-st.fm-ok{ color: var(--savings); font-weight:600; }

@@ -44,10 +44,82 @@ window.FaturasMesCriar = function(A){
     handleConfirmClick = A.handleConfirmClick,
     abrirFaturaOriginal = A.abrirFaturaOriginal,
     selectClient = A.selectClient,
+    abrirFaturaRecebida = A.abrirFaturaRecebida,
     renderAll = A.renderAll;
   var vista = 'mes';            /* 'mes' = conferir e enviar; 'todas' = todas as faturas por cliente */
   var filtroCliente = '', filtroSituacao = '';
   var enviando = false;
+
+  /* 1.10.115: faturas da Equatorial recebidas por e-mail (robô monit-receber → tabela monit_recebidos + pasta monit-faturas).
+     Nada é lançado sozinho: "Abrir e lançar" anexa o PDF no cliente da UC e já lê; a pessoa confere e salva (DECISOES §6).
+     UC sem cliente cadastrado fica como ignorada. Só o administrador lê essas tabelas (RLS); para os outros a lista vem vazia. */
+  var recebidas = null, recebidasErro = '', carregandoRec = false;
+  function ucNum(v){ return String(v || '').replace(/\D/g, '').replace(/^0+/, ''); }
+  function ucDaRecebida(r){ var m = /UC\s*0*(\d{5,15})/i.exec(r.assunto || '') || /^0*(\d{5,15})\//.exec(r.arquivo || ''); return m ? m[1] : ''; }
+  function nomeRecebida(r){ return r.nome || ('recebida-' + r.id + '.pdf'); }
+  /* Revisão R1: a fatura de UC já cadastrada o robô guarda em monit_faturas (com a leitura atual e o caminho <uc>/<AAAA-MM>.pdf);
+     monit_recebidos fica só com as que esperam conferência ('conferir'). As duas entram na lista, no mesmo formato. */
+  function daFatura(f){ var mes = /\/(\d{4}-\d{2})\.pdf$/.exec(f.arquivo || ''); return { id:'f' + f.id, origem:'fatura', uc:ucNum(f.uc), leitura:f.leitura || '', recebido_em:f.enviada_em, arquivo:f.arquivo, nome:'equatorial-' + ucNum(f.uc) + '-' + (mes ? mes[1] : f.id) + '.pdf' }; }
+  function doRecebido(x){ return { id:'r' + x.id, origem:'recebido', uc:ucDaRecebida(x), leitura:'', recebido_em:x.recebido_em, arquivo:x.arquivo, nome:x.nome || ('recebida-' + x.id + '.pdf') }; }
+  function clienteDaUc(uc){ return uc ? state.clients.find(function(c){ return !c.arquivado && ucNum(c.uc) === uc; }) || null : null; }
+  /* Já lançada (1 fatura por mês; salvar outra do mesmo mês já pede para substituir):
+     - com a data de leitura do robô (monit_faturas): a fatura do cliente com a mesma leitura atual;
+     - sem ela: leitura atual até 20 dias antes de o e-mail chegar (a do mês anterior fica ~30 dias antes);
+     - pelo nome do arquivo só se foi salva depois de a fatura chegar (revisão R2: a Equatorial pode repetir nomes). */
+  var JANELA_LEITURA = 20 * 864e5;
+  function lancada(r, c){
+    var n = nomeRecebida(r), chegou = Date.parse(r.recebido_em);
+    return (state.quotes || []).some(function(q){
+      var imp = q && q.clientId === c.id && q.importacaoEquatorial; if(!imp) return false;
+      if(r.leitura) return imp.leituraFim === r.leitura;
+      var lf = Date.parse(imp.leituraFim || ''), salva = Date.parse(q.updatedAt || q.createdAt || '');
+      if(imp.arquivo === n && isFinite(salva) && isFinite(chegou) && salva >= chegou - 36e5) return true;
+      return isFinite(lf) && isFinite(chegou) && lf <= chegou + 864e5 && lf >= chegou - JANELA_LEITURA;
+    });
+  }
+  function pendentesRecebidas(){
+    return (recebidas || []).map(function(r){ return { r:r, c:clienteDaUc(r.uc) }; }).filter(function(x){ return !x.c || !lancada(x.r, x.c); });
+  }
+  async function carregarRecebidas(forcar){
+    var sb = A.supabase && A.supabase(), dono = A.usuario() && A.usuario().id;
+    if(carregandoRec || !sb || !dono || (recebidas && !forcar)) return;
+    carregandoRec = true;
+    try{
+      var res = await Promise.all([
+        sb.from('monit_recebidos').select('id,recebido_em,assunto,nome,arquivo').eq('situacao', 'conferir').not('arquivo', 'is', null).order('recebido_em', { ascending:false }).limit(200),
+        sb.from('monit_faturas').select('id,uc,leitura,arquivo,enviada_em').eq('enviada_por', 'e-mail').not('arquivo', 'is', null).order('enviada_em', { ascending:false }).limit(200)]);
+      if(!A.usuario() || A.usuario().id !== dono) return; /* trocou de conta no meio */
+      if(res[0].error) throw res[0].error; if(res[1].error) throw res[1].error;
+      recebidas = (res[1].data || []).map(daFatura).concat((res[0].data || []).map(doRecebido))
+        .sort(function(a, b){ return String(b.recebido_em).localeCompare(String(a.recebido_em)); });
+      recebidasErro = '';
+    }catch(e){ recebidas = []; recebidasErro = 'Não foi possível ler as faturas recebidas por e-mail agora.'; }
+    finally{ carregandoRec = false; redesenhar(); }
+  }
+  function botaoRecebida(r, rotulo){ return '<button type="button" class="btn btn-primary" data-action="fm-rec-abrir" data-id="' + escapeHtml(String(r.id)) + '">' + (rotulo || 'Abrir e lançar') + '</button>'; }
+  function htmlRecebidas(){
+    if(recebidas === null){ carregarRecebidas(false); return '<section class="panel fm-recebidas"><p class="hint" style="margin:0">Procurando faturas recebidas por e-mail…</p></section>'; }
+    var pend = pendentesRecebidas(), comCliente = pend.filter(function(x){ return x.c; }), ignoradas = pend.filter(function(x){ return !x.c; });
+    var h = '<section class="panel fm-recebidas"><header><h3>Recebidas por e-mail</h3><button type="button" class="btn-link" data-action="fm-rec-atualizar">Atualizar</button></header>';
+    if(recebidasErro) h += '<p class="fm-alerta">' + escapeHtml(recebidasErro) + '</p>';
+    if(comCliente.length) h += '<ul class="fm-rec-lista">' + comCliente.map(function(x){
+      return '<li><span><b>' + textoExibicao(x.c.nome) + '</b> · UC ' + escapeHtml(x.r.uc) + '<br><small>Chegou em ' + dataHora(x.r.recebido_em) + ' · ' + escapeHtml(nomeRecebida(x.r)) + '</small></span>' + botaoRecebida(x.r) + '</li>'; }).join('') + '</ul>';
+    else if(!recebidasErro) h += '<p class="hint" style="margin:0">Nenhuma fatura recebida por e-mail esperando lançamento.</p>';
+    if(ignoradas.length) h += '<details class="fm-rec-ignoradas"><summary>' + ignoradas.length + ' de UC sem cliente cadastrado (ignorada' + (ignoradas.length === 1 ? '' : 's') + ')</summary><ul>' + ignoradas.map(function(x){
+      return '<li>UC ' + escapeHtml(x.r.uc || '?') + ' · chegou em ' + dataHora(x.r.recebido_em) + '</li>'; }).join('') + '</ul><p class="hint">Para usar uma delas, cadastre a UC num cliente e clique em Atualizar.</p></details>';
+    return h + '</section>';
+  }
+  async function abrirRecebida(id, botao){
+    var r = (recebidas || []).find(function(x){ return String(x.id) === String(id); }), c = r && clienteDaUc(r.uc), sb = A.supabase && A.supabase(), dono = A.usuario() && A.usuario().id;
+    if(!r || !c || !sb){ toast('Esta fatura não está mais na lista. Clique em Atualizar.'); return; }
+    if(botao){ botao.disabled = true; botao.textContent = 'Baixando…'; }
+    try{
+      var d = await sb.storage.from('monit-faturas').download(r.arquivo);
+      if(!A.usuario() || A.usuario().id !== dono) return;
+      if(d.error || !d.data) throw d.error || new Error('vazio');
+      abrirFaturaRecebida(c.id, new File([d.data], nomeRecebida(r), { type:'application/pdf' }));
+    }catch(e){ toast('Não foi possível baixar a fatura recebida. Tente de novo.'); if(botao && botao.isConnected){ botao.disabled = false; botao.textContent = 'Abrir e lançar'; } }
+  }
 
   function total(q){ var p = perfilDoDocumento(q); var v = p && q.scope ? Number(q.scope[p.chaveTotalFinal]) : NaN; return isFinite(v) ? v : null; }
   function assinatura(q){ var t = total(q); return [q.updatedAt || q.createdAt || '', t === null ? '' : t.toFixed(2)].join('|'); }
@@ -104,6 +176,8 @@ window.FaturasMesCriar = function(A){
     var h = '<article class="fm-card fm-card-' + st + '" data-fm-quote="' + escapeHtml(q ? q.id : '') + '">' +
       '<header class="fm-card-topo"><div><h3>' + textoExibicao(c.nome) + '</h3><p class="fm-sub">' + linhaInfo + '</p></div>' +
       '<div class="fm-card-valor">' + (t !== null ? '<strong>' + fmtBRL(t) + '</strong>' : '') + chip(st) + '</div></header>';
+    var rec = !q && pendentesRecebidas().filter(function(x){ return x.c && x.c.id === c.id; })[0];
+    if(rec) return h + '<p class="fm-vazio">Chegou por e-mail uma fatura da Equatorial em ' + dataHora(rec.r.recebido_em) + '. ' + botaoRecebida(rec.r) + '</p></article>';
     if(!q) return h + '<p class="fm-vazio">A fatura da Equatorial deste mês ainda não foi lançada. <button type="button" class="btn-link" data-action="fm-lancar" data-id="' + escapeHtml(c.id) + '">Lançar agora</button></p></article>';
     h += '<dl class="fm-numeros">' + numeros(q) + '</dl>';
     h += '<ul class="fm-checks">' + checagens(q).map(function(x){ return '<li class="fm-' + x[0] + '">' + escapeHtml(x[1]) + '</li>'; }).join('') + '</ul>';
@@ -134,6 +208,7 @@ window.FaturasMesCriar = function(A){
       '<div class="fm-progresso" role="img" aria-label="' + feitas + ' de ' + lista.length + ' conferidas ou enviadas"><span class="fm-barra-enviada" style="width:' + (conta.enviada / totalN * 100) + '%"></span><span class="fm-barra-conferida" style="width:' + (conta.conferida / totalN * 100) + '%"></span></div>' +
       '<p class="fm-contagem">' + [[conta.conferir, 'a conferir'], [conta.conferida, conta.conferida === 1 ? 'conferida' : 'conferidas'], [conta.enviada, conta.enviada === 1 ? 'enviada' : 'enviadas'], [conta.aguardando, 'aguardando fatura']].map(function(x){ return '<span><b>' + x[0] + '</b> ' + x[1] + '</span>'; }).join('') + '</p>' +
       '<p class="hint" style="margin:0">Abra os documentos, confira e clique em <b>Conferir</b>. Só as faturas conferidas são enviadas; se uma fatura for recalculada depois, ela volta para conferir.</p></section>' +
+      htmlRecebidas() +
       (lista.length ? '<div class="fm-lista">' + lista.map(function(x){ return cartao(x.c, x.q); }).join('') + '</div>' : '<div class="panel">Nenhum cliente ativo.</div>');
   }
 
@@ -321,11 +396,13 @@ window.FaturasMesCriar = function(A){
       case 'fm-enviar-todas': abrirEnviarTodas(); return true;
       case 'fm-enviar-confirmar': enviarTodas(); return true;
       case 'fm-lancar': selectClient(id); return true;
+      case 'fm-rec-abrir': abrirRecebida(id, el); return true;
+      case 'fm-rec-atualizar': recebidas = null; carregarRecebidas(true); redesenhar(); return true;
       case 'fm-abrir': state.activeTab = 'mes'; renderAll(); return true;
     }
     return false;
   }
   /* Revisão M2: ao sair ou trocar de conta, os filtros da conta anterior não ficam. */
-  function limpar(){ vista = 'mes'; filtroCliente = ''; filtroSituacao = ''; }
-  return { render:render, acao:acao, pendentes:pendentes, limpar:limpar, _teste:{ assinatura:assinatura, situacao:situacao, faturasDoMes:faturasDoMes, checagens:checagens, gravar:gravar, enviarUma:enviarUma, pdfDe:pdfDe } };
+  function limpar(){ vista = 'mes'; filtroCliente = ''; filtroSituacao = ''; recebidas = null; recebidasErro = ''; }
+  return { render:render, acao:acao, pendentes:pendentes, limpar:limpar, _teste:{ assinatura:assinatura, situacao:situacao, faturasDoMes:faturasDoMes, checagens:checagens, gravar:gravar, enviarUma:enviarUma, pdfDe:pdfDe, ucDaRecebida:ucDaRecebida, pendentesRecebidas:pendentesRecebidas, definirRecebidas:function(l){ recebidas = l; }, daFatura:daFatura, doRecebido:doRecebido } };
 };

@@ -898,7 +898,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.115#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1320,7 +1320,7 @@ function renderNovoOrcamento(){
   var gd2= !perfilConsumoGD1(profile);
   var varsDados = mensalVars.filter(function(v){ return !/saldo/i.test(v.chave) && !(gd2 && v.chave==='injecaoTotal'); });
   var geracaoVar=gd2 && mensalVars.find(function(v){return v.chave==='injecaoTotal';});
-  var geracaoHtml=geracaoVar?'<fieldset id="gd2-geracao-dados"><legend>Geração da usina GD2</legend><p class="hint" id="gd2-periodo">Consulte a geração total no APsystems para as datas de leitura da fatura.</p><div class="field"><label for="gd2-geracao">Geração total no período (kWh) — informar do APsystems</label><input type="text" inputmode="decimal" class="in-mensal" data-chave="injecaoTotal" id="gd2-geracao" placeholder="Informe a geração, sem somar créditos antigos"><span class="hint">Este valor vem do monitor da usina. A energia compensada e a injeção na rede da fatura são dados diferentes.</span></div><a href="https://apsystemsema.com/ema/index.action" target="_blank" rel="noopener noreferrer">Consultar APsystems</a>'+(profile.possuiItensMultiplos?'<label class="checkbox-field"><input type="checkbox" id="gd2-geracao-base" checked> Usar essa geração também no campo Consumo total do modelo de rateio existente</label>':'')+'<button type="button" class="btn" data-action="variacao-conta-gd2">Aplicar geração ao modelo GD2</button><p class="hint" id="gd2-apuracao" role="status"></p></fieldset>':'';
+  var geracaoHtml=geracaoVar?'<fieldset id="gd2-geracao-dados"><legend>Geração da usina GD2</legend><p class="hint" id="gd2-periodo">Consulte a geração total no APsystems para as datas de leitura da fatura.</p><div id="gd2-geracao-auto" role="status"></div><div class="field"><label for="gd2-geracao">Geração total no período (kWh) — informar do APsystems</label><input type="text" inputmode="decimal" class="in-mensal" data-chave="injecaoTotal" id="gd2-geracao" placeholder="Informe a geração, sem somar créditos antigos"><span class="hint">Este valor vem do monitor da usina. A energia compensada e a injeção na rede da fatura são dados diferentes.</span></div><a href="https://apsystemsema.com/ema/index.action" target="_blank" rel="noopener noreferrer">Consultar APsystems</a>'+(profile.possuiItensMultiplos?'<label class="checkbox-field"><input type="checkbox" id="gd2-geracao-base" checked> Usar essa geração também no campo Consumo total do modelo de rateio existente</label>':'')+'<button type="button" class="btn" data-action="variacao-conta-gd2">Aplicar geração ao modelo GD2</button><p class="hint" id="gd2-apuracao" role="status"></p></fieldset>':'';
   var saldoHtml = saldoDocumentoCamposHtml(profile, varsSaldo.map(mensalFieldHtml).join(''));
   var tarifasHtml = tarifasDoMesCamposHtml(c, profile);
 
@@ -1354,7 +1354,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.114#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.115#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -2454,7 +2454,85 @@ function renderExcedenteRecebido(){
     '<div id="excedente-resumo-equatorial"'+(m.exibirExcedenteResumo===false?' hidden':'')+'><strong>Resumo Equatorial</strong>'+linhasExcedenteRecebido(m).map(function(it){return '<p>'+escapeHtml(it.rotulo)+': <b>'+escapeHtml(it.valor)+'</b></p>';}).join('')+
     '<p class="hint">Fatura: '+escapeHtml(m.arquivo || '')+' · Referência: '+escapeHtml(m.referencia || '')+'. O total conferido prevalece; os valores por UC preservam a leitura original.</p></div>';
 }
-function renderPeriodoConta(){renderExcedenteRecebido();var gen=document.getElementById('gd2-periodo'),m=importacaoFormulario,base=document.getElementById('gd2-geracao-base');if(base && m)base.checked=m.usarGeracaoBase!==false;if(gen)gen.textContent=m && m.leituraInicio && m.leituraFim?'Informe no APsystems o período de '+m.leituraInicio.split('-').reverse().join('/')+' a '+m.leituraFim.split('-').reverse().join('/')+'.':'Consulte a geração total no APsystems para as datas de leitura da fatura.';var el=document.getElementById('eq-periodo-aplicado');if(!el)return;
+/* 1.10.115: geração do GD2 vinda do Solar Monitoring (pedido do Iogo, 19/12/2026; DECISOES §6).
+   Período = do dia seguinte à leitura anterior até a leitura atual (o mesmo número de dias da fatura).
+   Com todos os dias no banco (monit_geracao da usina ligada ao cliente), preenche o campo; se faltar dia, oferece buscar na
+   APsystems/SolarEdge (gasta 1 consulta por mês do período, só depois de a pessoa confirmar); qualquer falha → a pessoa digita.
+   Nunca troca um valor já digitado. */
+var geracaoMonitCache={};
+function diaIso(d){return d.toISOString().slice(0,10);}
+function periodoGeracao(m){
+  if(!m || !/^\d{4}-\d{2}-\d{2}$/.test(m.leituraInicio||'') || !/^\d{4}-\d{2}-\d{2}$/.test(m.leituraFim||''))return null;
+  var de=new Date(m.leituraInicio+'T12:00:00Z'),ate=new Date(m.leituraFim+'T12:00:00Z');de.setUTCDate(de.getUTCDate()+1);
+  if(!(de<=ate) || (ate-de)/864e5>45)return null;
+  var dias=[];for(var d=new Date(de);d<=ate;d.setUTCDate(d.getUTCDate()+1))dias.push(diaIso(d));
+  return {de:dias[0],ate:dias[dias.length-1],dias:dias};
+}
+function mesAno(d){return d.getUTCFullYear()+'-'+String(d.getUTCMonth()+1).padStart(2,'0');}
+function mesesBuscaveis(meses,agora){var h=new Date((agora||Date.now())-3*36e5),atual=mesAno(h),minimo=mesAno(new Date(Date.UTC(h.getUTCFullYear(),h.getUTCMonth()-13,1)));return meses.length>=1 && meses.length<=2 && meses.every(function(m){return m>=minimo && m<=atual;});}
+function mesesFaltando(faltam){return faltam.map(function(d){return d.slice(0,7);}).filter(function(m,i,a){return a.indexOf(m)===i;});}
+async function lerGeracaoMonit(usina,per){
+  var r=await supabaseClient.from('monit_geracao').select('dia,kwh').eq('usina_id',usina).gte('dia',per.de).lte('dia',per.ate);
+  if(r.error)throw r.error;
+  var por={};(r.data||[]).forEach(function(x){var v=Number(x.kwh);if(isFinite(v)&&v>=0)por[x.dia]=v;});
+  var faltam=per.dias.filter(function(d){return !(d in por);});
+  return {faltam:faltam,soma:Math.round(per.dias.reduce(function(t,d){return t+(por[d]||0);},0)*100)/100};
+}
+function statusGeracaoAuto(html){var el=document.getElementById('gd2-geracao-auto');if(el)el.innerHTML=html?'<p class="hint gd2-auto">'+html+'</p>':'';}
+function dataBr(iso){return iso.split('-').reverse().join('/');}
+async function geracaoDoMonitoramento(forcar){
+  var c=selectedClient(),m=importacaoFormulario,gen=document.getElementById('gd2-geracao');
+  if(!c || !c.usinaMonitId || !gen || !m || !supabaseClient)return statusGeracaoAuto('');
+  var per=periodoGeracao(m);if(!per)return statusGeracaoAuto('');
+  if(gen.value.trim() && !forcar)return;
+  var chave=c.usinaMonitId+'|'+per.de+'|'+per.ate,clienteId=c.id,origem=m;
+  var r=geracaoMonitCache[chave];
+  if(!r || forcar){try{r=await lerGeracaoMonit(c.usinaMonitId,per);geracaoMonitCache[chave]=r;}catch(e){r={erro:true};}}
+  if(!selectedClient() || selectedClient().id!==clienteId || importacaoFormulario!==origem)return;
+  gen=document.getElementById('gd2-geracao');if(!gen || (gen.value.trim() && !forcar))return;
+  var periodo='de '+dataBr(per.de)+' a '+dataBr(per.ate)+' ('+per.dias.length+' dias)';
+  if(r.erro)return statusGeracaoAuto('Não foi possível ler a geração do Solar Monitoring agora. Consulte no portal o período '+periodo+' e digite a geração.');
+  if(!r.faltam.length){
+    gen.value=numeroParaFormulario(r.soma);gen.dispatchEvent(new Event('input',{bubbles:true}));
+    return statusGeracaoAuto('<strong>Geração preenchida pelo Solar Monitoring:</strong> '+escapeHtml(fmtKwh(r.soma))+', '+escapeHtml(periodo)+'. Confira e clique em "Aplicar geração ao modelo GD2".');
+  }
+  var hoje=diaIso(new Date(Date.now()-3*36e5));
+  var futuros=r.faltam.filter(function(d){return d>=hoje;});
+  var lista=r.faltam.length<=6?r.faltam.map(dataBr).join(', '):r.faltam.length+' dias';
+  if(futuros.length)return statusGeracaoAuto('O Solar Monitoring ainda não tem todos os dias '+escapeHtml(periodo)+' (faltam: '+escapeHtml(lista)+'). Consulte no portal e digite a geração.');
+  /* Economia de consultas: só oferece o mês que ainda vale buscar (nunca buscado depois de fechado, nem nas últimas 20 h). */
+  var meses=mesesFaltando(r.faltam),podem=[],semPermissao=false;
+  /* Revisão R3: os mesmos limites do banco (1–2 meses, dos últimos 13 meses); fora disso nem oferece o botão. */
+  if(!mesesBuscaveis(meses))return statusGeracaoAuto('Faltam no Solar Monitoring '+escapeHtml(lista)+' do período '+escapeHtml(periodo)+'. Esse período não pode ser buscado na usina pelo sistema: consulte no portal e digite a geração.');
+  try{for(var i=0;i<meses.length;i++){var pb=await supabaseClient.rpc('monit_mes_pode_buscar',{p_usina:Number(c.usinaMonitId),p_mes:meses[i]});if(pb.error || pb.data===null){semPermissao=true;break;}if(pb.data===true)podem.push(meses[i]);}}catch(e){semPermissao=true;}
+  if(!selectedClient() || selectedClient().id!==clienteId || importacaoFormulario!==origem)return;
+  r.podem=semPermissao?[]:podem;
+  if(semPermissao)return statusGeracaoAuto('Faltam no Solar Monitoring '+escapeHtml(lista)+' do período '+escapeHtml(periodo)+'. Só o administrador pode buscar na usina: consulte no portal e digite a geração.'); /* revisão M1 */
+  if(!podem.length)return statusGeracaoAuto('Faltam no Solar Monitoring '+escapeHtml(lista)+' do período '+escapeHtml(periodo)+'. Esses dias já foram buscados na usina (ela não tem esses dados): consulte no portal e digite a geração.');
+  statusGeracaoAuto('Faltam no Solar Monitoring '+escapeHtml(lista)+' do período '+escapeHtml(periodo)+'. '+
+    '<button type="button" class="btn" data-action="gd2-buscar-geracao">Buscar na usina ('+podem.length+' consulta'+(podem.length===1?'':'s')+' da API)</button> ou consulte no portal e digite.');
+}
+/* Pede ao robô os meses que faltam (o banco confere: só administrador, no máximo 2 meses, dentro do limite do mês) e espera até ~90 s. */
+async function buscarGeracaoNaUsina(botao){
+  var c=selectedClient(),m=importacaoFormulario,per=periodoGeracao(m);if(!c || !c.usinaMonitId || !per)return;
+  var chave=c.usinaMonitId+'|'+per.de+'|'+per.ate,r=geracaoMonitCache[chave];if(!r || !r.faltam || !r.faltam.length)return geracaoDoMonitoramento(true);
+  var clienteId=c.id,origem=m,manual='Consulte no portal da usina o período de '+dataBr(per.de)+' a '+dataBr(per.ate)+' e digite a geração.';
+  if(botao){botao.disabled=true;botao.textContent='Buscando…';}
+  try{
+    if(!r.podem || !r.podem.length)return geracaoDoMonitoramento(true);
+    var p=await supabaseClient.rpc('monit_pedir_geracao',{p_usina:Number(c.usinaMonitId),p_meses:r.podem});
+    if(p.error)throw p.error;
+    if(Number(p.data)===0)return statusGeracaoAuto('Esses meses já foram buscados na usina; não vou gastar outra consulta. '+escapeHtml(manual)); /* o banco recusou repetir */
+    for(var i=0;i<18;i++){
+      await new Promise(function(ok){setTimeout(ok,5000);});
+      if(!selectedClient() || selectedClient().id!==clienteId || importacaoFormulario!==origem)return;
+      r=await lerGeracaoMonit(c.usinaMonitId,per);geracaoMonitCache[chave]=r;
+      if(!r.faltam.length)return geracaoDoMonitoramento(true);
+    }
+    statusGeracaoAuto('A usina não devolveu todos os dias do período (faltam '+r.faltam.length+'). '+escapeHtml(manual));
+  }catch(e){statusGeracaoAuto((/permiss/i.test((e && e.message)||'')?'Só o administrador pode buscar na usina. ':'Não foi possível buscar a geração agora. ')+escapeHtml(manual));}
+}
+function renderPeriodoConta(){renderExcedenteRecebido();setTimeout(geracaoDoMonitoramento,0);var gen=document.getElementById('gd2-periodo'),m=importacaoFormulario,base=document.getElementById('gd2-geracao-base');if(base && m)base.checked=m.usarGeracaoBase!==false;var perG=periodoGeracao(m);if(gen)gen.textContent=perG?'Geração do período: de '+dataBr(perG.de)+' a '+dataBr(perG.ate)+' ('+perG.dias.length+' dias: do dia seguinte à leitura anterior até a leitura atual).':(m && m.leituraInicio && m.leituraFim?'Informe no APsystems o período de '+m.leituraInicio.split('-').reverse().join('/')+' a '+m.leituraFim.split('-').reverse().join('/')+'.':'Consulte a geração total no APsystems para as datas de leitura da fatura.'); /* revisão M2: mesma regra da DECISOES §6 */var el=document.getElementById('eq-periodo-aplicado');if(!el)return;
   var m=importacaoFormulario;el.textContent=m ? 'Fatura conferida: '+m.referencia+' · UC '+m.uc+'. '+(m.leituraInicio&&m.leituraFim?'Período de leitura: '+m.leituraInicio.split('-').reverse().join('/')+' a '+m.leituraFim.split('-').reverse().join('/')+'. ':'')+(perfilConsumoGD1(getProfile(selectedClient().profileId))?'':'GD2: consulte a geração desse intervalo no APsystems e informe no campo de geração.'):'';}
 function completarVariacaoContaGd2(silencioso){
   var c=selectedClient(),p=c && getProfile(c.profileId),m=importacaoFormulario;
@@ -4811,6 +4889,7 @@ function renderClientOverridesFixos(profile, overridesAtuais){
 
 function openClientModal(id){
   var editing = id ? state.clients.find(function(c){ return c.id === id; }) : null;
+  setTimeout(function(){ preencherUsinaMonit(editing); }, 0); /* 1.10.115 */
   var root = document.getElementById('modal-root');
   var profileAtual = editing ? getProfile(editing.profileId) : (state.profiles[0]||null);
 
@@ -4830,6 +4909,7 @@ function openClientModal(id){
         '<div class="field"><label for="m-profile">Perfil de faturamento</label><select id="m-profile" aria-describedby="m-gd-hint">' +
           state.profiles.map(function(p){ return '<option value="'+p.id+'"'+(profileAtual&&p.id===profileAtual.id?' selected':'')+'>'+escapeHtml(p.nome+rotuloGdPerfil(p))+'</option>'; }).join('') +
         '</select><span class="hint" id="m-gd-hint"></span></div>' +
+        '<div class="field" id="m-usina-monit-wrap" hidden><label for="m-usina-monit">Usina no Solar Monitoring (geração do GD2)</label><select id="m-usina-monit"><option value="">Nenhuma (digitar a geração)</option></select><span class="hint">Com a usina ligada, a geração do período da fatura é preenchida sozinha.</span></div>' +
         '<div class="field" id="m-fixos-wrap"><label>Valores do contrato deste cliente</label><div id="m-fixos">' + renderClientOverridesFixos(profileAtual, editing?editing.overridesFixos:null) + '</div><span class="hint">O preço do kWh e a bandeira são conferidos a cada mês, em "Dados da conta — conferir ou ajustar" no lançamento.</span></div>' +
         (editing && editing.vigenciasTarifarias && editing.vigenciasTarifarias.length ? vigenciasTarifariasHtml(profileAtual,editing) : '') +
         '<div class="field" id="m-pontos-field" style="' + (profileAtual&&profileAtual.possuiItensMultiplos?'':'display:none') + '">' +
@@ -4984,6 +5064,15 @@ function preencherNovoAluguel(d){
   if(gdHint)gdHint.innerHTML=d.tipoGd==='GD1'||d.tipoGd==='GD2'?'<strong>A fatura indica usina '+d.tipoGd+'</strong> (linhas "'+(d.tipoGd==='GD1'?'GD I':'GD II')+'" da injeção SCEE). '+(sug?'Sugerimos o perfil "'+escapeHtml(sug.nome)+'"; confira.':'Nenhum perfil '+d.tipoGd+' cadastrado: escolha o perfil pelo contrato.'):d.tipoGd==='misto'?'A fatura tem usinas GD1 e GD2. Escolha o perfil pelo contrato deste aluguel.':'A fatura não diz se a usina é GD1 ou GD2 (não há linhas de injeção SCEE). Escolha o perfil pelo contrato da usina.';
   avisoUcRepetidaNovoAluguel();
 }
+/* 1.10.115: fatura recebida por e-mail (aba Faturas do mês): abre o cliente, anexa o PDF e já lê. Nada é salvo sem a pessoa conferir. */
+function abrirFaturaRecebida(clientId,file){
+  selectClient(clientId);
+  setTimeout(function(){var input=document.getElementById('eq-arquivo');if(!input){toast('Abra o cliente e anexe a fatura pelo campo "Fatura em PDF".');return;}
+    try{var dt=new DataTransfer();dt.items.add(file);input.files=dt.files;}catch(e){toast('Este navegador não deixou anexar a fatura sozinho. Baixe e anexe pelo campo "Fatura em PDF".');return;}
+    modoLancamentoFormulario='fatura';var modo=document.getElementById('lancamento-modo');if(modo)modo.value='fatura';atualizarModoLancamento();
+    var bloco=document.getElementById('importacao-equatorial');if(bloco)bloco.scrollIntoView({block:'center'});
+    lerContaEquatorial(false);},0);
+}
 /* Depois de salvar: a fatura lida no cadastro já fica anexada na importação do primeiro lançamento. */
 function anexarFaturaNovoAluguel(){
   var file=novoAluguelPdf;novoAluguelPdf=null;if(!file)return;
@@ -4996,6 +5085,16 @@ function anexarFaturaNovoAluguel(){
 }
 function closeModal(){ document.getElementById('modal-root').innerHTML = ''; }
 
+/* 1.10.115: lista de usinas do Solar Monitoring para ligar ao cliente (só quem vê o Monitoring recebe a lista; os outros não veem o campo). */
+var usinasMonit=null;
+async function preencherUsinaMonit(editing){
+  var wrap=document.getElementById('m-usina-monit-wrap'),sel=document.getElementById('m-usina-monit');if(!wrap || !sel || !supabaseClient)return;
+  if(!usinasMonit){try{var r=await supabaseClient.from('monit_usinas').select('id,nome,fonte').order('nome');usinasMonit=r.error?[]:(r.data||[]);}catch(e){usinasMonit=[];}}
+  sel=document.getElementById('m-usina-monit');wrap=document.getElementById('m-usina-monit-wrap');if(!sel || !wrap || !usinasMonit.length)return;
+  var atual=editing && editing.usinaMonitId ? String(editing.usinaMonitId) : '';
+  sel.innerHTML='<option value="">Nenhuma (digitar a geração)</option>'+usinasMonit.map(function(u){return '<option value="'+escapeHtml(String(u.id))+'"'+(String(u.id)===atual?' selected':'')+'>'+escapeHtml(limparTextoExibicao(u.nome||('Usina '+u.id)))+' · '+(u.fonte==='solaredge'?'SolarEdge':'APsystems')+'</option>';}).join('');
+  wrap.hidden=false;
+}
 async function saveClientFromModal(existingId){
   /* 1.10.76: o novo aluguel só salva com nome, UC e conferência marcada (volta ao passo 2 se faltar). */
   if(!existingId && document.querySelector('.novo-aluguel') && !validarDadosNovoAluguel()){ irPassoNovoAluguel(2); validarDadosNovoAluguel(); return; }
@@ -5027,6 +5126,8 @@ async function saveClientFromModal(existingId){
     gerarQrCodePix: !!(document.getElementById('m-gerar-qr-pix') && document.getElementById('m-gerar-qr-pix').checked),
     camposVisiveisPadrao: existente ? existente.camposVisiveisPadrao : undefined
   });
+  var selUsina=document.getElementById('m-usina-monit'),wrapUsina=document.getElementById('m-usina-monit-wrap');
+  if(selUsina && wrapUsina && !wrapUsina.hidden)data.usinaMonitId=selUsina.value?Number(selUsina.value):''; /* campo escondido: mantém o que já estava */
   var clients = state.clients.slice();
   if(existingId){
     var idx = state.clients.findIndex(function(c){ return c.id === existingId; });
@@ -5262,9 +5363,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.114';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.114-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.115';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.115-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.115: Solar Organization, aba Faturas do mês: as faturas da Equatorial que chegam por e-mail aparecem em Recebidas por e-mail, ligadas ao cliente pela UC. O botão Abrir e lançar anexa o PDF no cliente e já lê a fatura; você confere e salva. UC sem cliente cadastrado fica como ignorada. No GD2, com a usina do Solar Monitoring ligada no cadastro do cliente, a geração do período da fatura é preenchida sozinha; se faltar dia, o sistema oferece buscar na usina (pede confirmação antes de usar a API) e, se falhar, pede para digitar.",
   "1.10.114: Solar Organization ganhou a aba Faturas do mês: cada fatura é conferida por uma pessoa (com nome e hora) e um botão envia todas as conferidas; também mostra todas as faturas, enviadas e a enviar, por cliente. A lista de clientes mostra só cidade e estado, o fechamento abre no mês anterior e fatura enviada só para a empresa conta como enviada.",
   "1.10.113: Solar Monitoring mostra só o que dá para usar agora: as abas Créditos e Histórico saíram (voltam com o plano de monitoramento pago); a ajuda fala das usinas prioritárias e do resumo às 11h30.",
   "1.10.112: Solar Monitoring: a comparação da geração mostra o período (a APsystems é lida uma vez por mês) e usina sem geração aparece como \"não gerou nada\".",
@@ -5428,6 +5530,7 @@ async function tentarInicioNovamente(){
   window.location.reload();
 }
 function aoDeslogar(){
+  usinasMonit=null;geracaoMonitCache={}; /* 1.10.115 */
   logosGuardadas = {}; versaoGravada = {}; var avisoConflito=document.getElementById("aviso-conflito-gravacao"); if(avisoConflito) avisoConflito.remove(); /* 1.10.109 */ /* revisão R1 (1.10.103): a próxima conta confirma as próprias logos */
   if(window.IGAtualizar)IGAtualizar.limpar(); /* revisão M1: o aviso não fica sobre a tela de entrar */
   if(FaturasMes)FaturasMes.limpar(); /* revisão M2 (1.10.114): filtros da aba Faturas do mês não passam para a próxima conta */
@@ -5603,6 +5706,7 @@ document.addEventListener('click', function(e){
     case 'cancelar-importacao': cancelarLeituraConta();break;
     case 'aplicar-conta-equatorial': aplicarContaEquatorial();break;
     case 'variacao-conta-gd2': completarVariacaoContaGd2();break;
+    case 'gd2-buscar-geracao': handleConfirmClick(el, function(){ buscarGeracaoNaUsina(el); }, 'Confirmar: usar a API da usina'); break;
     case 'calcular': onCalcular({salvar:true}); break;
     case 'salvar-historico': onSalvarHistorico(); break;
     case 'baixar-doc': baixarDoc(); break;
@@ -5648,7 +5752,7 @@ document.addEventListener('click', function(e){
 
 /* 1.10.114: aba Faturas do mês (faturas-mes.js). Este arquivo é uma função fechada: o módulo recebe o que usa. */
 var FaturasMes = window.FaturasMesCriar ? window.FaturasMesCriar({ state:state, usuario:function(){ return currentUser; },
-  perfilDoDocumento:perfilDoDocumento, clienteDoDocumento:clienteDoDocumento, emailValidoEnvio:emailValidoEnvio, emailEmpresaDoDocumento:emailEmpresaDoDocumento, configDoDocumento:configDoDocumento, mesmoMesReferencia:mesmoMesReferencia, ordenarPorIdentificacao:ordenarPorIdentificacao, tipoGDDoPerfil:tipoGDDoPerfil, fmtKwh:fmtKwh, fmtBRL:fmtBRL, escapeHtml:escapeHtml, textoExibicao:textoExibicao, cidadeUfTexto:cidadeUfTexto, getProfile:getProfile, mesFechamento:mesFechamento, opcoesFiltro:opcoesFiltro, opcoesMesFechamento:opcoesMesFechamento, referenciaPeriodo:referenciaPeriodo, limparTextoExibicao:limparTextoExibicao, atualizarListaClientes:atualizarListaClientes, renderTopbar:renderTopbar, renderTabs:renderTabs, saveQuotes:saveQuotes, toast:toast, faltaCampo:faltaCampo, closeModal:closeModal, copiarDados:copiarDados, baixarPdf:baixarPdf, compartilharOuBaixarBlob:compartilharOuBaixarBlob, pdfEquatorialParaEnvio:pdfEquatorialParaEnvio, anexoDe:anexoDe, chamarEnvio:chamarEnvio, handleConfirmClick:handleConfirmClick, abrirFaturaOriginal:abrirFaturaOriginal, selectClient:selectClient, renderAll:renderAll }) : null;
+  perfilDoDocumento:perfilDoDocumento, clienteDoDocumento:clienteDoDocumento, emailValidoEnvio:emailValidoEnvio, emailEmpresaDoDocumento:emailEmpresaDoDocumento, configDoDocumento:configDoDocumento, mesmoMesReferencia:mesmoMesReferencia, ordenarPorIdentificacao:ordenarPorIdentificacao, tipoGDDoPerfil:tipoGDDoPerfil, fmtKwh:fmtKwh, fmtBRL:fmtBRL, escapeHtml:escapeHtml, textoExibicao:textoExibicao, cidadeUfTexto:cidadeUfTexto, getProfile:getProfile, mesFechamento:mesFechamento, opcoesFiltro:opcoesFiltro, opcoesMesFechamento:opcoesMesFechamento, referenciaPeriodo:referenciaPeriodo, limparTextoExibicao:limparTextoExibicao, atualizarListaClientes:atualizarListaClientes, renderTopbar:renderTopbar, renderTabs:renderTabs, saveQuotes:saveQuotes, toast:toast, faltaCampo:faltaCampo, closeModal:closeModal, copiarDados:copiarDados, baixarPdf:baixarPdf, compartilharOuBaixarBlob:compartilharOuBaixarBlob, pdfEquatorialParaEnvio:pdfEquatorialParaEnvio, anexoDe:anexoDe, chamarEnvio:chamarEnvio, handleConfirmClick:handleConfirmClick, abrirFaturaOriginal:abrirFaturaOriginal, selectClient:selectClient, abrirFaturaRecebida:abrirFaturaRecebida, renderAll:renderAll, supabase:function(){ return supabaseClient; } }) : null;
 
 /* ============================================================
    INIT

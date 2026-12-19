@@ -861,6 +861,64 @@ test('1.10.114 (revisão R1–R3): envio em lote não sai incompleto, não reenv
   assert.match(html, /var draftFixo=opcoes && opcoes\.draft, d=draftFixo \|\| state\.lastDraft/);
 });
 
+test('1.10.115: faturas recebidas por e-mail ligam ao cliente pela UC e saem da lista depois de lançadas', () => {
+  const ctx = vm.createContext({ window: {}, console });
+  vm.runInContext(fs.readFileSync(path.join(root, 'solar-organization/faturas-mes.js'), 'utf8'), ctx);
+  const estado = { quotes: [], clients: [{ id: 'a', nome: 'Cliente A', uc: '1.234.567.012-89' }, { id: 'b', nome: 'Arquivado', uc: '999999', arquivado: true }] };
+  const T = ctx.window.FaturasMesCriar({ state: estado, usuario: () => null, perfilDoDocumento: () => ({}), mesmoMesReferencia: (a, b) => a === b })._teste;
+  /* Formato real do assunto da Equatorial e do caminho da fatura guardada pelo robô (números inventados). */
+  assert.equal(T.ucDaRecebida({ assunto: 'Fatura da Equatorial Energia em arquivo = UC 000123456701289 - 2/2' }), '123456701289');
+  assert.equal(T.ucDaRecebida({ assunto: 'outro', arquivo: '123456701289/2026-11.pdf' }), '123456701289');
+  T.definirRecebidas([
+    { id: 1, nome: 'f1.pdf', uc: '123456701289', recebido_em: '2026-12-02T04:27:00Z' },
+    { id: 2, nome: 'f2.pdf', uc: '555', recebido_em: '2026-12-02T04:27:00Z' },
+    { id: 3, nome: 'f3.pdf', uc: '999999', recebido_em: '2026-12-02T04:27:00Z' }]);
+  let p = T.pendentesRecebidas();
+  assert.deepEqual(p.map((x) => [x.r.id, x.c ? x.c.id : null]), [[1, 'a'], [2, null], [3, null]], 'UC sem cliente ativo fica ignorada');
+  estado.quotes = [{ id: 'q', clientId: 'a', createdAt: '2026-12-03T10:00:00Z', importacaoEquatorial: { arquivo: 'f1.pdf' } }];
+  p = T.pendentesRecebidas();
+  assert.deepEqual(p.map((x) => x.r.id), [2, 3], 'lançada sai da lista');
+  /* R2: mesmo nome de arquivo numa fatura salva antes de esta chegar (a Equatorial pode repetir nomes) não esconde a nova. */
+  estado.quotes = [{ id: 'q', clientId: 'a', createdAt: '2026-11-03T10:00:00Z', importacaoEquatorial: { arquivo: 'f1.pdf', leituraFim: '2026-10-26' } }];
+  assert.deepEqual(T.pendentesRecebidas().map((x) => x.r.id), [1, 2, 3], 'nome repetido de outro mês não conta');
+  /* Lançada à mão com outro arquivo: a leitura de 26/11 e o e-mail de 02/12 são a mesma conta; a leitura de 26/10 não. */
+  estado.quotes = [{ id: 'q', clientId: 'a', importacaoEquatorial: { arquivo: '2026 10 A.pdf', leituraFim: '2026-10-26' } }];
+  assert.deepEqual(T.pendentesRecebidas().map((x) => x.r.id), [1, 2, 3], 'conta do mês anterior não esconde a nova');
+  estado.quotes.push({ id: 'q2', clientId: 'a', importacaoEquatorial: { arquivo: '2026 11 A.pdf', leituraFim: '2026-11-26' } });
+  assert.deepEqual(T.pendentesRecebidas().map((x) => x.r.id), [2, 3], 'lançada à mão também sai da lista');
+  /* R1: fatura de UC cadastrada o robô guarda em monit_faturas (arquivo <uc>/<AAAA-MM>.pdf e leitura atual). */
+  const f = T.daFatura({ id: 9, uc: '123456701289', leitura: '2026-12-24', arquivo: '123456701289/2026-12.pdf', enviada_em: '2026-12-28T10:00:00Z' });
+  assert.deepEqual([f.id, f.uc, f.leitura, f.nome], ['f9', '123456701289', '2026-12-24', 'equatorial-123456701289-2026-12.pdf']);
+  assert.equal(T.doRecebido({ id: 2, assunto: 'Fatura ... = UC 000555000001 - 2/2', arquivo: 'entrada/x.pdf', recebido_em: 'x' }).uc, '555000001');
+  T.definirRecebidas([f]);
+  assert.deepEqual(T.pendentesRecebidas().map((x) => [x.r.id, x.c && x.c.id]), [['f9', 'a']], 'aparece ligada ao cliente');
+  estado.quotes.push({ id: 'q3', clientId: 'a', importacaoEquatorial: { arquivo: 'outro.pdf', leituraFim: '2026-12-24' } });
+  assert.deepEqual(T.pendentesRecebidas(), [], 'com a mesma leitura atual já está lançada');
+});
+
+test('1.10.115: geração do GD2 soma do dia seguinte à leitura anterior até a leitura atual (mesmos dias da fatura)', () => {
+  const codigo = trecho('function diaIso(', 'async function lerGeracaoMonit(');
+  const f = new Function(codigo + '; return { periodoGeracao, mesesFaltando, mesesBuscaveis };')();
+  /* Revisão R3: os mesmos limites do banco (1–2 meses, últimos 13 meses). Agora = 28/12/2026. */
+  const agora = Date.parse('2026-12-28T15:00:00Z');
+  assert.equal(f.mesesBuscaveis(['2026-11', '2026-12'], agora), true);
+  assert.equal(f.mesesBuscaveis(['2026-01', '2026-02', '2026-03'], agora), false, '3 meses');
+  assert.equal(f.mesesBuscaveis(['2025-10'], agora), false, 'mais de 13 meses');
+  assert.equal(f.mesesBuscaveis(['2027-01'], agora), false, 'mês futuro');
+  /* Datas de leitura reais das faturas do Aurélio: 30, 33 e 29 dias, como a Equatorial mostra. */
+  const p1 = f.periodoGeracao({ leituraInicio: '2026-08-24', leituraFim: '2026-09-23' });
+  assert.deepEqual([p1.de, p1.ate, p1.dias.length], ['2026-08-25', '2026-09-23', 30]);
+  assert.equal(f.periodoGeracao({ leituraInicio: '2026-09-23', leituraFim: '2026-10-26' }).dias.length, 33);
+  assert.equal(f.periodoGeracao({ leituraInicio: '2026-10-26', leituraFim: '2026-11-24' }).dias.length, 29);
+  assert.deepEqual(f.mesesFaltando(['2026-11-25', '2026-11-30', '2026-12-17']), ['2026-11', '2026-12']);
+  assert.equal(f.periodoGeracao({ leituraInicio: '2026-11-24', leituraFim: '2026-11-24' }), null, 'período vazio');
+  assert.equal(f.periodoGeracao({ leituraInicio: '24/11/2026', leituraFim: '2026-12-24' }), null, 'data fora do formato');
+  assert.match(html, /if\(gen\.value\.trim\(\) && !forcar\)return;/, 'nunca troca um valor já digitado');
+  assert.match(html, /case 'gd2-buscar-geracao': handleConfirmClick\(/, 'gastar consulta da API só depois de confirmar');
+  assert.match(html, /monit_mes_pode_buscar/, 'só oferece mês que ainda vale buscar (economia de consultas)');
+  assert.match(html, /if\(Number\(p\.data\)===0\)return statusGeracaoAuto\(/, 'banco recusou repetir: não insiste');
+});
+
 test('1.10.114: app.js entrega ao módulo Faturas do mês todas as funções que ele usa (app.js é uma função fechada)', () => {
   const modulo = fs.readFileSync(path.join(root, 'solar-organization/faturas-mes.js'), 'utf8');
   const pedidas = [...modulo.match(/var state = A\.state;\n  var ([\s\S]*?);\n/)[1].matchAll(/(\w+) = A\.\w+/g)].map((m) => m[1]);

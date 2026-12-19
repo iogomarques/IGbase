@@ -169,3 +169,7 @@ Em `storageSet('usinas:v2:quotes')` cada `docConfigSnapshot.logoBase64` vira `lo
 
 ## 1.10.110 — revisão M1–M3 da 1.10.109
 Linha com `updated_at` nulo fica sem versão (upsert único). Carimbo novo sempre maior que o lido. Em conflito, `salvarColecoesEstado` guarda `foiConflito` antes de restaurar e a mensagem fala da outra aba.
+
+### Faturas recebidas por e-mail e geração do GD2 (1.10.115)
+- `faturas-mes.js` lê `monit_recebidos` (robô `monit-receber`, repositório MONITORAMENTO) e baixa o PDF de `monit-faturas`; `abrirFaturaRecebida()` no `app.js` anexa e lê. Nada é salvo sem conferência. Só o administrador lê essas tabelas (RLS).
+- Cliente com `usinaMonitId` (cadastro: "Usina no Solar Monitoring"): ao ler a fatura GD2, `geracaoDoMonitoramento()` soma `monit_geracao` do dia seguinte à leitura anterior até a leitura atual. Falta de dia → botão (com confirmação) chama `monit_pedir_geracao(usina, meses)`, que aciona a tarefa `periodo` do `monit-robo` (1 consulta por mês, máximo 2, dentro do limite mensal). Economia: cada mês buscado fica em `monit_geracao_buscas`; mês já buscado depois de fechado, ou buscado nas últimas 20 h, não é consultado de novo (`monit_mes_pode_buscar`). Falha → a pessoa digita. Nunca troca valor já digitado.
