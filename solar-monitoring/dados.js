@@ -33,18 +33,14 @@
   const peca = (nome) => String(nome ?? '').replace('Inverter', 'Inversor').replace('Optimizer', 'Otimizador').trim();
   const gravidade = (v) => `Gravidade ${v >= 7 ? 'alta' : v >= 4 ? 'média' : 'baixa'}`;
 
-  // Alertas da SolarEdge em português. Um tipo desconhecido aparece com o nome original.
+  /* Alertas da SolarEdge em português (alertas.js, a lista oficial de tipos resumida). Um tipo desconhecido aparece com o nome original.
+     1.10.111: o dicionário saiu daqui para alertas.js, que o e-mail do robô também usa. */
+  const ALERTAS = raiz.SolarAlertas ?? (typeof require === 'function' ? require('./alertas.js') : null);
   function traduzirAlerta(a) {
     const onde = peca(a.componente);
     const erros = a.erros?.length ? `${a.erros.length > 1 ? 'Erros' : 'Erro'} ${[...a.erros].sort((x, y) => x - y).join(' e ')}` : '';
-    const textos = {
-      INVERTER_BELOW_THRESHOLD_GENERAL: [`${onde || 'Inversor'} gerando abaixo do esperado`, `Conferir ${onde ? `o ${onde.toLowerCase()}` : 'o inversor'}${erros ? ` (${erros.toLowerCase()})` : ''} e comparar com os outros.`],
-      PANEL_COMMUNICATION_FAULT: ['Um otimizador sem comunicação', 'Acompanhar. Se continuar, verificar esse otimizador na próxima visita.'],
-      STRING_COMMUNICATION_FAULT: ['Uma série de placas sem comunicação', 'Verificar a série de placas na próxima visita.'],
-      VOLTAGE_MISMATCH: ['Diferença de tensão entre as séries de placas', 'Verificar as séries de placas na próxima visita.'],
-      SITE_COMMUNICATION_FAULT: ['Sem internet', 'Pedir ao cliente para conferir o Wi-Fi.'],
-    };
-    const [titulo, fazer] = textos[a.tipo] ?? [`Alerta da SolarEdge: ${a.tipo.toLowerCase().replace(/_/g, ' ')}`, 'Abrir o portal da SolarEdge para ver os detalhes.'];
+    const [geral, fazer] = ALERTAS.explicar(a.tipo);
+    const titulo = onde && a.tipo === 'INVERTER_BELOW_THRESHOLD_GENERAL' ? `${onde} com problema de geração` : geral; // diz qual inversor
     const curto = erros || (a.tipo === 'PANEL_COMMUNICATION_FAULT' && onde) || gravidade(a.impacto ?? 0);
     return { titulo, curto, fazer, impacto: a.impacto ?? 0, desde: diaLocal(a.aberto_em) };
   }
@@ -110,6 +106,7 @@
       const avisos = alertas.get(u.id) ?? [];
       const problema = acharProblema(u, avisos, primeiraLeitura[u.fonte], dias, datas);
       return { id: u.id, nome: u.nome || `Usina ${u.codigo}`, cidade: cidade(u.cidade), fonte: u.fonte, ecus: u.ecus ?? [], kwp: Number(u.potencia_kw) || 0, dias, problema,
+        prioritaria: !!u.prioritaria, nota: u.nota || null, notaPor: u.nota_por || null, notaEm: u.nota_em || null,
         avisos: avisos.map(traduzirAlerta), ha: problema?.desde ? Math.max(diasEntre(problema.desde, hoje), 0) : null };
     });
 
@@ -126,10 +123,41 @@
       u.perda = perda(u, datas);
     }
 
+    const entradas = bruto.mudancas.filter((m) => m.para === 'alarme').reduce((m, x) => m.set(x.usina_id, [...(m.get(x.usina_id) ?? []), x]), new Map());
+    for (const u of usinas) u.pistas = pistas(u, entradas.get(u.id) ?? [], datas);
+
     const nomes = new Map(usinas.map((u) => [u.id, u.nome]));
     const mudancas = bruto.mudancas.filter((m) => nomes.has(m.usina_id)).map((m) => ({ ...m, nome: nomes.get(m.usina_id) }));
     return { hoje, datas, usinas, mudancas, leituras: ultimasLeituras(bruto.execucoes, usinas, agora) };
   }
+
+  /* 1.10.111 (Iogo, 19/12/2026): "O que os dados mostram". Só fatos tirados dos dados dos fabricantes e contas sobre eles,
+     sem adivinhar a causa (conferido com o banco em 19/12: as causas deduzidas não se sustentavam).
+     - quantas vezes entrou em alarme em 7 dias e em que leitura (a APsystems sai do alarme à noite e volta na leitura das 11h);
+     - quanto gerou desde a falha comparado com o esperado (usinas normais da mesma cidade); 60% é critério da IG Solar;
+     - há quantos dias está sem internet. */
+  const LIMITE = 0.6;
+  function pistas(u, entradas, datas) {
+    const lista = [];
+    if (entradas.length >= 2) {
+      const horas = [...new Set(entradas.map((m) => horaLocal(m.detectada_em)))]; // revisão R2: número 0-23 em qualquer navegador
+      lista.push(`Entrou em alarme ${entradas.length} vezes nos últimos 7 dias${horas.length === 1 ? `, sempre na leitura das ${horas[0]}h` : ''}.`);
+    }
+    if (tipo(u) === 'falha') {
+      const pares = u.dias.map((v, i) => [v, u.esperado[i], datas[i]])
+        .filter(([v, e, d]) => v !== null && e && (!u.problema.desde || d >= u.problema.desde)).slice(-7);
+      const esperado = soma(pares.map(([, e]) => e));
+      if (pares.length >= 2 && esperado > 0) {
+        const pct = Math.round((soma(pares.map(([v]) => v)) / esperado) * 100);
+        lista.push(`Gerou ${pct}% do esperado nos últimos ${pares.length} dias lidos${u.problema.desde ? ' desde a falha' : ''}.`
+          + `${pct < LIMITE * 100 ? ' Abaixo de 60%, o critério da IG Solar para avisar.' : ''}`);
+      }
+    }
+    if (u.problema?.titulo === 'Sem internet' && u.ha >= 1) lista.push( // revisão R2: "sem dados" também é tipo rede
+      `Sem internet há ${u.ha} ${u.ha === 1 ? 'dia' : 'dias'}.`);
+    return lista;
+  }
+  const tipo = (u) => u.problema?.tipo ?? 'ok';
 
   // kWh por dia que a usina com falha deixa de gerar: média dos últimos 7 dias lidos. null = não dá para saber.
   function perda(u, datas) {
@@ -157,9 +185,9 @@
     const pagina = (n) => db.from('monit_geracao').select('usina_id,dia,kwh', n ? undefined : { count: 'exact' }).gte('dia', desde)
       .order('usina_id').order('dia').range(n * 1000, n * 1000 + 999); // o Supabase entrega no máximo 1.000 linhas por vez
     const [usinas, alertas, mudancas, execucoes, primeira] = (await Promise.all([
-      db.from('monit_usinas').select('id,fonte,codigo,nome,cidade,potencia_kw,ecus,situacao,situacao_desde').order('id').limit(1000),
+      db.from('monit_usinas').select('id,fonte,codigo,nome,cidade,potencia_kw,ecus,situacao,situacao_desde,prioritaria,nota,nota_por,nota_em').order('id').limit(1000),
       db.from('monit_alertas').select('usina_id,tipo,impacto,componente,erros,aberto_em').is('fechado_em', null).order('id').limit(1000),
-      db.from('monit_mudancas').select('usina_id,de,para,detectada_em').gte('detectada_em', `${somaDias(diaLocal(agora), -7)}T00:00:00-03:00`).order('detectada_em', { ascending: false }).limit(200),
+      db.from('monit_mudancas').select('usina_id,de,para,detectada_em').gte('detectada_em', `${somaDias(diaLocal(agora), -7)}T00:00:00-03:00`).order('detectada_em', { ascending: false }).limit(1000), // 1.10.111: a conta das pistas precisa dos 7 dias inteiros
       db.from('monit_execucoes').select('fonte,tarefa,inicio,ok').eq('tarefa', 'situacao').order('inicio', { ascending: false }).limit(60),
       pagina(0),
     ])).map(conferir);

@@ -30,7 +30,7 @@ test('perda: só conta os dias depois do início conhecido da falha', () => {
     geracao: [...geracaoNormais, ...dias(9, 40, 10, 14), ...dias(9, 10, 15, 16)] });
   assert.equal(r.usinas[3].perda, 30);
   assert.equal(r.usinas[3].ha, 2);
-  assert.equal(r.usinas[3].problema.titulo, 'Inversor 2 gerando abaixo do esperado');
+  assert.equal(r.usinas[3].problema.titulo, 'Inversor 2 com problema de geração');
   assert.equal(r.usinas[3].problema.curto, 'Erros 8 e 9');
 });
 
@@ -54,7 +54,7 @@ test('mudança vista pelo robô tem data; alerta desconhecido não quebra; pouca
     geracao: dias(2, 5), alertas: [{ usina_id: 3, tipo: 'NEW_THING', impacto: null, componente: null, erros: null, aberto_em: '2026-12-01T00:00:00Z' }] });
   assert.equal(r.usinas[1].ha, 0);
   assert.equal(r.usinas[1].perda, null);
-  assert.match(r.usinas[2].problema.titulo, /new thing/);
+  assert.match(r.usinas[2].problema.titulo, /NEW_THING/);
 });
 
 test('janela: no máximo 30 dias, terminando ontem; sem geração nenhuma não quebra', () => {
@@ -131,4 +131,47 @@ test('créditos: vale a fatura mais nova, o saldo não soma em dobro e o rateio 
 test('usina com data de início vazia não apaga o "desde" das outras do mesmo fabricante (revisão R2)', () => {
   const r = montar({ usinas: [usina(1), usina(2, { situacao: 'alarme', situacao_desde: '2026-12-17T14:00:00-03:00' }), usina(3, { situacao_desde: null })], geracao: dias(2, 5) });
   assert.equal(r.usinas[1].ha, 0);
+});
+
+/* 1.10.111: alertas em português, prioritária, anotação e o que os dados mostram (sem gastar consulta das APIs) */
+const A = require('../solar-monitoring/alertas.js');
+
+test('alertas: textos da lista oficial; tipo fora da lista mostra o nome e manda ao portal, sem adivinhar', () => {
+  assert.equal(A.explicar('VOLTAGE_MISMATCH')[0], 'Tensão diferente em um ou mais módulos');
+  assert.match(A.explicar('VOLTAGE_MISMATCH')[1], /diodo de bypass/);
+  assert.match(A.explicar('DEAD_OPTIMIZER')[1], /não publica/);
+  assert.deepEqual(A.explicar('NOVO_ALERTA_DE_ISOLATION'), ['Alerta da SolarEdge: NOVO_ALERTA_DE_ISOLATION', 'Ver a descrição e os passos no portal da SolarEdge.']);
+  for (const [titulo, fazer] of Object.values(A.TIPOS)) assert.ok(titulo && fazer.endsWith('.'));
+  const u = montar({ usinas: [usina(1, { situacao: 'alarme', fonte: 'solaredge' })],
+    alertas: [{ usina_id: 1, tipo: 'INVERTER_BELOW_THRESHOLD_GENERAL', impacto: 3, componente: 'Inverter 1', erros: [], aberto_em: '2026-12-16T10:00:00-03:00' }] }).usinas[0];
+  assert.equal(u.problema.titulo, 'Inversor 1 com problema de geração');
+  assert.match(u.problema.fazer, /suporte da SolarEdge/);
+});
+
+test('prioritária e anotação chegam à tela', () => {
+  const u = montar({ usinas: [usina(1, { prioritaria: true, nota: 'Visita dia 22', nota_por: 'a@x.com', nota_em: INICIO })] }).usinas[0];
+  assert.deepEqual([u.prioritaria, u.nota, u.notaPor], [true, 'Visita dia 22', 'a@x.com']);
+  assert.equal(montar({ usinas: [usina(2)] }).usinas[0].prioritaria, false);
+});
+
+test('o que os dados mostram: só fatos (entradas em alarme e hora, geração comparada, dias sem internet)', () => {
+  const mud = (id, k) => Array.from({ length: k }, (_, i) => ({ usina_id: id, de: 'normal', para: 'alarme', detectada_em: `2026-12-1${i + 1}T11:02:00-03:00` }))
+    .concat([{ usina_id: id, de: 'alarme', para: 'normal', detectada_em: '2026-12-15T08:02:00-03:00' }]);
+  const desde = '2026-12-12T10:00:00-03:00';
+  const r = montar({ usinas: [...normais, usina(7, { situacao: 'alarme', situacao_desde: desde }), usina(8, { situacao: 'alarme', situacao_desde: desde }), usina(9, { situacao: 'sem_rede', situacao_desde: '2026-12-13T10:00:00-03:00' })],
+    geracao: [...geracaoNormais, ...dias(7, 38), ...dias(8, 10)], mudancas: mud(7, 3) });
+  const [p7, p8, p9] = [7, 8, 9].map((id) => r.usinas.find((u) => u.id === id).pistas);
+  assert.equal(p7[0], 'Entrou em alarme 3 vezes nos últimos 7 dias, sempre na leitura das 11h.');
+  assert.match(p7[1], /^Gerou 95% do esperado/);
+  assert.doesNotMatch(p7.join(' '), /provavelmente|falha pequena|mau contato/);
+  assert.match(p8[0], /Gerou 25% do esperado.*Abaixo de 60%, o critério da IG Solar/);
+  assert.equal(p9[0], 'Sem internet há 4 dias.');
+  assert.deepEqual(r.usinas[0].pistas, []);
+});
+
+test('revisão R2: usina "sem dados" não vira "sem internet"; hora da leitura sempre é número', () => {
+  const r = montar({ usinas: [usina(1, { situacao: 'sem_dados', situacao_desde: '2026-12-13T10:00:00-03:00' }), usina(2, { situacao: 'alarme' })],
+    mudancas: [1, 2].map((d) => ({ usina_id: 2, de: 'normal', para: 'alarme', detectada_em: `2026-12-1${d}T08:01:00-03:00` })) });
+  assert.deepEqual(r.usinas[0].pistas, []);
+  assert.equal(r.usinas[1].pistas[0], 'Entrou em alarme 2 vezes nos últimos 7 dias, sempre na leitura das 8h.');
 });

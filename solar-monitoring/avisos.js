@@ -6,7 +6,7 @@
 
   window.montarAvisos = function (caixa, db) {
     caixa.innerHTML = `<div class="quadro avisos"><h2>Resumo diário por e-mail</h2>
-      <p class="nota">Todo dia às 8h30, com as usinas que entraram em alarme, ficaram sem internet ou voltaram ao normal desde o último envio.</p>
+      <p class="nota">Todo dia às 11h30, com as usinas que entraram em alarme, ficaram sem internet ou voltaram ao normal desde o último envio.</p>
       <p class="nota" data-ultimo></p>
       <h3>Quem recebe</h3><ul class="recebe"></ul>
       <form class="novo-email"><label class="campo"><span>E-mail</span><input type="email" required autocomplete="off" maxlength="200" placeholder="pessoa@empresa.com.br"></label>

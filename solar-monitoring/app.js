@@ -1,4 +1,4 @@
-/* Solar Monitoring: telas. Só mostra: não grava nada no banco nem mexe nas usinas.
+/* Solar Monitoring: telas. Não mexe nas usinas. Só grava, pelas funções do banco, a marca de prioritária e a anotação da equipe (1.10.111).
    Os números são preparados em dados.js; o gráfico fica em grafico.js. */
 (function () {
   'use strict';
@@ -17,6 +17,7 @@
 
   const GRUPOS = {
     atencao: ['Precisam de atenção', (u) => u.problema],
+    prioritarias: ['Prioritárias', (u) => u.prioritaria],
     falha: ['Com falha', (u) => tipo(u) === 'falha'],
     rede: ['Sem internet', (u) => tipo(u) === 'rede'],
     ok: ['Normais', (u) => !u.problema],
@@ -47,7 +48,8 @@
 
   const vazio = `<div class="vazio"><h3>Nada encontrado com esses filtros</h3>
     <button type="button" class="botao" data-limpar>Limpar filtros</button></div>`;
-  const celulaUsina = (u) => `<td><button type="button" class="nome">${esc(u.nome)}</button><small>${esc(u.cidade)}, ${FABRICANTES[u.fonte]}</small></td>`;
+  const estrela = (u) => (u.prioritaria ? `<span class="estrela" title="Prioritária">${icone('estrela')}<span class="so-leitor">Prioritária: </span></span>` : '');
+  const celulaUsina = (u) => `<td>${estrela(u)}<button type="button" class="nome">${esc(u.nome)}</button><small>${esc(u.cidade)}, ${FABRICANTES[u.fonte]}</small></td>`;
   const eRuim = (u, d) => tipo(u) === 'falha' && u.dias[d] !== null && u.esperado[d] !== null && u.dias[d] < u.esperado[d] * 0.8
     && (!u.problema.desde || dados.datas[d] >= u.problema.desde);
 
@@ -113,7 +115,7 @@
       || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome));
     tela.fila = linhas.map((u) => u.id);
     const botoes = Object.entries(GRUPOS).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">
-      ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : ''}${nome} <span class="num">${lista.filter(regra).length}</span></button>`);
+      ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : chave === 'prioritarias' ? icone('estrela', 'estrela') : ''}${nome} <span class="num">${lista.filter(regra).length}</span></button>`);
     const ultima = dados.leituras.map((l) => l.quando).filter(Boolean).sort().at(-1);
 
     $('#situacao').innerHTML = `<div class="abertura"><div class="frase"><h2>${titulo}</h2>
@@ -213,6 +215,9 @@
       <h2 id="ficha-nome">${esc(u.nome)}</h2><p class="suave">${esc(u.cidade)}. ${FABRICANTES[u.fonte]}, ${n(u.kwp, 1)} kWp${u.ecus.length ? `. ECU ${esc(u.ecus.join(', '))}` : ''}.</p>
       <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : 'Nenhuma falha aberta na última leitura.'}
         ${outros.length ? `<ul>${outros.map((a) => `<li>${esc(a.titulo)} (${esc(a.curto.toLowerCase())}), desde ${dma(a.desde)}</li>`).join('')}</ul>` : ''}</div></div>
+      ${u.pistas.length ? `<section class="pistas"><h3>O que os dados mostram</h3><ul>${u.pistas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
+        <p class="suave">Contas feitas com os dados da APsystems e da SolarEdge. O esperado vem das usinas normais da mesma cidade no mesmo dia.</p></section>` : ''}
+      ${acompanhamento(u)}
       <dl class="medidas">${medida('Última geração', ultimo < 0 ? 'Sem dados' : `${n(u.dias[ultimo], 1)} kWh`, ultimo < 0 ? 'no período' : dm(dados.datas[ultimo]))}
         ${medida('Média por dia', media === null ? 'Sem dados' : `${n(media, 1)} kWh`, `${validos.length} ${validos.length === 1 ? 'dia lido' : 'dias lidos'}`)}
         ${medida('Rendimento', media === null || !u.kwp ? 'Sem dados' : n(media / u.kwp, 2), 'kWh por kWp')}
@@ -227,6 +232,46 @@
     if (!$('#ficha').open) $('#ficha').showModal();
     $('#ficha').scrollTop = 0;
     if (validos.length) desenharColunas($('#grafico-usina'), u.dias.map((valor, d) => ({ rotulo: dm(dados.datas[d]), valor, esperado: u.esperado[d], ruim: eRuim(u, d) })));
+  }
+
+  /* 1.10.111: prioritária (e-mail a cada mudança, depois de cada leitura) e anotação que a equipe vê na ficha e nos e-mails */
+  function acompanhamento(u) {
+    const autor = u.notaPor ? ` Por ${esc(u.notaPor)}${u.notaEm ? `, ${quando(u.notaEm).toLowerCase()}` : ''}.` : '';
+    return `<section class="acompanha"><div class="linha-prioritaria"><div><h3>Usina prioritária</h3>
+        <p class="suave">${u.prioritaria ? 'Cada mudança desta usina vai por e-mail, depois de cada leitura.' : 'Marque para receber um e-mail a cada mudança, como numa usina recém-instalada.'}</p></div>
+        <button type="button" class="botao${u.prioritaria ? ' cheio' : ''}" data-prioritaria="${u.id}" aria-pressed="${u.prioritaria}">${icone('estrela')}${u.prioritaria ? 'Prioritária' : 'Marcar como prioritária'}</button></div>
+      <form class="anotar" data-anotar="${u.id}"><label for="nota-texto"><b>Anotação da equipe</b> <span class="suave">(o que já se sabe, visita marcada, peça trocada)</span></label>
+        <textarea id="nota-texto" maxlength="500" rows="2">${esc(u.nota ?? '')}</textarea>
+        <div><button type="submit" class="botao">Salvar anotação</button><small class="suave">${u.nota ? autor : 'Aparece no e-mail junto com o aviso.'}</small></div></form></section>`;
+  }
+
+  async function gravar(funcao, parametros, u, mudar) {
+    let error;
+    try {
+      ({ error } = await db.rpc(funcao, parametros));
+    } catch (falha) { // revisão M1: queda de rede lança em vez de devolver { error }
+      error = falha;
+    }
+    // revisão M1: a pessoa pode ter fechado a ficha ou passado para outra usina enquanto salvava
+    const mesma = $('#ficha').open && $('#ficha [data-prioritaria]')?.dataset.prioritaria === String(u.id);
+    if (error) {
+      const texto = error.code === '42501' ? 'Sem permissão para alterar.' : 'Não foi possível salvar. Confira a internet e tente de novo.';
+      $('#aviso').textContent = texto;
+      if (!mesma) return;
+      const caixa = $('#ficha .acompanha');
+      caixa.querySelectorAll('[disabled]').forEach((b) => { b.disabled = false; });
+      caixa.querySelector('.erro')?.remove();
+      caixa.insertAdjacentHTML('beforeend', `<p class="erro" role="alert">${texto}</p>`);
+      return;
+    }
+    Object.assign(u, mudar);
+    desenhar(); // revisão M1: a estrela aparece nas abas Situação e Geração
+    if (mesma) {
+      const altura = $('#ficha').scrollTop;
+      abrirFicha(u.id);
+      $('#ficha').scrollTop = altura; // continua onde a pessoa estava
+    }
+    $('#aviso').textContent = 'Salvo.';
   }
 
   async function copiar(botao) {
@@ -302,6 +347,12 @@
     } else if (perto('[data-id]')) abrirFicha(perto('[data-id]').dataset.id);
     else if (perto('[data-vai]')) abrirFicha(perto('[data-vai]').dataset.vai);
     else if (perto('[data-copiar]')) copiar(perto('[data-copiar]'));
+    else if (perto('[data-prioritaria]')) {
+      const botao = perto('[data-prioritaria]');
+      const u = dados.usinas.find((x) => x.id === Number(botao.dataset.prioritaria));
+      botao.disabled = true;
+      gravar('monit_marcar_prioritaria', { p_usina: u.id, p_valor: !u.prioritaria }, u, { prioritaria: !u.prioritaria });
+    }
     else if (perto('[role=tab]')) trocarAba(perto('[role=tab]'));
     else if (perto('[data-fechar]') || e.target.id === 'ficha') $('#ficha').close();
     else if (perto('[data-limpar]')) {
@@ -311,6 +362,16 @@
       tela.filtro = 'todas';
       desenhar();
     }
+  });
+  document.addEventListener('submit', (e) => {
+    const form = e.target.closest('[data-anotar]');
+    if (!form) return;
+    e.preventDefault();
+    const u = dados.usinas.find((x) => x.id === Number(form.dataset.anotar));
+    const texto = form.querySelector('textarea').value.trim();
+    form.querySelector('[type=submit]').disabled = true;
+    gravar('monit_anotar', { p_usina: u.id, p_texto: texto }, u,
+      { nota: texto || null, notaPor: texto ? pessoa?.email ?? null : null, notaEm: texto ? new Date().toISOString() : null });
   });
   $('.abas').addEventListener('keydown', (e) => {
     const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];

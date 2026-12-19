@@ -156,6 +156,14 @@ td small{display:block;font-size:13px;color:var(--suave)}
 .medidas div{padding:13px 12px;border-left:1px solid var(--borda)}.medidas div:first-child{border-left:0;padding-left:0}
 .medidas dt{font-size:13px;color:var(--suave)}.medidas dd{margin:2px 0 0;font:600 17px var(--titulo)}.medidas small{display:block;font:13px "Segoe UI",sans-serif;color:var(--suave)}
 #ficha section{margin-top:28px}
+/* 1.10.111: prioritária, anotação da equipe e o que os dados mostram */
+.estrela{color:#b7791f;display:inline-flex;vertical-align:-3px;margin-right:4px}.estrela .i{width:17px;height:17px}button .i.estrela{color:#b7791f}
+.pistas{margin:0 0 22px}.pistas ul{margin:8px 0 6px;padding-left:20px;display:grid;gap:6px}.pistas .suave{font-size:13px;margin:0}
+.acompanha{border:1px solid var(--borda);border-radius:14px;padding:16px;margin:0 0 22px;display:grid;gap:14px;background:#fafcf9}
+.linha-prioritaria{display:flex;gap:14px;align-items:center;justify-content:space-between}.linha-prioritaria h3{margin:0}.linha-prioritaria p{margin:2px 0 0;font-size:14px}
+.linha-prioritaria .botao{flex:none;display:inline-flex;gap:6px;align-items:center}.linha-prioritaria .botao .i{width:18px;height:18px}
+.anotar{display:grid;gap:8px}.anotar textarea{font:inherit;width:100%;box-sizing:border-box;border:1px solid var(--borda);border-radius:10px;padding:10px;resize:vertical;background:#fff}
+.anotar div{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.acompanha .erro{margin:0;color:var(--falha);font-weight:600}
 .mensagem{border:1px solid var(--borda);border-radius:14px;padding:16px;margin-top:10px;display:grid;gap:14px;justify-items:start;background:#fafcf9}
 /* Adaptado de UI Moments (MIT), https://github.com/guanmo-ai/ui-moments, © 2026 guanmo-ai */
 .copia-icone{display:grid}.copia-icone svg{grid-area:1/1;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:scale .35s cubic-bezier(.3,1.4,.5,1),opacity .2s}
@@ -184,6 +192,7 @@ td small{display:block;font-size:13px;color:var(--suave)}
   .cidades div{grid-template-columns:1fr auto;gap:5px 10px;padding:7px 0;align-items:start}.cidades dd:first-of-type{grid-row:2;grid-column:1/-1}.casa{width:36px;height:36px}.densa .casa{width:30px;height:30px}
   .ordenar{width:100%;flex-wrap:wrap}.ordenar select{width:100%}
   .geradora header{padding:16px;flex-direction:column}.geradora .valor{text-align:left}.geradora .nota{padding:12px 16px 16px}.lidas .acoes{flex-direction:column}
+  .linha-prioritaria{flex-direction:column;align-items:stretch}
   #ficha{padding:0 18px 30px}.medidas{grid-template-columns:1fr 1fr}.medidas div:nth-child(odd){border-left:0;padding-left:0}.medidas div:nth-child(n+3){border-top:1px solid var(--borda)}
 }
 /* Celular: leitura rápida. Ordem: números, o que mudou, lista curta, mapa. */
