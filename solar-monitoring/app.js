@@ -244,7 +244,7 @@
     const desde = !p ? '<span class="suave">Sem falhas</span>' : u.ha === null ? '<span class="suave">Início não informado</span>'
       : `<div>${haTexto(u.ha)} <small class="num">${desdeData(u)}</small></div>`;
     return `<tr data-id="${u.id}">${celulaUsina(u)}
-      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${esc(tituloEstado(u))}</b>${p ? `<small>${esc(p.curto)}</small>` : u.zerada ? `<small class="zerada">${textoZerada(u.zerada)}</small>` : ''}${seloChamado(u)}</div></div></td>
+      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${esc(tituloEstado(u))}</b>${p ? `<small${p.aps ? ' class="aps"' : ''}>${esc(p.curto)}</small>` : u.zerada ? `<small class="zerada">${textoZerada(u.zerada)}</small>` : ''}${seloChamado(u)}</div></div></td>
       <td data-l="Desde">${desde}</td>
       <td data-l="Geração"><div class="mini" aria-hidden="true">${mini.join('')}</div></td>
       <td class="dir num" data-l="Perda estimada">${textoPerda}</td><td class="seta">${icone('seta')}</td></tr>`;
@@ -388,6 +388,19 @@
   }
 
   /* ---------- Ficha da usina ---------- */
+  /* 1.10.121: o que veio no último e-mail diário da APsystems (portal EMA). Texto dela traduzido, sem causa deduzida. */
+  function diagnosticoAps(u) {
+    const d = u.diagnostico;
+    if (!d) return '';
+    if (!d.grupos.length) {
+      return `<p class="contato-aps">${d.contatos.map((c) => `Último contato${d.contatos.length > 1 ? ` da ECU ${esc(c.ecu)}` : ''} no e-mail da APsystems de ${dm(d.data)}: <b class="num">${dma(c.dia)}</b>.`).join('<br>')}</p>`;
+    }
+    return `<section class="diagnostico"><h3>Diagnóstico da APsystems (e-mail de ${dm(d.data)})</h3>
+      <ul>${d.grupos.map((g, i) => `<li><b>${esc(g.titulo)}</b> <span class="suave">${esc(g.quantos)}</span>
+        <ul class="micros num">${g.itens.map((item) => `<li>${esc(M.textoItemAps(item))}</li>`).join('')}</ul>${i ? `<p>O que a APsystems indica: ${esc(g.fazer)}</p>` : ''}</li>`).join('')}</ul>
+      <p class="suave">É a foto do fim daquele dia, enviada pela APsystems. A situação da usina vem da última leitura e pode já ter mudado.</p></section>`;
+  }
+
   function mensagemCliente(u) {
     const p = u.problema;
     if (p.titulo === 'Sem internet') {
@@ -417,6 +430,7 @@
       <h2 id="ficha-nome" tabindex="-1" autofocus>${esc(u.nome)}</h2><p class="suave">${esc(u.cidade)}. ${FABRICANTES[u.fonte]}, ${n(u.kwp, 1)} kWp${u.ecus.length ? `. ECU ${esc(u.ecus.join(', '))}` : ''}.</p>
       <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${esc(tituloEstado(u))}</b>${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : `Nenhuma falha aberta na última leitura.${u.zerada ? ` ${textoZerada(u.zerada)}.` : ''}`}
         ${outros.length ? `<ul>${outros.map((a) => `<li>${esc(a.titulo)} (${esc(a.curto.toLowerCase())}), desde ${dma(a.desde)}</li>`).join('')}</ul>` : ''}</div></div>
+      ${diagnosticoAps(u)}
       ${u.pistas.length ? `<section class="pistas"><h3>O que os dados mostram</h3><ul>${u.pistas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <p class="suave">Contas feitas com os dados da APsystems e da SolarEdge. O esperado vem das usinas normais da mesma cidade no mesmo dia.</p></section>` : ''}
       ${acompanhamento(u)}${chamadosDaFicha(u)}

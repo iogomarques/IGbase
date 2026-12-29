@@ -1,4 +1,5 @@
-/* Alertas da SolarEdge em português: título e o que fazer, resumidos da lista oficial "Alert Types" da API V2
+/* Alertas da SolarEdge e motivos da APsystems em português (os da APsystems ficam no fim).
+   SolarEdge: título e o que fazer, resumidos da lista oficial "Alert Types" da API V2
    (api-docs.solaredge.com, Basic Monitoring, versão "next 11/2026", conferida item a item em 19/12/2026). Sem acréscimos nossos:
    quando a SolarEdge não publica o texto, a tela manda ver no portal. Tipo fora da lista: o nome original e o portal, sem adivinhar.
    O mesmo arquivo é copiado para o robô (MONITORAMENTO/resumo/alertas.js); o teste de lá confere. explicar(tipo) devolve [título, o que fazer]. */
@@ -84,7 +85,53 @@
     return TIPOS[t] ?? [`Alerta da SolarEdge: ${t}`, PORTAL];
   }
 
-  const api = { TIPOS, explicar };
+  /* 1.10.121: motivos do e-mail diário da APsystems (portal EMA, "Intelligent Diagnosis"). Título e o que fazer traduzidos das
+     recomendações que vêm na própria planilha dela (conferidas em 29/12/2026), sem acréscimos. Motivo fora da lista: o texto original.
+     A ordem é a das recomendações e só desempata qual motivo aparece primeiro. */
+  const PORTAL_APS = 'Ver o diagnóstico da usina no portal da APsystems.';
+  const APS = {
+    'inverter off grid': ['Microinversor fora da rede', 'Conferir se a ligação CA do microinversor está normal. Se forem vários no mesmo ramal, conferir a ligação CA do barramento e se o disjuntor do ramal desarmou.'],
+    'channel input side short circuit': ['Curto na entrada do canal', 'Conferir se a ligação CC está certa, principalmente se houver extensão, ou trocar com um canal normal para confirmar. Se tudo estiver certo e o curto continuar, o microinversor está com defeito: contatar o suporte técnico da APsystems para a garantia (RMA).'],
+    'low power alarms': ['Baixa potência no microinversor', 'Pode ser tempo nublado ou módulos sujos ou cobertos. Num canal só, conferir a ligação CC ou trocar com um canal normal para confirmar. Num canal ou em vários, conferir se a ligação CA está normal. Se estiver tudo certo, contatar o suporte técnico da APsystems.'],
+    'inverter not communicating': ['Microinversor sem comunicação', 'Conferir se o número (UID) do microinversor está certo na ECU e no EMA, aproximar a ECU dos microinversores e digitar o UID de novo. Se não resolver, ver como pisca a luz do microinversor e contatar o suporte técnico da APsystems.'],
+    'ac voltage overvoltage': ['Sobretensão CA na rede', 'Ajustar o limite superior de tensão pelo perfil de rede. Se depois disso a tensão ainda cair com frequência em dias de sol, com potência alta, conferir as conexões ou trocar o cabo do barramento por um mais grosso.'],
+    'inverter not registered': ['Microinversor não registrado', 'Conferir o cadastro do microinversor no EMA e, se preciso, incluir ou retirar o microinversor na ECU pela opção "ECU Setting" do EMA.'],
+    'ecu sem comunicação há mais de 24 h': ['ECU sem comunicação há mais de 24 h', 'Perguntar ao cliente se houve problema na rede local (troca de provedor, de senha ou de roteador) e conferir se a ECU está ligada e com "+WEB" na tela. Sem "+WEB", reiniciar a ECU e esperar 5 minutos.'],
+  };
+  const ORDEM_APS = Object.keys(APS);
+  const e = (lista) => (lista.length > 1 ? `${lista.slice(0, -1).join(', ')} e ${lista.at(-1)}` : `${lista[0]}`);
+
+  /* linhas: [{ aba, ecu, inversor, motivo }] do último e-mail. Devolve um grupo por motivo, com os equipamentos e os canais de cada um.
+     Primeiro as falhas do microinversor, depois o cadastro e por último a ECU; dentro disso, o motivo que pega mais equipamentos. */
+  function agruparAps(linhas) {
+    const PESO = { inversor: 0, registro: 1, ecu: 2 };
+    const grupos = new Map();
+    for (const l of linhas ?? []) {
+      const original = String(l.motivo ?? '').trim();
+      const canal = /^channel (\d+) (low power alarms)$/i.exec(original) ?? /^channel (\d+) (?:channel )?(input side short circuit)$/i.exec(original);
+      const base = canal ? (/^low/i.test(canal[2]) ? 'low power alarms' : 'channel input side short circuit') : original.toLowerCase();
+      const chave = `${base}${canal ? '|canal' : ''}`;
+      const g = grupos.get(chave) ?? { original, base, porCanal: !!canal, peso: 9, itens: new Map() };
+      g.peso = Math.min(g.peso, PESO[l.aba] ?? 9);
+      const id = l.inversor ?? `ECU ${l.ecu}`;
+      const canais = g.itens.get(id) ?? new Set();
+      if (canal) canais.add(Number(canal[1]));
+      g.itens.set(id, canais);
+      grupos.set(chave, g);
+    }
+    const ordem = (g) => (ORDEM_APS.includes(g.base) ? ORDEM_APS.indexOf(g.base) : 99);
+    return [...grupos.values()].sort((a, b) => a.peso - b.peso || b.itens.size - a.itens.size || ordem(a) - ordem(b)).map((g) => {
+      const conhecido = Object.hasOwn(APS, g.base) ? APS[g.base] : null;
+      const itens = [...g.itens].map(([id, canais]) => ({ id, canais: [...canais].sort((x, y) => x - y) }));
+      const todos = [...new Set(itens.flatMap((i) => i.canais))].sort((x, y) => x - y);
+      const nomeCanal = `${g.base === 'low power alarms' ? 'Baixa potência' : 'Curto na entrada'} ${todos.length === 1 ? `no canal ${todos[0]}` : `nos canais ${todos.length ? e(todos) : ''}`}`;
+      return { titulo: g.porCanal ? nomeCanal : conhecido?.[0] ?? g.original, fazer: conhecido?.[1] ?? PORTAL_APS, itens,
+        quantos: `${itens.length} ${g.base === 'ecu sem comunicação há mais de 24 h' ? (itens.length === 1 ? 'ECU' : 'ECUs') : itens.length === 1 ? 'micro' : 'micros'}` };
+    });
+  }
+  const textoItem = (i) => `${i.id}${i.canais.length ? ` (${i.canais.length === 1 ? 'canal' : 'canais'} ${e(i.canais)})` : ''}`;
+
+  const api = { TIPOS, explicar, APS, agruparAps, textoItem };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.SolarAlertas = api;
 })(globalThis);

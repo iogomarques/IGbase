@@ -81,9 +81,9 @@ test('carregar: busca todas as páginas da geração (limite de 1.000 linhas) e 
   const geracao = Array.from({ length: 2300 }, (_, i) => ({ usina_id: 1 + (i % 100), dia: `2026-12-${String(1 + (i % 16)).padStart(2, '0')}`, kwh: 1 }));
   const faixas = [];
   const db = (falha) => ({ from: (tabela) => {
-    const q = { then: (ok) => ok(falha ? { error: { message: 'negado' } } : { data: tabela === 'monit_geracao' ? geracao.slice(q.de, q.ate + 1) : tabela === 'monit_usinas' ? normais : [], count: geracao.length }) };
+    const q = { then: (ok) => ok(falha ? { error: { message: 'negado' } } : { data: tabela === 'monit_geracao' ? geracao.slice(q.de, q.ate + 1) : tabela === 'monit_usinas' ? normais : [], count: tabela === 'monit_geracao' ? geracao.length : 0 }) };
     for (const m of ['select', 'gte', 'order', 'limit', 'is', 'eq']) q[m] = () => q;
-    q.range = (de, ate) => { q.de = de; q.ate = ate; faixas.push(de); return q; };
+    q.range = (de, ate) => { q.de = de; q.ate = ate; if (tabela === 'monit_geracao') faixas.push(de); return q; };
     return q;
   } });
   const r = await M.carregar(db(false), AGORA);
