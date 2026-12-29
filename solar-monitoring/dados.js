@@ -75,6 +75,21 @@
     return null;
   }
 
+  /* 1.10.118: chamados abertos (monit_chamados), a mesma base para toda a equipe. Refaz a ligação com as usinas a cada mudança.
+     chamados = null: a tabela não existe no banco, e a tela fica como era antes. */
+  function ligarChamados(dados, chamados) {
+    const abertos = (chamados ?? []).filter((c) => c.aberto !== false).sort((a, b) => String(b.atualizado_em).localeCompare(String(a.atualizado_em)));
+    const porUsina = new Map(dados.usinas.map((u) => [u.id, []]));
+    dados.chamadosLigado = chamados !== null;
+    dados.chamados = abertos;
+    dados.chamadosSemUsina = abertos.filter((c) => !porUsina.has(c.usina_id)); // usina apagada também volta para a fila
+    for (const c of abertos) porUsina.get(c.usina_id)?.push(c);
+    for (const u of dados.usinas) u.chamados = porUsina.get(u.id);
+    return dados;
+  }
+  // O portal da Ecori mostra só os dígitos: LR-123456 vira #123456
+  const rotuloChamado = (c) => (c.numero ? `Chamado #${c.origem === 'ecori' ? c.numero.replace(/^[A-Z]+-/, '') : c.numero}` : 'Chamado interno');
+
   // bruto: { usinas, geracao, alertas, mudancas, execucoes } como vêm do banco
   function montar(bruto, agora = new Date()) {
     const hoje = diaLocal(agora);
@@ -128,7 +143,7 @@
 
     const nomes = new Map(usinas.map((u) => [u.id, u.nome]));
     const mudancas = bruto.mudancas.filter((m) => nomes.has(m.usina_id)).map((m) => ({ ...m, nome: nomes.get(m.usina_id) }));
-    return { hoje, datas, usinas, mudancas, leituras: ultimasLeituras(bruto.execucoes, usinas, agora) };
+    return ligarChamados({ hoje, datas, usinas, mudancas, leituras: ultimasLeituras(bruto.execucoes, usinas, agora) }, bruto.chamados ?? null);
   }
 
   /* 1.10.111 (Iogo, 19/12/2026): "O que os dados mostram". Só fatos tirados dos dados dos fabricantes e contas sobre eles,
@@ -182,25 +197,29 @@
     return h ? `às ${h}h` : 'amanhã às 8h';
   }
 
+  const CAMPOS_CHAMADO = 'id,usina_id,origem,numero,painel,status,aberto,assunto,resumo,ecu,serial,aberto_em,atualizado_por,atualizado_em';
+  const semTabela = (erro) => ['42P01', 'PGRST205'].includes(erro?.code); // o SQL dos chamados ainda não foi aplicado
+
   async function carregar(db, agora = new Date()) {
     const conferir = (r) => { if (r.error) throw new Error(r.error.message); return r; };
     const desde = somaDias(diaLocal(agora), -JANELA);
     const pagina = (n) => db.from('monit_geracao').select('usina_id,dia,kwh', n ? undefined : { count: 'exact' }).gte('dia', desde)
       .order('usina_id').order('dia').range(n * 1000, n * 1000 + 999); // o Supabase entrega no máximo 1.000 linhas por vez
-    const [usinas, alertas, mudancas, execucoes, primeira] = (await Promise.all([
+    const [usinas, alertas, mudancas, execucoes, primeira, chamados] = (await Promise.all([
       db.from('monit_usinas').select('id,fonte,codigo,nome,cidade,potencia_kw,ecus,situacao,situacao_desde,prioritaria,nota,nota_por,nota_em').order('id').limit(1000),
       db.from('monit_alertas').select('usina_id,tipo,impacto,componente,erros,aberto_em').is('fechado_em', null).order('id').limit(1000),
       db.from('monit_mudancas').select('usina_id,de,para,detectada_em').gte('detectada_em', `${somaDias(diaLocal(agora), -7)}T00:00:00-03:00`).order('detectada_em', { ascending: false }).limit(1000), // 1.10.111: a conta das pistas precisa dos 7 dias inteiros
       db.from('monit_execucoes').select('fonte,tarefa,inicio,ok').eq('tarefa', 'situacao').order('inicio', { ascending: false }).limit(60),
       pagina(0),
-    ])).map(conferir);
+      db.from('monit_chamados').select(CAMPOS_CHAMADO).eq('aberto', true).order('atualizado_em', { ascending: false }).limit(1000),
+    ])).map((r, i) => (i === 5 && semTabela(r.error) ? { data: null } : conferir(r)));
     const faltam = Math.ceil((primeira.count ?? 0) / 1000) - 1;
     const resto = faltam > 0 ? (await Promise.all(Array.from({ length: faltam }, (_, i) => pagina(i + 1)))).map(conferir) : [];
-    return montar({ usinas: usinas.data, alertas: alertas.data, mudancas: mudancas.data, execucoes: execucoes.data,
+    return montar({ usinas: usinas.data, alertas: alertas.data, mudancas: mudancas.data, execucoes: execucoes.data, chamados: chamados.data,
       geracao: [primeira, ...resto].flatMap((r) => r.data) }, agora);
   }
 
-  const api = { FABRICANTES, montar, carregar, proximaLeitura, diaLocal, horaLocal, semAcento, soma, mediana };
+  const api = { FABRICANTES, montar, carregar, ligarChamados, rotuloChamado, proximaLeitura, diaLocal, horaLocal, semAcento, soma, mediana };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.SolarMonitoring = api;
 })(globalThis);

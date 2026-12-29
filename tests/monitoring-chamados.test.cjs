@@ -1,0 +1,83 @@
+/* 1.10.118: chamados de garantia no Solar Monitoring. Dados fictícios. */
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('fs');
+const path = require('path');
+const M = require('../solar-monitoring/dados.js');
+const app = fs.readFileSync(path.join(__dirname, '..', 'solar-monitoring', 'app.js'), 'utf8');
+
+const AGORA = new Date('2026-12-29T15:00:00-03:00');
+const usina = (id, situacao = 'normal', extra = {}) => ({ id, fonte: 'apsystems', codigo: `C${id}`, nome: `Usina ${id}`, cidade: 'GOIANIA', potencia_kw: '10', ecus: [], situacao, situacao_desde: '2026-12-20T10:00:00Z', ...extra });
+const chamado = (id, usina_id, extra = {}) => ({ id, usina_id, origem: 'ecori', numero: `LR-10000${id}`, painel: 'Logística Reversa', status: 'Novo Logística Reversa', aberto: true, assunto: null, resumo: null,
+  aberto_em: '2026-12-01T12:00:00Z', atualizado_em: `2026-12-2${id}T12:00:00Z`, atualizado_por: 'e-mail', ...extra });
+const montar = (chamados, usinas = [usina(1, 'alarme'), usina(2, 'alarme'), usina(3)]) => M.montar({ usinas, geracao: [], alertas: [], mudancas: [], execucoes: [], chamados }, AGORA);
+
+// Partes da tela que são só texto: tiradas de app.js pelos marcadores
+function tela(dados, vincular = false) {
+  const parte = (de, ate) => { const i = app.indexOf(de), f = app.indexOf(ate, i); assert.ok(i >= 0 && f > i, de); return app.slice(i, f); };
+  const codigo = [parte('  const esc =', '  const icone'), parte('  const dm =', '  let dados = null'), parte('  const GRUPOS =', '  const haTexto'), parte('  function quando(', '  function visiveis'), parte('  const ORIGENS =', '  async function gravarChamado')].join('\n');
+  return new Function('M', 'FABRICANTES', 'dados', `${codigo}\n tela.vincular = ${vincular}; return { GRUPOS, seloChamado, quadroVincular, chamadosDaFicha };`)(M, M.FABRICANTES, dados);
+}
+
+test('liga cada chamado aberto à usina; sem usina ou com usina que sumiu vai para a fila', () => {
+  const d = montar([chamado(1, 1), chamado(2, 1), chamado(3, null), chamado(4, 99), chamado(5, 2, { aberto: false })]);
+  assert.deepEqual(d.usinas.map((u) => u.chamados.map((c) => c.id)), [[2, 1], [], []], 'o mais novo primeiro');
+  assert.deepEqual(d.chamadosSemUsina.map((c) => c.id), [4, 3]);
+  M.ligarChamados(d, [chamado(3, 3)]); // vinculado pela tela
+  assert.equal(d.usinas[2].chamados.length, 1);
+  assert.equal(d.chamadosSemUsina.length, 0);
+});
+
+test('filtros: sem chamado só conta problema; com chamado inclui a que já normalizou', () => {
+  const d = montar([chamado(1, 1), chamado(2, 3)]);
+  const { GRUPOS } = tela(d);
+  const ids = (g) => d.usinas.filter(GRUPOS[g][1]).map((u) => u.id);
+  assert.deepEqual(ids('semchamado'), [2]);
+  assert.deepEqual(ids('comchamado'), [1, 3]);
+  assert.deepEqual(ids('atencao'), [1, 2]);
+});
+
+test('selo: número como no portal, status e aviso de que normalizou', () => {
+  const d = montar([chamado(1, 1), chamado(2, 3)]);
+  const { seloChamado, chamadosDaFicha } = tela(d);
+  assert.match(seloChamado(d.usinas[0]), /Chamado #100001 · Novo Logística Reversa</);
+  assert.equal(seloChamado(d.usinas[1]), '');
+  assert.match(seloChamado(d.usinas[2]), /normalizou">Normalizou · chamado aberto</);
+  assert.match(chamadosDaFicha(d.usinas[2]), /Esta usina voltou ao normal\. Confira se o chamado já pode ser encerrado\./);
+  assert.doesNotMatch(chamadosDaFicha(d.usinas[0]), /voltou ao normal/);
+  assert.match(chamadosDaFicha(d.usinas[0]), /href="https:\/\/chat\.mousemate\.app\/ecori-chamados" target="_blank" rel="noopener noreferrer"/);
+  assert.equal(M.rotuloChamado({ origem: 'solaredge', numero: 'CASE-1234567' }), 'Chamado #CASE-1234567');
+  assert.equal(M.rotuloChamado({ origem: 'interno', numero: null }), 'Chamado interno');
+});
+
+test('sem chamados, nada novo aparece; sem a tabela, nem o registro', () => {
+  const vazio = montar([]);
+  assert.equal(tela(vazio, true).quadroVincular(), '');
+  assert.match(tela(vazio).chamadosDaFicha(vazio.usinas[0]), /Nenhum chamado aberto/);
+  assert.match(app, /filter\(\(\[chave\]\) => comChamados \|\| !doChamado\(chave\)\)/);
+  const antigo = montar(undefined);
+  assert.deepEqual(antigo.usinas[0].chamados, []);
+  assert.equal(tela(antigo).chamadosDaFicha(antigo.usinas[0]), '');
+});
+
+test('texto vindo de e-mail nunca vira HTML', () => {
+  const mau = '"><img src=x onerror=alert(1)>';
+  const campos = { numero: mau, status: mau, painel: mau, assunto: mau, resumo: mau, atualizado_por: mau, ecu: mau, serial: mau };
+  const d = montar([chamado(1, 1, campos), chamado(2, null, campos), chamado(3, 1, { ...campos, resumo: null })]);
+  const t = tela(d, true);
+  for (const html of [t.seloChamado(d.usinas[0]), t.chamadosDaFicha(d.usinas[0]), t.quadroVincular()]) {
+    assert.ok(html.length > 50);
+    assert.ok(!html.includes('<img') && !html.includes(mau));
+  }
+});
+
+test('carregar: sem a tabela dos chamados o painel abre; outro erro aparece', async () => {
+  const banco = (erro) => ({ from: (t) => {
+    const r = t === 'monit_chamados' ? { data: null, error: erro } : { data: t === 'monit_usinas' ? [usina(1)] : [], error: null, count: 0 };
+    const p = new Proxy({}, { get: (_, k) => (k === 'then' ? (ok) => ok(r) : () => p) });
+    return p;
+  } });
+  assert.equal((await M.carregar(banco({ code: 'PGRST205', message: 'x' }), AGORA)).chamadosLigado, false);
+  assert.equal((await M.carregar(banco(null), AGORA)).usinas.length, 1);
+  await assert.rejects(M.carregar(banco({ code: '500', message: 'fora do ar' }), AGORA), /fora do ar/);
+});

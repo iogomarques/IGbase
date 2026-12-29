@@ -166,6 +166,16 @@ td small{display:block;font-size:13px;color:var(--suave)}
 .linha-prioritaria .botao{flex:none;display:inline-flex;gap:6px;align-items:center}.linha-prioritaria .botao .i{width:18px;height:18px}
 .anotar{display:grid;gap:8px}.anotar textarea{font:inherit;width:100%;box-sizing:border-box;border:1px solid var(--borda);border-radius:10px;padding:10px;resize:vertical;background:#fff}
 .anotar div{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.acompanha .erro{margin:0;color:var(--falha);font-weight:600}
+/* 1.10.118: chamados de garantia */
+.selo-chamado{display:inline-block;margin-top:4px;padding:2px 9px;border-radius:8px;background:#e8eef6;color:#28466b;font-size:13px;font-weight:600;overflow-wrap:anywhere}.selo-chamado.normalizou{background:var(--rede-claro);color:var(--rede)}
+.frase .quebra{font-size:16px}.frase .quebra b{font-weight:700}
+.vincular{margin-top:28px}.vincular>summary{cursor:pointer;padding:15px 22px;font-weight:600}.vincular>summary .num{display:inline-block;margin-left:6px;padding:0 9px;border-radius:9px;background:var(--rede-claro);color:var(--rede)}
+.vincular ul,.chamados ul{list-style:none;margin:0;padding:0}.vincular li{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px 24px;align-items:center;padding:14px 22px;border-top:1px solid #e9eee7}.vincular li p{overflow-wrap:anywhere}
+.vincular form{display:flex;gap:8px;flex-wrap:wrap}.vincular select{flex:1 1 200px;width:auto}
+.vincular .erro,.chamados .erro{color:var(--falha);font-weight:600;grid-column:1/-1}
+.chamados .atraso{margin:10px 0 0}.chamados li{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid var(--borda)}.chamados li p{overflow-wrap:anywhere}.chamados .resumo{white-space:pre-line;max-height:180px;overflow-y:auto}
+.acoes-chamado{display:flex;gap:8px;flex-wrap:wrap}.chamados details>summary{cursor:pointer;color:var(--verde);font-weight:600;padding:10px 0}.chamados form{display:grid;gap:12px;justify-items:start;padding-bottom:8px}.chamados .campo{width:100%}
+.chamados textarea{font:inherit;width:100%;border:1px solid #c9d5c5;border-radius:10px;padding:10px;resize:vertical;background:#fff}
 .mensagem{border:1px solid var(--borda);border-radius:14px;padding:16px;margin-top:10px;display:grid;gap:14px;justify-items:start;background:#fafcf9}
 /* Adaptado de UI Moments (MIT), https://github.com/guanmo-ai/ui-moments, © 2026 guanmo-ai */
 .copia-icone{display:grid}.copia-icone svg{grid-area:1/1;width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;transition:scale .35s cubic-bezier(.3,1.4,.5,1),opacity .2s}
@@ -181,7 +191,7 @@ td small{display:block;font-size:13px;color:var(--suave)}
   .lateral .brand img{width:150px}#filtros{gap:10px}#mais>summary{display:list-item;cursor:pointer;font-weight:600;color:var(--verde);padding:8px 0}#fontes{margin-top:12px}
   #fontes{display:flex;flex-wrap:wrap;gap:0 8px}#fontes legend{float:left;width:100%}#fontes .num{margin-left:0}#leituras{display:none}
   .topo{padding:18px 16px 0}.abas{padding:10px 16px 0}.rodape-site{padding:14px 16px}main{padding:18px 16px 44px}
-  input,select{font-size:16px}.mudou ol{grid-template-columns:1fr;gap:14px}
+  input,select,textarea,.chamados textarea,.anotar textarea{font-size:16px}.mudou ol{grid-template-columns:1fr;gap:14px}
 }
 @media(max-width:760px){
   .ordenar.ordenar-sit{display:flex}
@@ -212,7 +222,8 @@ td small{display:block;font-size:13px;color:var(--suave)}
   #situacao .legenda div{display:grid;gap:0}#situacao .legenda dt{gap:6px;font-size:13px}#situacao .legenda dd{order:-1;font:600 22px/1.2 var(--titulo)}
   #situacao .mudou{order:2;margin:22px 0 0}.mudou h2,#situacao .detalhe h3{font-size:17px}.mudou ol{gap:0;margin-top:6px}.mudou li{padding:11px 0;border-color:#dde5da}.mudou li:first-child{border-top:0}
   #situacao .linha-titulo{order:3;margin:24px -16px 12px}#situacao .filtros{flex-wrap:nowrap;overflow-x:auto;padding:2px 16px;scrollbar-width:none}.filtros button{flex:none;min-height:44px}
-  #situacao>.quadro{order:4}#situacao .detalhe{order:5;margin-top:24px;background:#fff;border-radius:16px;box-shadow:var(--sombra)}
+  #situacao>.quadro{order:4}#situacao .vincular{order:4;margin-top:20px}.vincular li{grid-template-columns:1fr;padding:14px 16px}.vincular .botao{flex:1 1 auto;justify-content:center}
+  #situacao .detalhe{order:5;margin-top:24px;background:#fff;border-radius:16px;box-shadow:var(--sombra)}
   #situacao .quadro tr{grid-template-columns:1fr auto;gap:5px 12px;padding:13px 40px 13px 16px;position:relative}
   #situacao .quadro td:nth-child(-n+2){grid-column:1/-1}#situacao .quadro td[data-l]:nth-child(4),#situacao .prob small{display:none}
   #situacao .quadro td[data-l]{display:block;font-size:13px;color:var(--suave)}#situacao .quadro td[data-l]::before{content:none}

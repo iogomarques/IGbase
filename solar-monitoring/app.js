@@ -1,4 +1,5 @@
-/* Solar Monitoring: telas. Não mexe nas usinas. Só grava, pelas funções do banco, a marca de prioritária e a anotação da equipe (1.10.111).
+/* Solar Monitoring: telas. Não mexe nas usinas. Só grava, pelas funções do banco, a marca de prioritária, a anotação da equipe (1.10.111)
+   e os chamados de garantia (1.10.118).
    Os números são preparados em dados.js; o gráfico fica em grafico.js. */
 (function () {
   'use strict';
@@ -11,12 +12,14 @@
   const dm = (dia) => dia.split('-').reverse().slice(0, 2).join('/');
   const dma = (dia) => dia.split('-').reverse().join('/');
   const tipo = (u) => u.problema?.tipo ?? 'ok';
-  const tela = { filtro: 'atencao', ordem: 'rendimento', ordemSit: 'prioridade', fila: [], tudo: false };
+  const tela = { filtro: 'atencao', ordem: 'rendimento', ordemSit: 'prioridade', fila: [], tudo: false, vincular: false };
   const NO_CELULAR = 10; // linhas antes do botão "Mostrar mais" (só no celular)
   let dados = null;
 
   const GRUPOS = {
     atencao: ['Precisam de atenção', (u) => u.problema],
+    semchamado: ['Sem chamado', (u) => u.problema && !u.chamados.length],
+    comchamado: ['Com chamado', (u) => u.chamados.length > 0],
     prioritarias: ['Prioritárias', (u) => u.prioritaria],
     falha: ['Com falha', (u) => tipo(u) === 'falha'],
     rede: ['Sem internet', (u) => tipo(u) === 'rede'],
@@ -74,6 +77,94 @@
       ? `<details class="mais-cidades"><summary>Ver mais ${resto.length} ${resto.length === 1 ? 'cidade' : 'cidades'}</summary><dl class="${classe}">${resto.map(linhaCidade).join('')}</dl></details>` : ''}`;
   }
 
+  /* ---------- Chamados de garantia (1.10.118) ----------
+     Uma base só para a equipe (monit_chamados). Os e-mails dos fabricantes atualizam; só uma pessoa encerra. Texto de fora: sempre com esc(). */
+  const ORIGENS = { ecori: 'Ecori', solaredge: 'SolarEdge', apsystems: 'APsystems', interno: 'Interno' };
+  const STATUS = ['Aberto', 'Em Atendimento', 'Aguardando Retorno do Cliente', 'Aguardando Retorno do Fabricante', 'Troca em garantia aprovada', 'Aguardando equipamento', 'Equipamento enviado', 'Novo Logística Reversa'];
+  function seloChamado(u) {
+    if (!u.chamados.length) return '';
+    const [c] = u.chamados;
+    const mais = u.chamados.length > 1 ? ` e mais ${u.chamados.length - 1}` : '';
+    return `<span class="selo-chamado${u.problema ? '' : ' normalizou'}">${u.problema ? `${esc(M.rotuloChamado(c))} · ${esc(c.status)}${mais}` : `Normalizou · chamado aberto${u.chamados.length > 1 ? ` (${u.chamados.length})` : ''}`}</span>`;
+  }
+  const opcoesUsina = (atual) => [...dados.usinas].sort((a, b) => a.nome.localeCompare(b.nome))
+    .map((u) => `<option value="${u.id}"${u.id === atual ? ' selected' : ''}>${esc(u.nome)} (${FABRICANTES[u.fonte]})</option>`).join('');
+  const tituloChamado = (c) => `<b>${esc(M.rotuloChamado(c))}</b> <span class="suave">${esc([ORIGENS[c.origem], c.painel].filter(Boolean).join(', '))}</span>`;
+  const botaoEncerrar = (c) => `<button type="button" class="botao" data-encerrar="${c.id}">Encerrar chamado</button>`;
+
+  // Chamados que chegaram sem dar para saber a usina. Só existe quando há algum; a lista só é montada quando aberta.
+  function quadroVincular() {
+    const fila = dados.chamadosSemUsina;
+    if (!fila.length) return '';
+    return `<details class="vincular quadro" ${tela.vincular ? 'open' : ''}><summary>Chamados para vincular à usina <span class="num">${fila.length}</span></summary>${tela.vincular ? `<ul>${fila.map((c) => `<li data-caixa>
+      <div>${tituloChamado(c)}<p>${esc(c.status)}${c.assunto ? `. ${esc(c.assunto)}` : ''}</p>${c.ecu || c.serial ? `<p class="suave">${esc([c.ecu && `ECU ${c.ecu}`, c.serial && `Série ${c.serial}`].filter(Boolean).join('. '))}</p>` : ''}</div>
+      <form data-vincular="${c.id}"><select name="usina" required aria-label="Usina do ${esc(M.rotuloChamado(c))}"><option value="">Escolha a usina</option>${opcoesUsina()}</select>
+        <button type="submit" class="botao cheio">Vincular</button>${botaoEncerrar(c)}</form></li>`).join('')}</ul>` : ''}</details>`;
+  }
+
+  function chamadosDaFicha(u) {
+    if (!dados.chamadosLigado) return '';
+    const campos = (c) => `<label class="campo"><span>Status</span><input name="status" list="status-chamado" maxlength="120" required value="${esc(c?.status ?? 'Aberto')}"></label>
+      <label class="campo"><span>Resumo</span><textarea name="resumo" rows="3" maxlength="1000">${esc(c?.resumo ?? '')}</textarea></label>`;
+    const itens = u.chamados.map((c) => `<li data-caixa>${tituloChamado(c)}
+      <p><b>${esc(c.status)}</b> <span class="suave">Aberto em ${dma(M.diaLocal(c.aberto_em))}. Atualizado ${quando(c.atualizado_em).toLowerCase()}${c.atualizado_por ? ` por ${esc(c.atualizado_por)}` : ''}.</span></p>
+      ${c.resumo || c.assunto ? `<p class="resumo">${esc(c.resumo || c.assunto)}</p>` : ''}${c.serial ? `<p class="suave">Série ${esc(c.serial)}</p>` : ''}
+      <div class="acoes-chamado">${c.origem === 'ecori' ? '<a class="botao" href="https://chat.mousemate.app/ecori-chamados" target="_blank" rel="noopener noreferrer">Abrir portal da Ecori</a>' : ''}${botaoEncerrar(c)}</div>
+      <details><summary>Atualizar</summary><form data-chamado="${c.id}">${campos(c)}<label class="campo"><span>Usina</span><select name="usina">${opcoesUsina(u.id)}</select></label>
+        <button type="submit" class="botao cheio">Salvar chamado</button></form></details></li>`);
+    return `<section class="chamados" data-usina="${u.id}"><h3>Chamados</h3>${!u.problema && u.chamados.length ? '<p class="atraso">Esta usina voltou ao normal. Confira se o chamado já pode ser encerrado.</p>' : ''}
+      ${itens.length ? `<ul>${itens.join('')}</ul>` : '<p class="suave">Nenhum chamado aberto para esta usina.</p>'}
+      <details data-caixa><summary>+ Registrar chamado</summary><form data-chamado=""><label class="campo"><span>Origem</span><select name="origem">${Object.entries(ORIGENS).map(([k, t]) =>
+        `<option value="${k}"${k === (u.fonte === 'solaredge' ? 'solaredge' : 'ecori') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
+        <label class="campo"><span>Número (se já tiver)</span><input name="numero" maxlength="40" autocomplete="off"></label>${campos()}
+        <button type="submit" class="botao cheio">Registrar chamado</button></form></details>
+      <datalist id="status-chamado">${STATUS.map((s) => `<option value="${s}">`).join('')}</datalist></section>`;
+  }
+
+  async function gravarChamado(funcao, parametros, botao) {
+    const minha = vez, caixa = botao.closest('[data-caixa]'), naFicha = botao.closest('.chamados')?.dataset.usina;
+    botao.disabled = true;
+    let data, error;
+    try {
+      ({ data, error } = await db.rpc(funcao, parametros));
+    } catch (falha) { error = falha; } // queda de rede
+    if (minha !== vez || !dados) return; // trocou de conta enquanto salvava
+    if (error) {
+      const texto = error.code === '42501' ? 'Sem permissão para alterar.' : error.code === '22023' ? 'Número de chamado inválido. Confira e tente de novo.'
+        : error.code === '23505' ? (/já está registrado/.test(error.message) ? `Este${error.message.slice(4)}.` : 'Este número já está registrado em outro chamado.')
+          : 'Não foi possível salvar. Confira a internet e tente de novo.';
+      $('#aviso').textContent = texto;
+      botao.disabled = false;
+      caixa.querySelector('.erro')?.remove();
+      caixa.insertAdjacentHTML('beforeend', `<p class="erro" role="alert">${esc(texto)}</p>`);
+      return;
+    }
+    const salvo = Array.isArray(data) ? data[0] : data;
+    M.ligarChamados(dados, [...dados.chamados.filter((c) => c.id !== salvo.id), salvo]);
+    desenhar();
+    // a pessoa pode ter fechado a ficha ou passado para outra usina enquanto salvava
+    if (naFicha && $('#ficha').open && $('#ficha .chamados')?.dataset.usina === naFicha) {
+      const altura = $('#ficha').scrollTop;
+      abrirFicha(naFicha);
+      $('#ficha').scrollTop = altura;
+    }
+    $('#aviso').textContent = salvo.aberto ? 'Chamado salvo.' : 'Chamado encerrado.';
+  }
+
+  // Encerrar pede dois cliques; o segundo só vale por 5 segundos
+  function encerrar(botao) {
+    clearTimeout(botao.relogio);
+    if (botao.dataset.certeza) {
+      delete botao.dataset.certeza;
+      botao.textContent = 'Encerrar chamado'; // se a gravação falhar, volta a pedir os dois cliques
+      gravarChamado('monit_encerrar_chamado', { p_chamado: Number(botao.dataset.encerrar), p_aberto: false }, botao);
+      return;
+    }
+    botao.dataset.certeza = '1';
+    botao.textContent = 'Clique de novo para encerrar';
+    botao.relogio = setTimeout(() => { delete botao.dataset.certeza; botao.textContent = 'Encerrar chamado'; }, 5000);
+  }
+
   function linhaSituacao(u) {
     const p = u.problema;
     const maior = Math.max(...u.dias, 1);
@@ -83,7 +174,7 @@
     const desde = !p ? '<span class="suave">Sem falhas</span>' : u.ha === null ? '<span class="suave">Início não informado</span>'
       : `<div>${haTexto(u.ha)} <small class="num">${desdeData(u)}</small></div>`;
     return `<tr data-id="${u.id}">${celulaUsina(u)}
-      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `<small>${esc(p.curto)}</small>` : ''}</div></div></td>
+      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `<small>${esc(p.curto)}</small>` : ''}${seloChamado(u)}</div></div></td>
       <td data-l="Desde">${desde}</td>
       <td data-l="Geração"><div class="mini" aria-hidden="true">${mini.join('')}</div></td>
       <td class="dir num" data-l="Perda estimada">${textoPerda}</td><td class="seta">${icone('seta')}</td></tr>`;
@@ -130,18 +221,23 @@
     const ruins = lista.length - conta('ok');
     const titulo = !lista.length ? 'Nenhuma usina encontrada' : ruins === 0 ? 'Todas as usinas estão normais'
       : `${ruins} de ${lista.length} ${lista.length === 1 ? 'usina' : 'usinas'} ${ruins === 1 ? 'precisa' : 'precisam'} de atenção`;
+    const comChamados = dados.chamados.length > 0; // sem nenhum chamado aberto, a tela fica como sempre foi
+    const abertos = lista.filter(GRUPOS.semchamado[1]).length;
+    const quebra = comChamados && ruins ? `<p class="quebra"><b class="num">${abertos}</b> sem chamado · <b class="num">${ruins - abertos}</b> com chamado aberto</p>` : '';
     const comPerda = lista.filter((u) => u.perda !== null);
     const perdido = soma(comPerda.map((u) => u.perda));
     const partes = [['falha', 'Com falha'], ['rede', 'Sem internet'], ['ok', 'Normais']];
     // Quem busca uma usina normal estando em "Precisam de atenção" deve achá-la
-    const filtro = $('#busca').value.trim() && !lista.some(GRUPOS[tela.filtro][1]) ? 'todas' : tela.filtro;
+    const doChamado = (chave) => ['semchamado', 'comchamado'].includes(chave);
+    const escolhido = !comChamados && doChamado(tela.filtro) ? 'atencao' : tela.filtro;
+    const filtro = $('#busca').value.trim() && !lista.some(GRUPOS[escolhido][1]) ? 'todas' : escolhido;
     const linhas = lista.filter(GRUPOS[filtro][1]).sort(ORDENS_SIT[tela.ordemSit][1]);
     tela.fila = linhas.map((u) => u.id);
-    const botoes = Object.entries(GRUPOS).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">
+    const botoes = Object.entries(GRUPOS).filter(([chave]) => comChamados || !doChamado(chave)).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">
       ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : chave === 'prioritarias' ? icone('estrela', 'estrela') : ''}${nome} <span class="num">${lista.filter(regra).length}</span></button>`);
     const ultima = dados.leituras.map((l) => l.quando).filter(Boolean).sort().at(-1);
 
-    $('#situacao').innerHTML = `<div class="abertura"><div class="frase"><h2>${titulo}</h2>
+    $('#situacao').innerHTML = `<div class="abertura"><div class="frase"><h2>${titulo}</h2>${quebra}
         ${perdido >= 1 ? `<p>${comPerda.length === 1 ? 'A que tem' : 'As que têm'} falha ${comPerda.length === 1 ? 'deixa' : 'deixam'} de gerar cerca de <b class="num">${n(perdido)} kWh por dia</b>.</p>` : ''}
         <div class="partes" aria-hidden="true">${partes.map(([t]) => (conta(t) ? `<i style="flex:${conta(t)};background:var(--m-${t})"></i>` : '')).join('')}</div>
         <dl class="legenda">${partes.map(([t, nome]) => `<div><dt><i style="background:var(--m-${t})"></i>${nome}</dt><dd class="num">${conta(t)}</dd></div>`).join('')}</dl>
@@ -153,7 +249,7 @@
       <div class="quadro${tela.tudo ? '' : ' curta'}">${linhas.length ? `<table><thead><tr>${cabecalho('nome', 'Usina')}<th>Situação</th>${cabecalho('desde', 'Desde')}<th>Geração por dia</th><th class="dir">Perda estimada</th>
         <th aria-label="Abrir"></th></tr></thead><tbody>${linhas.map(linhaSituacao).join('')}</tbody></table>${!tela.tudo && linhas.length > NO_CELULAR
     ? `<button type="button" class="mostrar-mais" data-tudo>Mostrar mais ${linhas.length - NO_CELULAR}</button>` : ''}` : vazio}</div>
-      ${mudancasRecentes(lista)}`;
+      ${quadroVincular()}${mudancasRecentes(lista)}`;
   }
 
   /* ---------- Geração ---------- */
@@ -242,7 +338,7 @@
         ${outros.length ? `<ul>${outros.map((a) => `<li>${esc(a.titulo)} (${esc(a.curto.toLowerCase())}), desde ${dma(a.desde)}</li>`).join('')}</ul>` : ''}</div></div>
       ${u.pistas.length ? `<section class="pistas"><h3>O que os dados mostram</h3><ul>${u.pistas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <p class="suave">Contas feitas com os dados da APsystems e da SolarEdge. O esperado vem das usinas normais da mesma cidade no mesmo dia.</p></section>` : ''}
-      ${acompanhamento(u)}
+      ${acompanhamento(u)}${chamadosDaFicha(u)}
       <dl class="medidas">${medida('Última geração', ultimo < 0 ? 'Sem dados' : `${n(u.dias[ultimo], 1)} kWh`, ultimo < 0 ? 'no período' : dm(dados.datas[ultimo]))}
         ${medida('Média por dia', media === null ? 'Sem dados' : `${n(media, 1)} kWh`, `${validos.length} ${validos.length === 1 ? 'dia lido' : 'dias lidos'}`)}
         ${medida('Rendimento', media === null || !u.kwp ? 'Sem dados' : n(media / u.kwp, 2), 'kWh por kWp')}
@@ -387,7 +483,13 @@
       botao.disabled = true;
       gravar('monit_marcar_prioritaria', { p_usina: u.id, p_valor: !u.prioritaria }, u, { prioritaria: !u.prioritaria });
     }
-    else if (perto('[role=tab]')) trocarAba(perto('[role=tab]'));
+    else if (perto('[data-encerrar]')) encerrar(perto('[data-encerrar]'));
+    else if (perto('.vincular>summary')) {
+      e.preventDefault(); // a lista é montada só ao abrir
+      tela.vincular = !tela.vincular;
+      desenharSituacao(visiveis());
+      $('.vincular>summary').focus();
+    } else if (perto('[role=tab]')) trocarAba(perto('[role=tab]'));
     else if (perto('[data-fechar]') || e.target.id === 'ficha') $('#ficha').close();
     else if (perto('[data-limpar]')) {
       $('#busca').value = '';
@@ -398,6 +500,15 @@
     }
   });
   document.addEventListener('submit', (e) => {
+    const chamado = e.target.closest('[data-chamado],[data-vincular]');
+    if (chamado) {
+      e.preventDefault();
+      const v = Object.fromEntries(new FormData(chamado)), botao = chamado.querySelector('[type=submit]');
+      if (chamado.dataset.vincular) gravarChamado('monit_vincular_chamado', { p_chamado: Number(chamado.dataset.vincular), p_usina: Number(v.usina) }, botao);
+      else if (chamado.dataset.chamado) gravarChamado('monit_salvar_chamado', { p_id: Number(chamado.dataset.chamado), p_usina: Number(v.usina), p_status: v.status, p_resumo: v.resumo }, botao);
+      else gravarChamado('monit_salvar_chamado', { p_usina: Number(chamado.closest('.chamados').dataset.usina), p_origem: v.origem, p_numero: v.numero, p_status: v.status, p_resumo: v.resumo }, botao);
+      return;
+    }
     const form = e.target.closest('[data-anotar]');
     if (!form) return;
     e.preventDefault();
