@@ -41,12 +41,15 @@ test('sem internet: zero do fabricante é falta de dados, e a perda não é inve
   assert.equal(u.problema.tipo, 'rede');
 });
 
-test('portal diz normal, mas 3 ou mais leituras seguidas deram zero: vira falha', () => {
+test('portal diz normal, mas 3 ou mais leituras seguidas deram zero: continua normal, com a observação (1.10.119)', () => {
   const r = montar({ usinas: [...normais, usina(8), usina(9)], geracao: [...geracaoNormais, ...dias(8, 40, 10, 13), ...dias(8, 0, 14, 16), ...dias(9, 40, 10, 14), ...dias(9, 0, 15, 16)] });
-  assert.equal(r.usinas[3].problema.titulo, 'Geração zerada');
-  assert.equal(r.usinas[3].ha, 3);
-  assert.equal(r.usinas[3].perda, 40);
+  assert.equal(r.usinas[3].problema, null);
+  assert.deepEqual(r.usinas[3].zerada, { leituras: 3, de: '2026-12-14', ate: '2026-12-16' });
+  assert.equal(r.usinas[3].perda, null, 'sem falha no portal, não estima perda');
   assert.equal(r.usinas[4].problema, null);
+  assert.equal(r.usinas[4].zerada, null, 'só 2 leituras em zero');
+  const alarme = montar({ usinas: [usina(1, { situacao: 'alarme' }), usina(2, { situacao: 'sem_rede' })], geracao: [...dias(1, 0), ...dias(2, 0)] });
+  assert.deepEqual(alarme.usinas.map((u) => u.zerada), [null, null], 'a observação é só para usina normal');
 });
 
 test('mudança vista pelo robô tem data; alerta desconhecido não quebra; poucas usinas = sem esperado', () => {

@@ -118,7 +118,7 @@
     'O dossiê não leva as anotações internas nem o ressarcimento: é o documento que vai para a marca.']}]},
   {id:'monitoring',nome:'Solar Monitoring',link:'/solar-monitoring/',intro:'Mostra num só painel a situação e a geração das usinas dos clientes (APsystems e SolarEdge). Só lê: nunca comanda equipamentos. Em teste; só aparece para quem foi liberado.',grupos:[
    {titulo:'As abas',passos:[
-    ['Situação','As usinas com problema vêm primeiro: sem internet, falha, geração zerada. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],
+    ['Situação','As usinas com problema vêm primeiro: sem internet e falha. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],
     ['Geração','A geração dos últimos dias de cada usina, comparada com o esperado para o tamanho dela na mesma cidade.'],
     ['Avisos','Só para o administrador: quem recebe por e-mail o resumo do que mudou (todo dia às 11h30) e o aviso das usinas prioritárias.']]},
    {titulo:'Bom saber',dicas:[

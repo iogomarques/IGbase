@@ -64,15 +64,17 @@
       return { tipo: 'falha', peso: 5, titulo: 'Alarme no equipamento', curto: 'Motivo só no portal do fabricante', desde: desdeLeitura,
         fazer: `Abrir o portal da ${FABRICANTES[u.fonte]} para ver o motivo. Ele não envia essa informação para o painel.` };
     }
-    // O portal diz "normal", mas as últimas leituras deram zero
+    return null;
+  }
+
+  /* 1.10.119 (Iogo, 29/12/2026): quem diz se há falha é o fabricante. Usina "normal" no portal com as 3 últimas leituras ou mais em 0 kWh
+     continua normal e só ganha a observação com o dado dele (antes virava a falha "Geração zerada"). */
+  function acharZerada(u, dias, datas) {
+    if (u.situacao !== 'normal') return null;
     const lidos = dias.map((v, i) => [v, datas[i]]).filter(([v]) => v !== null);
     let zeros = 0;
     while (zeros < lidos.length && lidos[lidos.length - 1 - zeros][0] === 0) zeros += 1;
-    if (zeros >= 3) {
-      return { tipo: 'falha', peso: 5.5, titulo: 'Geração zerada', curto: 'O portal marca a usina como normal', desde: lidos[lidos.length - zeros][1], desdeNoMinimo: zeros === lidos.length,
-        fazer: 'Conferir se a usina está ligada e com internet. O portal do fabricante não abriu alerta.' };
-    }
-    return null;
+    return zeros >= 3 ? { leituras: zeros, de: lidos[lidos.length - zeros][1], ate: lidos.at(-1)[1] } : null;
   }
 
   /* 1.10.118: chamados abertos (monit_chamados), a mesma base para toda a equipe. Refaz a ligação com as usinas a cada mudança.
@@ -120,13 +122,13 @@
       const dias = leituras.get(u.id);
       const avisos = alertas.get(u.id) ?? [];
       const problema = acharProblema(u, avisos, primeiraLeitura[u.fonte], dias, datas);
-      return { id: u.id, nome: u.nome || `Usina ${u.codigo}`, cidade: cidade(u.cidade), fonte: u.fonte, ecus: u.ecus ?? [], kwp: Number(u.potencia_kw) || 0, dias, problema,
+      return { id: u.id, nome: u.nome || `Usina ${u.codigo}`, cidade: cidade(u.cidade), fonte: u.fonte, ecus: u.ecus ?? [], kwp: Number(u.potencia_kw) || 0, dias, problema, zerada: acharZerada(u, dias, datas),
         prioritaria: !!u.prioritaria, nota: u.nota || null, notaPor: u.nota_por || null, notaEm: u.nota_em || null,
         avisos: avisos.map(traduzirAlerta), ha: problema?.desde ? Math.max(diasEntre(problema.desde, hoje), 0) : null };
     });
 
     /* Esperado do dia: quanto renderam, por kWp, as usinas normais da mesma cidade (pelo menos 3) ou, se forem poucas, de todas (pelo menos 5). */
-    const boas = usinas.filter((u) => !u.problema && u.kwp > 0);
+    const boas = usinas.filter((u) => !u.problema && !u.zerada && u.kwp > 0);
     const rendeu = (lista, i) => lista.filter((u) => u.dias[i] > 0).map((u) => u.dias[i] / u.kwp);
     const geral = datas.map((_, i) => { const r = rendeu(boas, i); return r.length >= 5 ? mediana(r) : null; });
     const porCidade = new Map([...new Set(usinas.map((u) => u.cidade))].map((c) => {

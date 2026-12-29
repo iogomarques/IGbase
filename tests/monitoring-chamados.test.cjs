@@ -16,7 +16,7 @@ const montar = (chamados, usinas = [usina(1, 'alarme'), usina(2, 'alarme'), usin
 function tela(dados, vincular = false) {
   const parte = (de, ate) => { const i = app.indexOf(de), f = app.indexOf(ate, i); assert.ok(i >= 0 && f > i, de); return app.slice(i, f); };
   const codigo = [parte('  const esc =', '  const icone'), parte('  const dm =', '  let dados = null'), parte('  const GRUPOS =', '  const haTexto'), parte('  function quando(', '  function visiveis'), parte('  const ORIGENS =', '  async function gravarChamado')].join('\n');
-  return new Function('M', 'FABRICANTES', 'dados', `${codigo}\n tela.vincular = ${vincular}; return { GRUPOS, seloChamado, quadroVincular, chamadosDaFicha };`)(M, M.FABRICANTES, dados);
+  return new Function('M', 'FABRICANTES', 'dados', `${codigo}\n tela.vincular = ${vincular}; return { GRUPOS, LINHAS_FILTRO, explicarFiltro, seloChamado, quadroVincular, chamadosDaFicha };`)(M, M.FABRICANTES, dados);
 }
 
 test('liga cada chamado aberto à usina; sem usina ou com usina que sumiu vai para a fila', () => {
@@ -28,13 +28,21 @@ test('liga cada chamado aberto à usina; sem usina ou com usina que sumiu vai pa
   assert.equal(d.chamadosSemUsina.length, 0);
 });
 
-test('filtros: sem chamado só conta problema; com chamado inclui a que já normalizou', () => {
-  const d = montar([chamado(1, 1), chamado(2, 3)]);
-  const { GRUPOS } = tela(d);
+test('1.10.119: os botões fecham a conta e a frase explica a lista', () => {
+  const d = montar([chamado(1, 1), chamado(2, 3), chamado(4, 3)], [usina(1, 'alarme'), usina(2, 'alarme'), usina(3), usina(4), usina(5, 'sem_rede'), usina(6, 'sem_dados')]);
+  const { GRUPOS, LINHAS_FILTRO, explicarFiltro } = tela(d);
   const ids = (g) => d.usinas.filter(GRUPOS[g][1]).map((u) => u.id);
-  assert.deepEqual(ids('semchamado'), [2]);
-  assert.deepEqual(ids('comchamado'), [1, 3]);
-  assert.deepEqual(ids('atencao'), [1, 2]);
+  const q = (g) => ids(g).length;
+  assert.deepEqual(ids('semchamado'), [2, 5, 6]);
+  assert.deepEqual(ids('probchamado'), [1]);
+  assert.deepEqual(ids('okchamado'), [3], 'usina com dois chamados conta uma vez');
+  assert.equal(q('todas'), q('ok') + q('atencao'));
+  assert.equal(q('atencao'), q('falha') + q('rede'));
+  assert.equal(q('atencao'), q('semchamado') + q('probchamado'));
+  assert.deepEqual(LINHAS_FILTRO.flatMap(([, g]) => g).sort(), Object.keys(GRUPOS).sort(), 'todo filtro tem botão');
+  assert.equal(explicarFiltro('atencao', d.usinas, true), '4 usinas com problema: 2 com falha e 2 sem internet. Dessas, 3 sem chamado e 1 com chamado aberto.');
+  assert.equal(explicarFiltro('atencao', d.usinas, false), '4 usinas com problema: 2 com falha e 2 sem internet.');
+  for (const g of Object.keys(GRUPOS)) for (const lista of [d.usinas, []]) assert.match(explicarFiltro(g, lista, true), /\d.*\.$/);
 });
 
 test('selo: número como no portal, status e aviso de que normalizou', () => {
@@ -54,7 +62,7 @@ test('sem chamados, nada novo aparece; sem a tabela, nem o registro', () => {
   const vazio = montar([]);
   assert.equal(tela(vazio, true).quadroVincular(), '');
   assert.match(tela(vazio).chamadosDaFicha(vazio.usinas[0]), /Nenhum chamado aberto/);
-  assert.match(app, /filter\(\(\[chave\]\) => comChamados \|\| !doChamado\(chave\)\)/);
+  assert.match(app, /filter\(\(\[, chaves\]\) => comChamados \|\| !chaves\.some\(doChamado\)\)/);
   const antigo = montar(undefined);
   assert.deepEqual(antigo.usinas[0].chamados, []);
   assert.equal(tela(antigo).chamadosDaFicha(antigo.usinas[0]), '');

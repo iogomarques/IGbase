@@ -17,15 +17,36 @@
   let dados = null;
 
   const GRUPOS = {
+    todas: ['Todas', () => true],
+    ok: ['Normais', (u) => !u.problema],
     atencao: ['Precisam de atenção', (u) => u.problema],
-    semchamado: ['Sem chamado', (u) => u.problema && !u.chamados.length],
-    comchamado: ['Com chamado', (u) => u.chamados.length > 0],
-    prioritarias: ['Prioritárias', (u) => u.prioritaria],
     falha: ['Com falha', (u) => tipo(u) === 'falha'],
     rede: ['Sem internet', (u) => tipo(u) === 'rede'],
-    ok: ['Normais', (u) => !u.problema],
-    todas: ['Todas', () => true],
+    semchamado: ['Com problema, sem chamado', (u) => u.problema && !u.chamados.length],
+    probchamado: ['Com problema, com chamado', (u) => u.problema && u.chamados.length > 0],
+    okchamado: ['Normais, com chamado', (u) => !u.problema && u.chamados.length > 0],
+    prioritarias: ['Prioritárias', (u) => u.prioritaria],
   };
+  /* 1.10.119 (Iogo, 29/12/2026): cada linha de botões responde a uma pergunta, e as contas fecham:
+     todas = normais + atenção; atenção = falha + sem internet = sem chamado + com chamado. */
+  const LINHAS_FILTRO = [['Como a usina está agora', ['todas', 'ok', 'atencao', 'falha', 'rede']], ['Tem chamado aberto?', ['semchamado', 'probchamado', 'okchamado']], ['Escolhidas pela equipe', ['prioritarias']]];
+  const doChamado = (chave) => ['semchamado', 'probchamado', 'okchamado'].includes(chave);
+  // Frase abaixo dos botões: diz em palavras o que a lista mostra
+  function explicarFiltro(filtro, lista, comChamados) {
+    const q = (chave) => lista.filter(GRUPOS[chave][1]).length;
+    const us = (x) => `${x} ${x === 1 ? 'usina' : 'usinas'}`;
+    return {
+      todas: () => `${us(q('todas'))}: ${q('ok')} ${q('ok') === 1 ? 'normal' : 'normais'} e ${q('atencao')} com problema.`,
+      ok: () => `${us(q('ok'))} sem alarme no portal do fabricante.${comChamados && q('okchamado') ? ` Dessas, ${q('okchamado')} ainda ${q('okchamado') === 1 ? 'tem' : 'têm'} chamado aberto.` : ''}`,
+      atencao: () => `${us(q('atencao'))} com problema: ${q('falha')} com falha e ${q('rede')} sem internet.${comChamados ? ` Dessas, ${q('semchamado')} sem chamado e ${q('probchamado')} com chamado aberto.` : ''}`,
+      falha: () => `${us(q('falha'))} com alarme no portal do fabricante.`,
+      rede: () => `${us(q('rede'))} sem enviar dados ao fabricante.`,
+      semchamado: () => `Das ${us(q('atencao'))} com problema, ${q('semchamado')} sem nenhum chamado aberto.`,
+      probchamado: () => `Das ${us(q('atencao'))} com problema, ${q('probchamado')} com chamado aberto.`,
+      okchamado: () => `${us(q('okchamado'))} sem alarme no portal, mas com chamado ainda aberto. Confira se já dá para encerrar.`,
+      prioritarias: () => `${us(q('prioritarias'))} que a equipe marcou para acompanhar de perto.`,
+    }[filtro]();
+  }
 
   const haTexto = (d) => (d === 0 ? 'Hoje' : d === 1 ? 'Ontem' : `Há ${n(d)} dias`);
   const desdeData = (u) => (u.problema.desde.slice(0, 4) === dados.hoje.slice(0, 4) ? dm(u.problema.desde) : dma(u.problema.desde));
@@ -165,16 +186,20 @@
     botao.relogio = setTimeout(() => { delete botao.dataset.certeza; botao.textContent = 'Encerrar chamado'; }, 5000);
   }
 
+  // Dado do fabricante, sem dizer que é falha
+  const textoZerada = (z) => `0 kWh nas últimas ${z.leituras} leituras de geração (${dm(z.de)} a ${dm(z.ate)})`;
+  const tituloEstado = (u) => (u.problema ? u.problema.titulo : u.zerada ? `Normal no portal da ${FABRICANTES[u.fonte]}` : 'Funcionando normalmente');
+
   function linhaSituacao(u) {
     const p = u.problema;
     const maior = Math.max(...u.dias, 1);
     const mini = u.dias.map((v, d) => (v === null ? '<i class="sem"></i>' : `<i class="${eRuim(u, d) ? 'ruim' : ''}" style="height:${(v / maior) * 100}%"></i>`));
     const textoPerda = u.perda !== null ? (u.perda >= 0.5 ? `<div>${n(u.perda, 1)} kWh <small>por dia</small></div>` : '<span class="suave">Quase nada</span>')
-      : `<span class="suave">${!p ? 'Nenhuma' : tipo(u) === 'rede' ? 'Sem como saber' : 'Ainda sem dados'}</span>`;
+      : `<span class="suave">${!p ? (u.zerada ? 'Não calculada' : 'Nenhuma') : tipo(u) === 'rede' ? 'Sem como saber' : 'Ainda sem dados'}</span>`;
     const desde = !p ? '<span class="suave">Sem falhas</span>' : u.ha === null ? '<span class="suave">Início não informado</span>'
       : `<div>${haTexto(u.ha)} <small class="num">${desdeData(u)}</small></div>`;
     return `<tr data-id="${u.id}">${celulaUsina(u)}
-      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `<small>${esc(p.curto)}</small>` : ''}${seloChamado(u)}</div></div></td>
+      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${esc(tituloEstado(u))}</b>${p ? `<small>${esc(p.curto)}</small>` : u.zerada ? `<small class="zerada">${textoZerada(u.zerada)}</small>` : ''}${seloChamado(u)}</div></div></td>
       <td data-l="Desde">${desde}</td>
       <td data-l="Geração"><div class="mini" aria-hidden="true">${mini.join('')}</div></td>
       <td class="dir num" data-l="Perda estimada">${textoPerda}</td><td class="seta">${icone('seta')}</td></tr>`;
@@ -194,7 +219,7 @@
 
   /* Ordenar a lista de situação (pedido do Iogo, 19/12/2026): clique em "Usina" ou "Desde" no cabeçalho
      (no celular, pela caixa "Ordenar por"). Clicar de novo inverte; o 3º clique volta ao padrão, por prioridade. */
-  const porPrioridade = (a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0)
+  const porPrioridade = (a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0) || !!b.zerada - !!a.zerada
     || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome);
   const inicioFalha = (u) => (u.problema && u.ha !== null ? u.ha : null); // dias desde o início; null = sem falha ou sem data
   const porDesde = (recente) => (a, b) => {
@@ -228,13 +253,14 @@
     const perdido = soma(comPerda.map((u) => u.perda));
     const partes = [['falha', 'Com falha'], ['rede', 'Sem internet'], ['ok', 'Normais']];
     // Quem busca uma usina normal estando em "Precisam de atenção" deve achá-la
-    const doChamado = (chave) => ['semchamado', 'comchamado'].includes(chave);
     const escolhido = !comChamados && doChamado(tela.filtro) ? 'atencao' : tela.filtro;
     const filtro = $('#busca').value.trim() && !lista.some(GRUPOS[escolhido][1]) ? 'todas' : escolhido;
     const linhas = lista.filter(GRUPOS[filtro][1]).sort(ORDENS_SIT[tela.ordemSit][1]);
     tela.fila = linhas.map((u) => u.id);
-    const botoes = Object.entries(GRUPOS).filter(([chave]) => comChamados || !doChamado(chave)).map(([chave, [nome, regra]]) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">
-      ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : chave === 'prioritarias' ? icone('estrela', 'estrela') : ''}${nome} <span class="num">${lista.filter(regra).length}</span></button>`);
+    const botao = (chave) => `<button type="button" data-filtro="${chave}" aria-pressed="${chave === filtro}">
+      ${['falha', 'rede', 'ok'].includes(chave) ? icone(chave, chave) : chave === 'prioritarias' ? icone('estrela', 'estrela') : ''}${GRUPOS[chave][0]} <span class="num">${lista.filter(GRUPOS[chave][1]).length}</span></button>`;
+    const botoes = LINHAS_FILTRO.filter(([, chaves]) => comChamados || !chaves.some(doChamado)).map(([pergunta, chaves]) =>
+      `<div class="grupo-filtro"><p aria-hidden="true">${pergunta}</p><div class="filtros" role="group" aria-label="${pergunta}">${chaves.map(botao).join('')}</div></div>`);
     const ultima = dados.leituras.map((l) => l.quando).filter(Boolean).sort().at(-1);
 
     $('#situacao').innerHTML = `<div class="abertura"><div class="frase"><h2>${titulo}</h2>${quebra}
@@ -243,9 +269,10 @@
         <dl class="legenda">${partes.map(([t, nome]) => `<div><dt><i style="background:var(--m-${t})"></i>${nome}</dt><dd class="num">${conta(t)}</dd></div>`).join('')}</dl>
         <p class="rodape">${ultima ? `Última leitura: ${quando(ultima).toLowerCase()}. ` : ''}Próxima ${M.proximaLeitura(new Date())}.</p></div>
       <div class="detalhe"><h3>Usinas por cidade</h3><p class="suave">Cada quadrado é uma usina. Clique para abrir.</p>${mapaCidades(lista)}</div></div>
-      <div class="linha-titulo"><div class="filtros" role="group" aria-label="Mostrar usinas">${botoes.join('')}</div>
+      <div class="linha-titulo"><div class="grupos-filtro">${botoes.join('')}</div>
         <label class="ordenar ordenar-sit"><span>Ordenar por</span><select id="ordem-sit">${Object.entries(ORDENS_SIT).map(([k, [t]]) =>
           `<option value="${k}"${k === tela.ordemSit ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
+      <p class="explica" role="status">${explicarFiltro(filtro, lista, comChamados)}</p>
       <div class="quadro${tela.tudo ? '' : ' curta'}">${linhas.length ? `<table><thead><tr>${cabecalho('nome', 'Usina')}<th>Situação</th>${cabecalho('desde', 'Desde')}<th>Geração por dia</th><th class="dir">Perda estimada</th>
         <th aria-label="Abrir"></th></tr></thead><tbody>${linhas.map(linhaSituacao).join('')}</tbody></table>${!tela.tudo && linhas.length > NO_CELULAR
     ? `<button type="button" class="mostrar-mais" data-tudo>Mostrar mais ${linhas.length - NO_CELULAR}</button>` : ''}` : vazio}</div>
@@ -330,11 +357,11 @@
     const vizinha = (passo, nome, desenho) => `<button type="button" class="quadrado" data-vai="${fila[pos + passo] ?? ''}" aria-label="${nome}" title="${nome}" ${fila[pos + passo] === undefined ? 'disabled' : ''}>${icone(desenho)}</button>`;
     const outros = u.avisos.filter((a) => a.titulo !== p?.titulo);
     const perda = u.perda !== null ? (u.perda >= 0.5 ? [`${n(u.perda, 1)} kWh`, 'por dia'] : ['Quase nada', 'por dia'])
-      : !p ? ['Nenhuma', 'tudo certo'] : ['Sem dados', tipo(u) === 'rede' ? 'sem internet' : 'aguardando leitura'];
+      : !p ? (u.zerada ? ['Não calculada', 'normal no portal'] : ['Nenhuma', 'tudo certo']) : ['Sem dados', tipo(u) === 'rede' ? 'sem internet' : 'aguardando leitura'];
     $('#ficha').innerHTML = `<div class="barra-ficha"><p class="suave num">${pos + 1} de ${fila.length}</p>${vizinha(-1, 'Usina anterior', 'volta')}${vizinha(1, 'Próxima usina', 'seta')}
         <button type="button" class="quadrado" aria-label="Fechar" title="Fechar" data-fechar autofocus>${icone('fechar')}</button></div>
       <h2 id="ficha-nome">${esc(u.nome)}</h2><p class="suave">${esc(u.cidade)}. ${FABRICANTES[u.fonte]}, ${n(u.kwp, 1)} kWp${u.ecus.length ? `. ECU ${esc(u.ecus.join(', '))}` : ''}.</p>
-      <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${p ? esc(p.titulo) : 'Funcionando normalmente'}</b>${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : 'Nenhuma falha aberta na última leitura.'}
+      <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${esc(tituloEstado(u))}</b>${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : `Nenhuma falha aberta na última leitura.${u.zerada ? ` ${textoZerada(u.zerada)}.` : ''}`}
         ${outros.length ? `<ul>${outros.map((a) => `<li>${esc(a.titulo)} (${esc(a.curto.toLowerCase())}), desde ${dma(a.desde)}</li>`).join('')}</ul>` : ''}</div></div>
       ${u.pistas.length ? `<section class="pistas"><h3>O que os dados mostram</h3><ul>${u.pistas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <p class="suave">Contas feitas com os dados da APsystems e da SolarEdge. O esperado vem das usinas normais da mesma cidade no mesmo dia.</p></section>` : ''}
