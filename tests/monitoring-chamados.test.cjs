@@ -89,3 +89,37 @@ test('carregar: sem a tabela dos chamados o painel abre; outro erro aparece', as
   assert.equal((await M.carregar(banco(null), AGORA)).usinas.length, 1);
   await assert.rejects(M.carregar(banco({ code: '500', message: 'fora do ar' }), AGORA), /fora do ar/);
 });
+
+test('1.10.120: status em lista guarda o que veio do portal, e o número pode ser corrigido', () => {
+  const d = montar([chamado(1, 1, { status: 'Emissão de Nota de Entrada' }), chamado(2, 2, { status: 'Em Atendimento', numero: null })]);
+  const { chamadosDaFicha } = tela(d);
+  const [fora, dentro] = d.usinas.map(chamadosDaFicha);
+  assert.match(fora, /<option selected>Emissão de Nota de Entrada<\/option><option>Aberto<\/option>/);
+  assert.equal(fora.match(/Emissão de Nota de Entrada<\/option>/g).length, 1, 'só no chamado dele');
+  assert.match(dentro, /<option>Aberto<\/option><option selected>Em Atendimento<\/option>/);
+  assert.match(fora, /<option value="__outro__">Outro status…<\/option>/);
+  assert.match(fora, /data-outro hidden>.*name="outro"[^>]* required disabled/);
+  assert.match(fora, /name="numero"[^>]*value="LR-100001" required/);
+  assert.match(dentro, /name="numero"[^>]*value="">/);
+  assert.equal(fora.match(/data-cancelar/g).length, 2, 'Atualizar e Registrar têm Cancelar');
+  assert.doesNotMatch(app, /datalist/);
+  assert.match(app, /mudou\(chamado\.elements\.numero\) \? \{ p_numero: v\.numero \}/);
+});
+
+test('1.10.120: a ficha só fecha ou troca de usina pelos botões e sem perder o que foi digitado', () => {
+  assert.doesNotMatch(app, /e\.target\.id === 'ficha'/);
+  assert.doesNotMatch(app, /data-fechar autofocus/);
+  assert.match(app, /perto\('\[data-fechar\]'\)\) \{ if \(podeSairDaFicha\(\)\) \$\('#ficha'\)\.close\(\); \}/);
+  assert.match(app, /perto\('\[data-vai\]'\)\) \{\s+if \(!podeSairDaFicha\(\)\) return;/);
+  assert.equal(app.match(/redesenharFicha\((?:naFicha|u\.id), form\)/g).length, 2, 'salvar uma parte guarda o rascunho das outras');
+});
+
+test('1.10.120: só conta como alterado o que está diferente do que foi carregado', () => {
+  const i = app.indexOf('  const linhasIguais'), f = app.indexOf('  const chaveForm', i);
+  const { mudou, digitados } = new Function(`${app.slice(i, f)}; return { mudou, digitados };`)();
+  assert.equal(mudou({ value: 'a\nb', defaultValue: 'a\r\nb' }), false, 'quebra de linha do Windows não é alteração');
+  assert.equal(mudou({ value: 'ab ', defaultValue: 'ab' }), true);
+  const opcoes = (marcada) => ({ name: 'status', options: [0, 1].map((k) => ({ selected: k === marcada, defaultSelected: k === 0 })) });
+  assert.equal(mudou(opcoes(0)), false);
+  assert.equal(digitados({ elements: [opcoes(1), { name: '', value: 'x', defaultValue: '' }] }).length, 1, 'botões não contam');
+});

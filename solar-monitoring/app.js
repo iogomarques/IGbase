@@ -35,14 +35,15 @@
   function explicarFiltro(filtro, lista, comChamados) {
     const q = (chave) => lista.filter(GRUPOS[chave][1]).length;
     const us = (x) => `${x} ${x === 1 ? 'usina' : 'usinas'}`;
+    const das = () => `${q('atencao') === 1 ? 'Da' : 'Das'} ${us(q('atencao'))} com problema`;
     return {
       todas: () => `${us(q('todas'))}: ${q('ok')} ${q('ok') === 1 ? 'normal' : 'normais'} e ${q('atencao')} com problema.`,
       ok: () => `${us(q('ok'))} sem alarme no portal do fabricante.${comChamados && q('okchamado') ? ` Dessas, ${q('okchamado')} ainda ${q('okchamado') === 1 ? 'tem' : 'têm'} chamado aberto.` : ''}`,
       atencao: () => `${us(q('atencao'))} com problema: ${q('falha')} com falha e ${q('rede')} sem internet.${comChamados ? ` Dessas, ${q('semchamado')} sem chamado e ${q('probchamado')} com chamado aberto.` : ''}`,
       falha: () => `${us(q('falha'))} com alarme no portal do fabricante.`,
       rede: () => `${us(q('rede'))} sem enviar dados ao fabricante.`,
-      semchamado: () => `Das ${us(q('atencao'))} com problema, ${q('semchamado')} sem nenhum chamado aberto.`,
-      probchamado: () => `Das ${us(q('atencao'))} com problema, ${q('probchamado')} com chamado aberto.`,
+      semchamado: () => `${das()}, ${q('semchamado')} sem nenhum chamado aberto.`,
+      probchamado: () => `${das()}, ${q('probchamado')} com chamado aberto.`,
       okchamado: () => `${us(q('okchamado'))} sem alarme no portal, mas com chamado ainda aberto. Confira se já dá para encerrar.`,
       prioritarias: () => `${us(q('prioritarias'))} que a equipe marcou para acompanhar de perto.`,
     }[filtro]();
@@ -52,7 +53,6 @@
   const desdeData = (u) => (u.problema.desde.slice(0, 4) === dados.hoje.slice(0, 4) ? dm(u.problema.desde) : dma(u.problema.desde));
   function desdeFrase(u) {
     if (u.ha === null) return 'O fabricante não informa desde quando.';
-    if (u.problema.desdeNoMinimo) return `Desde ${desdeData(u)} ou antes.`;
     return `${haTexto(u.ha)}${u.ha > 1 ? `, desde ${desdeData(u)}` : ''}.`;
   }
   function quando(momento) {
@@ -123,28 +123,76 @@
         <button type="submit" class="botao cheio">Vincular</button>${botaoEncerrar(c)}</form></li>`).join('')}</ul>` : ''}</details>`;
   }
 
+  // O status que veio do portal e não está na lista entra como opção, para nunca se perder
+  const OUTRO = '__outro__';
+  function campoStatus(atual) {
+    const lista = STATUS.includes(atual) ? STATUS : [atual, ...STATUS];
+    return `<label class="campo"><span>Status</span><select name="status">${lista.map((s) => `<option${s === atual ? ' selected' : ''}>${esc(s)}</option>`).join('')}<option value="${OUTRO}">Outro status…</option></select></label>
+      <label class="campo" data-outro hidden><span>Escreva o status</span><input name="outro" maxlength="120" required disabled autocomplete="off"></label>`;
+  }
+
   function chamadosDaFicha(u) {
     if (!dados.chamadosLigado) return '';
-    const campos = (c) => `<label class="campo"><span>Status</span><input name="status" list="status-chamado" maxlength="120" required value="${esc(c?.status ?? 'Aberto')}"></label>
+    const cancelar = '<button type="button" class="botao" data-cancelar>Cancelar</button>';
+    const campos = (c) => `${campoStatus(c?.status ?? 'Aberto')}
       <label class="campo"><span>Resumo</span><textarea name="resumo" rows="3" maxlength="1000">${esc(c?.resumo ?? '')}</textarea></label>`;
     const itens = u.chamados.map((c) => `<li data-caixa>${tituloChamado(c)}
       <p><b>${esc(c.status)}</b> <span class="suave">Aberto em ${dma(M.diaLocal(c.aberto_em))}. Atualizado ${quando(c.atualizado_em).toLowerCase()}${c.atualizado_por ? ` por ${esc(c.atualizado_por)}` : ''}.</span></p>
       ${c.resumo || c.assunto ? `<p class="resumo">${esc(c.resumo || c.assunto)}</p>` : ''}${c.serial ? `<p class="suave">Série ${esc(c.serial)}</p>` : ''}
       <div class="acoes-chamado">${c.origem === 'ecori' ? '<a class="botao" href="https://chat.mousemate.app/ecori-chamados" target="_blank" rel="noopener noreferrer">Abrir portal da Ecori</a>' : ''}${botaoEncerrar(c)}</div>
-      <details><summary>Atualizar</summary><form data-chamado="${c.id}">${campos(c)}<label class="campo"><span>Usina</span><select name="usina">${opcoesUsina(u.id)}</select></label>
-        <button type="submit" class="botao cheio">Salvar chamado</button></form></details></li>`);
+      <details><summary>Atualizar</summary><form data-chamado="${c.id}"><label class="campo"><span>Número</span><input name="numero" maxlength="40" autocomplete="off" value="${esc(c.numero ?? '')}"${c.numero ? ' required' : ''}></label>${campos(c)}<label class="campo"><span>Usina</span><select name="usina">${opcoesUsina(u.id)}</select></label>
+        <div class="acoes-chamado"><button type="submit" class="botao cheio">Salvar chamado</button>${cancelar}</div></form></details></li>`);
     return `<section class="chamados" data-usina="${u.id}"><h3>Chamados</h3>${!u.problema && u.chamados.length ? '<p class="atraso">Esta usina voltou ao normal. Confira se o chamado já pode ser encerrado.</p>' : ''}
       ${itens.length ? `<ul>${itens.join('')}</ul>` : '<p class="suave">Nenhum chamado aberto para esta usina.</p>'}
       <details data-caixa><summary>+ Registrar chamado</summary><form data-chamado=""><label class="campo"><span>Origem</span><select name="origem">${Object.entries(ORIGENS).map(([k, t]) =>
         `<option value="${k}"${k === (u.fonte === 'solaredge' ? 'solaredge' : 'ecori') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="campo"><span>Número (se já tiver)</span><input name="numero" maxlength="40" autocomplete="off"></label>${campos()}
-        <button type="submit" class="botao cheio">Registrar chamado</button></form></details>
-      <datalist id="status-chamado">${STATUS.map((s) => `<option value="${s}">`).join('')}</datalist></section>`;
+        <div class="acoes-chamado"><button type="submit" class="botao cheio">Registrar chamado</button>${cancelar}</div></form></details></section>`;
+  }
+
+  /* ---------- Rascunhos da ficha (1.10.120) ----------
+     Salvar uma parte redesenha a ficha; o que estava digitado nas outras partes volta para o lugar. */
+  const linhasIguais = (t) => t.replace(/\r\n?/g, '\n');
+  const mudou = (campo) => (campo.options ? [...campo.options].some((o) => o.selected !== o.defaultSelected) : linhasIguais(campo.value) !== linhasIguais(campo.defaultValue));
+  const digitados = (form) => [...form.elements].filter((c) => c.name && mudou(c));
+  const chaveForm = (form) => (form.dataset.anotar ? 'nota' : `chamado ${form.dataset.chamado}`);
+  const formsDaFicha = () => [...document.querySelectorAll('#ficha form')];
+  const podeSairDaFicha = () => IGJanela.sair($('#ficha'), 'Há alterações não salvas nesta usina. Salve, ou clique de novo para sair sem salvar.');
+  function conferirRascunho() {
+    if (formsDaFicha().some((f) => digitados(f).length)) $('#ficha').dataset.alterado = '1';
+    else IGJanela.limpar($('#ficha'));
+  }
+  function mostrarOutro(form, focar) {
+    const caixa = form.querySelector('[data-outro]');
+    if (!caixa) return;
+    const campo = caixa.querySelector('input');
+    caixa.hidden = campo.disabled = form.elements.status.value !== OUTRO;
+    if (focar && !campo.disabled) campo.focus();
+  }
+  function redesenharFicha(id, salvo) {
+    const ficha = $('#ficha'), altura = ficha.scrollTop, ativo = document.activeElement;
+    const antes = formsDaFicha().filter((f) => f !== salvo).map((f) => ({ chave: chaveForm(f), aberto: f.closest('details')?.open,
+      campos: digitados(f).map((c) => [c.name, c.value]), foco: f.contains(ativo) && ativo.name, cursor: ativo?.selectionStart }));
+    abrirFicha(id);
+    for (const { chave, aberto, campos, foco, cursor } of antes) {
+      const form = formsDaFicha().find((f) => chaveForm(f) === chave);
+      if (!form) continue; // chamado encerrado ou levado para outra usina
+      if (aberto) form.closest('details').open = true;
+      for (const [nome, valor] of campos) form.elements[nome].value = valor;
+      mostrarOutro(form);
+      if (!foco) continue;
+      form.elements[foco].focus({ preventScroll: true });
+      if (typeof cursor === 'number') form.elements[foco].setSelectionRange(cursor, cursor);
+    }
+    conferirRascunho();
+    ficha.scrollTop = altura; // continua onde a pessoa estava
   }
 
   async function gravarChamado(funcao, parametros, botao) {
+    const form = botao.closest('form');
     const minha = vez, caixa = botao.closest('[data-caixa]'), naFicha = botao.closest('.chamados')?.dataset.usina;
     botao.disabled = true;
+    if (form) form.inert = true; // nada é digitado no que já está sendo salvo
     let data, error;
     try {
       ({ data, error } = await db.rpc(funcao, parametros));
@@ -154,8 +202,9 @@
       const texto = error.code === '42501' ? 'Sem permissão para alterar.' : error.code === '22023' ? 'Número de chamado inválido. Confira e tente de novo.'
         : error.code === '23505' ? (/já está registrado/.test(error.message) ? `Este${error.message.slice(4)}.` : 'Este número já está registrado em outro chamado.')
           : 'Não foi possível salvar. Confira a internet e tente de novo.';
-      $('#aviso').textContent = texto;
+      IGJanela.aviso(texto, true);
       botao.disabled = false;
+      if (form) form.inert = false;
       caixa.querySelector('.erro')?.remove();
       caixa.insertAdjacentHTML('beforeend', `<p class="erro" role="alert">${esc(texto)}</p>`);
       return;
@@ -164,12 +213,8 @@
     M.ligarChamados(dados, [...dados.chamados.filter((c) => c.id !== salvo.id), salvo]);
     desenhar();
     // a pessoa pode ter fechado a ficha ou passado para outra usina enquanto salvava
-    if (naFicha && $('#ficha').open && $('#ficha .chamados')?.dataset.usina === naFicha) {
-      const altura = $('#ficha').scrollTop;
-      abrirFicha(naFicha);
-      $('#ficha').scrollTop = altura;
-    }
-    $('#aviso').textContent = salvo.aberto ? 'Chamado salvo.' : 'Chamado encerrado.';
+    if (naFicha && $('#ficha').open && $('#ficha .chamados')?.dataset.usina === naFicha) redesenharFicha(naFicha, form);
+    IGJanela.aviso(salvo.aberto ? 'Chamado salvo ✓' : 'Chamado encerrado');
   }
 
   // Encerrar pede dois cliques; o segundo só vale por 5 segundos
@@ -217,8 +262,8 @@
       : '<p class="nota">Nenhuma usina mudou de situação.</p>'}</section>`;
   }
 
-  /* Ordenar a lista de situação (pedido do Iogo, 19/12/2026): clique em "Usina" ou "Desde" no cabeçalho
-     (no celular, pela caixa "Ordenar por"). Clicar de novo inverte; o 3º clique volta ao padrão, por prioridade. */
+  /* Ordenar a lista de situação (pedidos do Iogo, 19 e 29/12/2026): pela caixa "Ordenar por" ou clicando no cabeçalho.
+     Cada clique passa para a próxima ordem da coluna; depois da última, volta ao padrão, por gravidade. */
   const porPrioridade = (a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0) || !!b.zerada - !!a.zerada
     || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome);
   const inicioFalha = (u) => (u.problema && u.ha !== null ? u.ha : null); // dias desde o início; null = sem falha ou sem data
@@ -227,18 +272,27 @@
     if (x === null || y === null) return (x === null) - (y === null) || !!b.problema - !!a.problema || a.nome.localeCompare(b.nome);
     return (recente ? x - y : y - x) || a.nome.localeCompare(b.nome);
   };
+  const primeiro = (...tipos) => (a, b) => tipos.indexOf(tipo(a)) - tipos.indexOf(tipo(b));
+  const semRede = (u) => u.problema?.titulo === 'Sem internet';
   const ORDENS_SIT = {
-    prioridade: ['Prioridade (padrão)', porPrioridade],
+    prioridade: ['Gravidade (padrão)', porPrioridade],
+    rede: ['Sem internet primeiro', (a, b) => primeiro('rede', 'falha', 'ok')(a, b)
+      || (tipo(a) === 'rede' ? semRede(b) - semRede(a) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome) : porPrioridade(a, b))],
+    falha: ['Com falha primeiro', (a, b) => primeiro('falha', 'rede', 'ok')(a, b) || porPrioridade(a, b)],
+    perda: ['Maior perda estimada', (a, b) => (a.perda === null) - (b.perda === null) || (b.perda ?? 0) - (a.perda ?? 0) || porPrioridade(a, b)],
     desde: ['Desde: mais recente', porDesde(true)],
     'desde-antiga': ['Desde: mais antiga', porDesde(false)],
     nome: ['Nome: A a Z', (a, b) => a.nome.localeCompare(b.nome)],
     'nome-za': ['Nome: Z a A', (a, b) => b.nome.localeCompare(a.nome)],
   };
-  function cabecalho(chave, rotulo) {
-    const atual = tela.ordemSit === chave ? (chave === 'nome' ? 'ascending' : 'descending')
-      : tela.ordemSit === (chave === 'nome' ? 'nome-za' : 'desde-antiga') ? (chave === 'nome' ? 'descending' : 'ascending') : null;
-    const seta = !atual ? '↕' : (chave === 'nome') === (atual === 'ascending') ? '↓' : '↑';
-    return `<th${atual ? ` aria-sort="${atual}"` : ''}><button type="button" class="ordenar-col" data-ordenar="${chave}">${rotulo} <span aria-hidden="true">${seta}</span></button></th>`;
+  const COLUNAS = { nome: ['nome', 'nome-za'], situacao: ['rede', 'falha'], desde: ['desde', 'desde-antiga'], perda: ['perda'] };
+  const proximaOrdem = (coluna, atual) => { const c = [...COLUNAS[coluna], 'prioridade']; return c[(c.indexOf(atual) + 1) % c.length]; };
+  const SENTIDO = { nome: 'ascending', 'nome-za': 'descending', desde: 'descending', 'desde-antiga': 'ascending', perda: 'descending', prioridade: 'descending', rede: 'other', falha: 'other' };
+  function cabecalho(chave, rotulo, classe = '') {
+    const ordem = tela.ordemSit;
+    const atual = COLUNAS[chave].includes(ordem) || (chave === 'situacao' && ordem === 'prioridade') ? SENTIDO[ordem] : null;
+    const seta = !atual ? '↕' : ['nome-za', 'desde-antiga'].includes(ordem) ? '↑' : '↓';
+    return `<th${classe ? ` class="${classe}"` : ''}${atual ? ` aria-sort="${atual}"` : ''}><button type="button" class="ordenar-col" data-ordenar="${chave}">${rotulo} <span aria-hidden="true">${seta}</span></button></th>`;
   }
 
   function desenharSituacao(lista) {
@@ -269,11 +323,11 @@
         <dl class="legenda">${partes.map(([t, nome]) => `<div><dt><i style="background:var(--m-${t})"></i>${nome}</dt><dd class="num">${conta(t)}</dd></div>`).join('')}</dl>
         <p class="rodape">${ultima ? `Última leitura: ${quando(ultima).toLowerCase()}. ` : ''}Próxima ${M.proximaLeitura(new Date())}.</p></div>
       <div class="detalhe"><h3>Usinas por cidade</h3><p class="suave">Cada quadrado é uma usina. Clique para abrir.</p>${mapaCidades(lista)}</div></div>
-      <div class="linha-titulo"><div class="grupos-filtro">${botoes.join('')}</div>
+      <div class="linha-titulo"><div class="grupos-filtro">${botoes.join('')}</div></div>
+      <div class="linha-explica"><p class="explica" role="status">${explicarFiltro(filtro, lista, comChamados)}</p>
         <label class="ordenar ordenar-sit"><span>Ordenar por</span><select id="ordem-sit">${Object.entries(ORDENS_SIT).map(([k, [t]]) =>
           `<option value="${k}"${k === tela.ordemSit ? ' selected' : ''}>${t}</option>`).join('')}</select></label></div>
-      <p class="explica" role="status">${explicarFiltro(filtro, lista, comChamados)}</p>
-      <div class="quadro${tela.tudo ? '' : ' curta'}">${linhas.length ? `<table><thead><tr>${cabecalho('nome', 'Usina')}<th>Situação</th>${cabecalho('desde', 'Desde')}<th>Geração por dia</th><th class="dir">Perda estimada</th>
+      <div class="quadro${tela.tudo ? '' : ' curta'}">${linhas.length ? `<table><thead><tr>${cabecalho('nome', 'Usina')}${cabecalho('situacao', 'Situação')}${cabecalho('desde', 'Desde')}<th>Geração por dia</th>${cabecalho('perda', 'Perda estimada', 'dir')}
         <th aria-label="Abrir"></th></tr></thead><tbody>${linhas.map(linhaSituacao).join('')}</tbody></table>${!tela.tudo && linhas.length > NO_CELULAR
     ? `<button type="button" class="mostrar-mais" data-tudo>Mostrar mais ${linhas.length - NO_CELULAR}</button>` : ''}` : vazio}</div>
       ${quadroVincular()}${mudancasRecentes(lista)}`;
@@ -358,9 +412,9 @@
     const outros = u.avisos.filter((a) => a.titulo !== p?.titulo);
     const perda = u.perda !== null ? (u.perda >= 0.5 ? [`${n(u.perda, 1)} kWh`, 'por dia'] : ['Quase nada', 'por dia'])
       : !p ? (u.zerada ? ['Não calculada', 'normal no portal'] : ['Nenhuma', 'tudo certo']) : ['Sem dados', tipo(u) === 'rede' ? 'sem internet' : 'aguardando leitura'];
-    $('#ficha').innerHTML = `<div class="barra-ficha"><p class="suave num">${pos + 1} de ${fila.length}</p>${vizinha(-1, 'Usina anterior', 'volta')}${vizinha(1, 'Próxima usina', 'seta')}
-        <button type="button" class="quadrado" aria-label="Fechar" title="Fechar" data-fechar autofocus>${icone('fechar')}</button></div>
-      <h2 id="ficha-nome">${esc(u.nome)}</h2><p class="suave">${esc(u.cidade)}. ${FABRICANTES[u.fonte]}, ${n(u.kwp, 1)} kWp${u.ecus.length ? `. ECU ${esc(u.ecus.join(', '))}` : ''}.</p>
+    $('#ficha').innerHTML = `<div class="barra-ficha"><p><b title="${esc(u.nome)}">${esc(u.nome)}</b><span class="suave num">${pos + 1} de ${fila.length}</span></p>${vizinha(-1, 'Usina anterior', 'volta')}${vizinha(1, 'Próxima usina', 'seta')}
+        <button type="button" class="quadrado" aria-label="Fechar" title="Fechar" data-fechar>${icone('fechar')}</button></div>
+      <h2 id="ficha-nome" tabindex="-1" autofocus>${esc(u.nome)}</h2><p class="suave">${esc(u.cidade)}. ${FABRICANTES[u.fonte]}, ${n(u.kwp, 1)} kWp${u.ecus.length ? `. ECU ${esc(u.ecus.join(', '))}` : ''}.</p>
       <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${esc(tituloEstado(u))}</b>${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : `Nenhuma falha aberta na última leitura.${u.zerada ? ` ${textoZerada(u.zerada)}.` : ''}`}
         ${outros.length ? `<ul>${outros.map((a) => `<li>${esc(a.titulo)} (${esc(a.curto.toLowerCase())}), desde ${dma(a.desde)}</li>`).join('')}</ul>` : ''}</div></div>
       ${u.pistas.length ? `<section class="pistas"><h3>O que os dados mostram</h3><ul>${u.pistas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
@@ -377,6 +431,7 @@
         <button type="button" class="botao" data-copiar><span class="copia-icone" aria-hidden="true"><svg class="clipe" viewBox="0 0 20 20"><rect x="6.5" y="6.5" width="10" height="10" rx="2.5"/>
         <path d="M13.5 6.5V5a1.5 1.5 0 0 0-1.5-1.5H5A1.5 1.5 0 0 0 3.5 5v7A1.5 1.5 0 0 0 5 13.5h1.5"/></svg><svg class="certo" viewBox="0 0 20 20"><path d="M4.5 10.5l3.5 3.5 7.5-8"/></svg></span>
         <span>Copiar mensagem</span></button></div></section>` : ''}`;
+    IGJanela.limpar($('#ficha'));
     if (!$('#ficha').open) $('#ficha').showModal();
     $('#ficha').scrollTop = 0;
     if (validos.length) desenharColunas($('#grafico-usina'), u.dias.map((valor, d) => ({ rotulo: dm(dados.datas[d]), valor, esperado: u.esperado[d], ruim: eRuim(u, d) })));
@@ -389,11 +444,12 @@
         <p class="suave">${u.prioritaria ? 'Cada mudança desta usina vai por e-mail, depois de cada leitura.' : 'Marque para receber um e-mail a cada mudança, como numa usina recém-instalada.'}</p></div>
         <button type="button" class="botao${u.prioritaria ? ' cheio' : ''}" data-prioritaria="${u.id}" aria-pressed="${u.prioritaria}">${icone('estrela')}${u.prioritaria ? 'Prioritária' : 'Marcar como prioritária'}</button></div>
       <form class="anotar" data-anotar="${u.id}"><label for="nota-texto"><b>Anotação da equipe</b> <span class="suave">(o que já se sabe, visita marcada, peça trocada)</span></label>
-        <textarea id="nota-texto" maxlength="500" rows="2">${esc(u.nota ?? '')}</textarea>
+        <textarea id="nota-texto" name="texto" maxlength="500" rows="2">${esc(u.nota ?? '')}</textarea>
         <div><button type="submit" class="botao">Salvar anotação</button><small class="suave">${u.nota ? autor : 'Aparece no e-mail junto com o aviso.'}</small></div></form></section>`;
   }
 
-  async function gravar(funcao, parametros, u, mudar) {
+  async function gravar(funcao, parametros, u, mudar, form) {
+    if (form) form.inert = true;
     let error;
     try {
       ({ error } = await db.rpc(funcao, parametros));
@@ -404,7 +460,8 @@
     const mesma = $('#ficha').open && $('#ficha [data-prioritaria]')?.dataset.prioritaria === String(u.id);
     if (error) {
       const texto = error.code === '42501' ? 'Sem permissão para alterar.' : 'Não foi possível salvar. Confira a internet e tente de novo.';
-      $('#aviso').textContent = texto;
+      IGJanela.aviso(texto, true);
+      if (form) form.inert = false;
       if (!mesma) return;
       const caixa = $('#ficha .acompanha');
       caixa.querySelectorAll('[disabled]').forEach((b) => { b.disabled = false; });
@@ -414,12 +471,8 @@
     }
     Object.assign(u, mudar);
     desenhar(); // revisão M1: a estrela aparece nas abas Situação e Geração
-    if (mesma) {
-      const altura = $('#ficha').scrollTop;
-      abrirFicha(u.id);
-      $('#ficha').scrollTop = altura; // continua onde a pessoa estava
-    }
-    $('#aviso').textContent = 'Salvo.';
+    if (mesma) redesenharFicha(u.id, form);
+    IGJanela.aviso('Salvo ✓');
   }
 
   async function copiar(botao) {
@@ -432,7 +485,7 @@
       getSelection().selectAllChildren($('#texto-cliente'));
       rotulo.textContent = 'Texto selecionado: use Ctrl+C';
     }
-    $('#aviso').textContent = rotulo.textContent;
+    IGJanela.aviso(rotulo.textContent);
     setTimeout(() => { delete botao.dataset.feito; rotulo.textContent = 'Copiar mensagem'; }, 2200);
   }
 
@@ -480,12 +533,23 @@
       desenharGeracao(visiveis());
       $('#ordem').focus();
     } else if (e.target.closest('#filtros')) desenhar();
+    else if (e.target.closest('#ficha')) conferirRascunho();
   });
+  document.addEventListener('change', (e) => {
+    if (!e.target.closest('#ficha form')) return;
+    if (e.target.name === 'status') mostrarOutro(e.target.form, true);
+    conferirRascunho();
+  });
+  // Arrastar para copiar o nome ou a cidade termina num clique na linha: não é para abrir a ficha
+  function selecionando(linha, e) {
+    const s = getSelection();
+    return !e.target.closest('button') && !!s.toString().trim() && s.containsNode(linha, true);
+  }
   document.addEventListener('click', (e) => {
     const perto = (seletor) => e.target.closest(seletor);
     if (perto('[data-ordenar]')) {
-      const chave = perto('[data-ordenar]').dataset.ordenar, inverso = chave === 'nome' ? 'nome-za' : 'desde-antiga';
-      tela.ordemSit = tela.ordemSit === chave ? inverso : tela.ordemSit === inverso ? 'prioridade' : chave; // revisão M1: 3º clique volta ao padrão
+      const chave = perto('[data-ordenar]').dataset.ordenar;
+      tela.ordemSit = proximaOrdem(chave, tela.ordemSit);
       desenharSituacao(visiveis());
       $(`[data-ordenar=${chave}]`).focus();
     } else if (perto('[data-filtro]')) {
@@ -501,8 +565,22 @@
       const aberto = $('.lateral').classList.toggle('buscando');
       $('#abrir-filtros').setAttribute('aria-expanded', aberto);
       if (aberto) $('#busca').focus();
-    } else if (perto('[data-id]')) abrirFicha(perto('[data-id]').dataset.id);
-    else if (perto('[data-vai]')) abrirFicha(perto('[data-vai]').dataset.vai);
+    } else if (perto('[data-id]')) {
+      if (!selecionando(perto('[data-id]'), e)) abrirFicha(perto('[data-id]').dataset.id);
+    } else if (perto('[data-vai]')) {
+      if (!podeSairDaFicha()) return;
+      const rotulo = perto('[data-vai]').getAttribute('aria-label');
+      abrirFicha(perto('[data-vai]').dataset.vai);
+      $(`#ficha [aria-label="${rotulo}"]:enabled`)?.focus(); // dá para seguir de usina em usina pelo teclado
+    } else if (perto('[data-cancelar]')) {
+      const form = perto('form'), caixa = form.closest('details');
+      form.reset();
+      mostrarOutro(form);
+      caixa.querySelector('.erro')?.remove();
+      caixa.open = false;
+      caixa.querySelector('summary').focus();
+      conferirRascunho();
+    }
     else if (perto('[data-copiar]')) copiar(perto('[data-copiar]'));
     else if (perto('[data-prioritaria]')) {
       const botao = perto('[data-prioritaria]');
@@ -517,7 +595,7 @@
       desenharSituacao(visiveis());
       $('.vincular>summary').focus();
     } else if (perto('[role=tab]')) trocarAba(perto('[role=tab]'));
-    else if (perto('[data-fechar]') || e.target.id === 'ficha') $('#ficha').close();
+    else if (perto('[data-fechar]')) { if (podeSairDaFicha()) $('#ficha').close(); }
     else if (perto('[data-limpar]')) {
       $('#busca').value = '';
       $('#cidade').value = '';
@@ -531,9 +609,13 @@
     if (chamado) {
       e.preventDefault();
       const v = Object.fromEntries(new FormData(chamado)), botao = chamado.querySelector('[type=submit]');
+      const status = v.status === OUTRO ? v.outro : v.status;
       if (chamado.dataset.vincular) gravarChamado('monit_vincular_chamado', { p_chamado: Number(chamado.dataset.vincular), p_usina: Number(v.usina) }, botao);
-      else if (chamado.dataset.chamado) gravarChamado('monit_salvar_chamado', { p_id: Number(chamado.dataset.chamado), p_usina: Number(v.usina), p_status: v.status, p_resumo: v.resumo }, botao);
-      else gravarChamado('monit_salvar_chamado', { p_usina: Number(chamado.closest('.chamados').dataset.usina), p_origem: v.origem, p_numero: v.numero, p_status: v.status, p_resumo: v.resumo }, botao);
+      else if (chamado.dataset.chamado) {
+        const numero = mudou(chamado.elements.numero) ? { p_numero: v.numero } : {}; // sem mexer, o número do portal fica como está
+        gravarChamado('monit_salvar_chamado', { p_id: Number(chamado.dataset.chamado), p_usina: Number(v.usina), p_status: status, p_resumo: v.resumo, ...numero }, botao);
+      }
+      else gravarChamado('monit_salvar_chamado', { p_usina: Number(chamado.closest('.chamados').dataset.usina), p_origem: v.origem, p_numero: v.numero, p_status: status, p_resumo: v.resumo }, botao);
       return;
     }
     const form = e.target.closest('[data-anotar]');
@@ -543,7 +625,7 @@
     const texto = form.querySelector('textarea').value.trim();
     form.querySelector('[type=submit]').disabled = true;
     gravar('monit_anotar', { p_usina: u.id, p_texto: texto }, u,
-      { nota: texto || null, notaPor: texto ? pessoa?.email ?? null : null, notaEm: texto ? new Date().toISOString() : null });
+      { nota: texto || null, notaPor: texto ? pessoa?.email ?? null : null, notaEm: texto ? new Date().toISOString() : null }, form);
   });
   $('.abas').addEventListener('keydown', (e) => {
     const passo = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -572,7 +654,7 @@
     const id = /^#usina-(\d+)$/.exec(location.hash)?.[1];
     if (!id || !dados) return;
     history.replaceState(null, '', location.pathname);
-    abrirFicha(id);
+    if (podeSairDaFicha()) abrirFicha(id);
   }
   window.addEventListener('hashchange', abrirDoLink);
 

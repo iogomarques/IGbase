@@ -898,7 +898,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.119#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.120#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1354,7 +1354,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.119#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.120#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -5364,9 +5364,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.119';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.119-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.120';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.120-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.120: As janelas seguem a mesma regra em todo o IG Base: com algo digitado, Esc avisa antes de fechar. No Solar Monitoring, a ficha não fecha mais ao clicar na margem, guarda o que você digitou nas outras partes, mostra Salvo ✓, deixa corrigir o número do chamado, e a lista pode ser ordenada por gravidade, sem internet, com falha ou maior perda.",
   "1.10.119: Solar Monitoring: botões da aba Situação mais claros. Agora cada linha responde a uma pergunta (como a usina está e se tem chamado aberto), as contas fecham e uma frase explica a lista. Usina normal no portal do fabricante com 0 kWh nas últimas leituras fica em Normais, com essa observação.",
   "1.10.118: Solar Monitoring: controle dos chamados de garantia para toda a equipe. A aba Situação separa as usinas sem chamado e com chamado aberto; na ficha dá para registrar, atualizar e encerrar chamados da Ecori, SolarEdge, APsystems ou internos. Os e-mails dos fabricantes atualizam os chamados sozinhos.",
   "1.10.117: Solar Monitoring: na lista de usinas, clique em \"Usina\" para ordenar pelo nome (A a Z, clique de novo para Z a A) ou em \"Desde\" para ver primeiro a falha mais recente (de novo, a mais antiga; o 3º clique volta à ordem padrão); no celular, pela caixa \"Ordenar por\".",
@@ -5451,7 +5452,7 @@ function igbMostrarChangelog(){
     if(wrap.parentNode) wrap.parentNode.removeChild(wrap);
   }
   function onKey(e){ if(e.key === 'Escape') fechar(); }
-  wrap.addEventListener('click', function(e){ if(e.target === wrap) fechar(); });
+  wrap.addEventListener('click', function(e){ if(IGJanela.clicouFora(wrap,e)) fechar(); });
   document.addEventListener('keydown', onKey);
   document.body.appendChild(wrap);
   var ok = document.getElementById('igb-cl-ok');

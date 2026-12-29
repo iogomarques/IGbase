@@ -138,3 +138,7 @@ input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),
 
 /* 1.10.75: foco visível do teclado em links e botões que não tinham um próprio. */
 a:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid #3f8f4a;outline-offset:2px}
+
+/* 1.10.120: aviso no rodapé, igual em todos os módulos (IGJanela.aviso, em shared/account.js). */
+.ig-aviso{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);width:max-content;max-width:min(92vw,520px);padding:12px 18px;border-radius:12px;background:#1f5136;color:#fff;font:600 15px/22px "Segoe UI",system-ui,sans-serif;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.22);z-index:100000;pointer-events:none}
+.ig-aviso.erro{background:#8f2d1f}

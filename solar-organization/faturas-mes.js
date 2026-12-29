@@ -390,7 +390,7 @@ window.FaturasMesCriar = function(A){
   function travarFechar(sim){
     var raiz = document.getElementById('modal-root'); if(!raiz) return;
     var fundo = raiz.querySelector('.modal-overlay');
-    if(fundo){ if(sim){ fundo.dataset.fmTravado = '1'; fundo.removeAttribute('data-action'); } else if(fundo.dataset.fmTravado){ delete fundo.dataset.fmTravado; fundo.setAttribute('data-action', 'close-modal-bg'); } }
+    if(fundo){ if(sim){ fundo.dataset.fmTravado = '1'; fundo.removeAttribute('data-action'); } else if(fundo.dataset.fmTravado){ delete fundo.dataset.fmTravado; delete fundo.dataset.alterado; fundo.setAttribute('data-action', 'close-modal-bg'); } }
     raiz.querySelectorAll('[data-action="close-modal"]').forEach(function(b){ b.disabled = sim; });
   }
   function redesenharFundo(){ var el = document.getElementById('tab-content'); if(state.activeTab === 'mes' && el) render(el); renderTabs(); }

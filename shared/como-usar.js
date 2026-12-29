@@ -118,7 +118,7 @@
     'O dossiê não leva as anotações internas nem o ressarcimento: é o documento que vai para a marca.']}]},
   {id:'monitoring',nome:'Solar Monitoring',link:'/solar-monitoring/',intro:'Mostra num só painel a situação e a geração das usinas dos clientes (APsystems e SolarEdge). Só lê: nunca comanda equipamentos. Em teste; só aparece para quem foi liberado.',grupos:[
    {titulo:'As abas',passos:[
-    ['Situação','As usinas com problema vêm primeiro: sem internet e falha. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],
+    ['Situação','As usinas com problema vêm primeiro. Para mudar a ordem, use "Ordenar por" (gravidade, sem internet, com falha, maior perda, desde quando, nome) ou clique no título da coluna. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],
     ['Geração','A geração dos últimos dias de cada usina, comparada com o esperado para o tamanho dela na mesma cidade.'],
     ['Avisos','Só para o administrador: quem recebe por e-mail o resumo do que mudou (todo dia às 11h30) e o aviso das usinas prioritárias.']]},
    {titulo:'Bom saber',dicas:[
@@ -126,6 +126,7 @@
     'O "esperado" é uma estimativa: a mediana das usinas normais da mesma cidade, pelo tamanho.',
     'Usina prioritária (recém-instalada, por exemplo): na ficha, "Marcar como prioritária". Quando ela muda, chega um e-mail 20 minutos depois da leitura (8h, 11h, 14h e 17h).',
     'A anotação da equipe, na ficha, vai junto no e-mail.',
+    'Se você digitou algo na ficha e não salvou, ela avisa antes de fechar ou de passar para outra usina.',
     'O link do e-mail abre direto a ficha da usina, mesmo depois de entrar na conta.',
     'Quem pode ver o Solar Monitoring é marcado pelo administrador em Configurações → Acessos da IG Solar.']}]},
   {id:'empresas',nome:'Empresas',link:'/empresas/',intro:'Cadastro da empresa que aparece nos documentos do Solar Organization, do Solar Budget e no relatório do cliente do Solar Distribution.',grupos:[
@@ -143,7 +144,7 @@
  const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  function body(g){return '<p class="help-intro">'+esc(g.intro)+'</p>'+g.grupos.map(gr=>'<section class="help-group"><h3>'+esc(gr.titulo)+'</h3>'+(gr.passos?'<ol class="help-steps">'+gr.passos.map(([t,d])=>'<li><strong>'+esc(t)+'</strong><span>'+esc(d)+'</span></li>').join('')+'</ol>':'<ul class="help-tips">'+gr.dicas.map(d=>'<li>'+esc(d)+'</li>').join('')+'</ul>')+'</section>').join('')+(location.pathname.replace(/index\.html$/,'')===g.link?'':'<div class="cfg-actions"><a class="ig-settings-button" href="'+g.link+'">Abrir o '+esc(g.nome)+'</a></div>');}
  function open(area){let d=document.getElementById('ig-help');if(!d){d=document.createElement('dialog');d.id='ig-help';d.className='ig-settings ig-help';d.setAttribute('aria-labelledby','ig-help-title');document.body.append(d);
-   d.addEventListener('click',e=>{const t=e.target.closest('[data-help-tab]');if(t){show(t.dataset.helpTab);return;}if(e.target.closest('.ig-settings-close')){d.close();return;}if(e.target===d){const r=d.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)d.close();}});}
+   d.addEventListener('click',e=>{const t=e.target.closest('[data-help-tab]');if(t){show(t.dataset.helpTab);return;}if(e.target.closest('.ig-settings-close')){d.close();return;}if(IGJanela.clicouFora(d,e))d.close();});}
   d.innerHTML='<button type="button" class="ig-settings-close" aria-label="Fechar o Como usar">×</button><h2 class="cfg-modal-title" id="ig-help-title">Como usar</h2><div class="help-tabs" role="tablist" aria-label="Sistemas">'+GUIDES.map(g=>'<button type="button" role="tab" data-help-tab="'+g.id+'">'+esc(g.nome)+'</button>').join('')+'</div><div class="help-body" role="tabpanel"></div>';
   function show(id){const g=GUIDES.find(x=>x.id===id)||GUIDES[0];d.querySelectorAll('[data-help-tab]').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.helpTab===g.id)));const b=d.querySelector('.help-body');b.innerHTML=body(g);b.scrollTop=0;}
   show(area||byPath(location.pathname));if(!d.open)d.showModal();d.querySelector('[aria-selected=true]')?.focus();}
