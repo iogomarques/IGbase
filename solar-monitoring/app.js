@@ -139,7 +139,7 @@
     const itens = u.chamados.map((c) => `<li data-caixa>${tituloChamado(c)}
       <p><b>${esc(c.status)}</b> <span class="suave">Aberto em ${dma(M.diaLocal(c.aberto_em))}. Atualizado ${quando(c.atualizado_em).toLowerCase()}${c.atualizado_por ? ` por ${esc(c.atualizado_por)}` : ''}.</span></p>
       ${c.resumo || c.assunto ? `<p class="resumo">${esc(c.resumo || c.assunto)}</p>` : ''}${c.serial ? `<p class="suave">Série ${esc(c.serial)}</p>` : ''}
-      <div class="acoes-chamado">${c.origem === 'ecori' ? '<a class="botao" href="https://chat.mousemate.app/ecori-chamados" target="_blank" rel="noopener noreferrer">Abrir portal da Ecori</a>' : ''}${botaoEncerrar(c)}</div>
+      <div class="acoes-chamado">${c.origem === 'ecori' ? '<a class="botao" href="https://chat.mousemate.app/ecori-chamados" target="_blank" rel="noopener noreferrer">Abrir portal da Ecori</a>' : ''}<a class="botao" href="/solar-replacement/#chamado-${c.id}">Abrir no Replacement</a>${botaoEncerrar(c)}</div>
       <details><summary>Atualizar</summary><form data-chamado="${c.id}"><label class="campo"><span>Número</span><input name="numero" maxlength="40" autocomplete="off" value="${esc(c.numero ?? '')}"${c.numero ? ' required' : ''}></label>${campos(c)}<label class="campo"><span>Usina</span><select name="usina">${opcoesUsina(u.id)}</select></label>
         <div class="acoes-chamado"><button type="submit" class="botao cheio">Salvar chamado</button>${cancelar}</div></form></details></li>`);
     return `<section class="chamados" data-usina="${u.id}"><h3>Chamados</h3>${!u.problema && u.chamados.length ? '<p class="atraso">Esta usina voltou ao normal. Confira se o chamado já pode ser encerrado.</p>' : ''}
@@ -147,7 +147,8 @@
       <details data-caixa><summary>+ Registrar chamado</summary><form data-chamado=""><label class="campo"><span>Origem</span><select name="origem">${Object.entries(ORIGENS).map(([k, t]) =>
         `<option value="${k}"${k === (u.fonte === 'solaredge' ? 'solaredge' : 'ecori') ? ' selected' : ''}>${t}</option>`).join('')}</select></label>
         <label class="campo"><span>Número (se já tiver)</span><input name="numero" maxlength="40" autocomplete="off"></label>${campos()}
-        <div class="acoes-chamado"><button type="submit" class="botao cheio">Registrar chamado</button>${cancelar}</div></form></details></section>`;
+        <div class="acoes-chamado"><button type="submit" class="botao cheio">Registrar chamado</button>${cancelar}</div></form></details>
+      <p class="garantia"><a href="/solar-replacement/#nova-usina-${u.id}">Abrir garantia/troca no Replacement</a></p></section>`;
   }
 
   /* ---------- Rascunhos da ficha (1.10.120) ----------
@@ -609,6 +610,7 @@
       desenharSituacao(visiveis());
       $('.vincular>summary').focus();
     } else if (perto('[role=tab]')) trocarAba(perto('[role=tab]'));
+    else if (perto('#ficha a[data-ig-href^="/solar-replacement/"]')) { if (!podeSairDaFicha()) e.preventDefault(); } // 1.10.122: sai da página (shared/navegacao.js guarda o endereço em data-ig-href)
     else if (perto('[data-fechar]')) { if (podeSairDaFicha()) $('#ficha').close(); }
     else if (perto('[data-limpar]')) {
       $('#busca').value = '';

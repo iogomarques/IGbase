@@ -99,29 +99,32 @@
     'Regra da Equatorial: toda unidade do rateio recebe no mínimo 1%, sempre em números inteiros que fecham 100%. A alteração vale a partir do ciclo seguinte ao pedido (peça com cerca de 30 dias de antecedência).',
     'Se faltar um passo, o relatório, o histórico e os formulários não saem: ao clicar, o site leva você ao que falta (a geração, uma ligação, o consumo ou o ajuste de 100%; para os formulários, também o contato da usina), destacado em laranja. No lançamento, "Aplicar" também para se faltar o nome do cliente novo, a geração de uma usina ou a usina de uma unidade.',
     'Tudo o que você muda (ajustes, dados, consumo previsto, ligações) recalcula o rateio na hora e é salvo sozinho na sua conta logo depois. O botão "Salvar agora" aparece enquanto há alteração esperando para ir à conta e salva na hora; se a internet cair, as mudanças ficam guardadas neste navegador e a barra fica amarela.']}]},
-  {id:'replacement',nome:'Solar Replacement',link:'/solar-replacement/',intro:'Acompanha as garantias: o chamado de cada equipamento com defeito, o backup instalado no lugar, a peça no depósito, a troca final e o ressarcimento da geração perdida. Em teste.',grupos:[
+  {id:'replacement',nome:'Solar Replacement',link:'/solar-replacement/',intro:'Acompanha as garantias: o chamado de cada equipamento com defeito, as visitas, o backup instalado no lugar, a peça no depósito, a troca final e o ressarcimento da geração perdida. Usa as mesmas usinas e os mesmos chamados do Solar Monitoring, para a equipe toda. Em teste.',grupos:[
    {titulo:'Uma vez: preparar',passos:[
     ['Modelos','Em Ajustes, confira os modelos de microinversor (potência e número de entradas). Use "+ Modelo" para incluir outro.'],
-    ['Usinas','Na aba Usinas, clique em "+ Nova usina": ID no monitoramento, nome, cliente, marca, kWp, fator de geração (kWh/kWp/dia) e tarifa (R$/kWh). O fator e a tarifa entram no cálculo do ressarcimento.'],
-    ['Estoque de backup','Em "Estoque de backup", cadastre com "+ Novo backup" os equipamentos reserva que podem ser instalados enquanto a garantia anda.'],
+    ['Usinas','As usinas do Solar Monitoring já aparecem prontas. Na aba Usinas, preencha o fator de geração (kWh/kWp/dia) e a tarifa (R$/kWh), que entram no cálculo do ressarcimento. Para uma usina que não está no monitoramento, use "+ Usina fora do monitoramento".'],
+    ['Estoque de backup','Em "Estoque de backup", cadastre os equipamentos reserva que podem ser instalados enquanto a garantia anda.'],
     ['Planilha antiga','Já controla garantias numa planilha? Em Ajustes, "Importar planilha de garantias" (XLSX ou CSV) cria os chamados e as usinas que faltarem. Baixe o modelo para ver as colunas; o site mostra o resumo antes de gravar.']]},
    {titulo:'Cada defeito: o chamado',passos:[
-    ['Abra o chamado','Clique em "+ Novo chamado", escolha a usina, informe o serial com defeito (12 a 15 dígitos), o modelo e a potência afetada (equipamento inteiro ou uma entrada).'],
-    ['Visita e testes','Marque o checklist da visita, a perda de geração confirmada e anexe as fotos.'],
-    ['Fabricante','Informe o número do caso aberto no fabricante e a data em que ele foi aberto. "Dossiê PDF para o fabricante" gera o documento com equipamento, usina, testes, datas e fotos.'],
+    ['Abra o chamado','Clique em "+ Novo chamado" e escolha a usina. Se a APsystems apontou microinversores com problema, um clique preenche o serial. O chamado aparece também no Solar Monitoring. A mesma usina pode ter vários chamados.'],
+    ['Fabricante','Informe o número do caso. O status e o que o fabricante diz chegam pelos e-mails dele. "Dossiê PDF para o fabricante" gera o documento com equipamento, usina, testes, datas e fotos.'],
+    ['Visitas','Registre cada ida à usina em "+ Registrar visita": data, quem foi e o que foi feito. Na aba Usinas fica a linha do tempo com todas as visitas.'],
+    ['Testes e fotos','Marque o checklist, a perda de geração confirmada e anexe as fotos.'],
     ['Backup','Se instalar um backup, escolha-o do estoque: ele fica "em uso" naquela usina e a contagem dos dias parados para ali.'],
-    ['Depósito e troca','Registre a peça no depósito (garantia ou sucata) e imprima a etiqueta com QR do serial (folha A4 adesiva 3 × 8; dá para começar numa etiqueta já usada). Quando chegar a nova, conclua a troca: o backup volta ao estoque e o serial novo fica ativo na usina.']]},
+    ['Depósito e troca','Registre a peça no depósito (garantia ou sucata) e imprima a etiqueta com QR do serial (folha A4 adesiva 3 × 8; dá para começar numa etiqueta já usada). Quando chegar a nova, conclua a troca: o backup volta ao estoque, o serial novo fica ativo na usina e o chamado é encerrado também no Solar Monitoring.']]},
    {titulo:'Bom saber',dicas:[
+    'Quem pode usar é quem pode ver o Solar Monitoring: o administrador libera em Configurações → Acessos da IG Solar.',
     'O chamado anda sozinho pelas etapas conforme você preenche: visita e testes, aguardando o fabricante, backup instalado, peça no depósito e troca concluída.',
-    'Ressarcimento: perda por dia (potência afetada × fator) × dias parados além da carência (30 dias por padrão) × tarifa. Os dias contam da abertura até o backup; sem backup, até a troca. Dá para mudar em Ajustes.',
-    'Tudo grava sozinho na sua conta cerca de 1 segundo depois de cada mudança.',
-    'O dossiê não leva as anotações internas nem o ressarcimento: é o documento que vai para a marca.']}]},
+    'Ressarcimento: perda por dia (potência afetada × fator) × dias parados além da carência (30 dias por padrão) × tarifa. Os dias contam da abertura até o backup; sem backup, até a troca. Registrar visitas não muda essa conta.',
+    'Tudo grava sozinho cerca de 1 segundo depois de cada mudança. Se outra pessoa mudar o mesmo campo ao mesmo tempo, o site mostra os dois valores e você escolhe. "Recarregar" busca o que a equipe mudou.',
+    'As anotações internas só aparecem no Replacement. O dossiê não leva anotações, visitas nem o ressarcimento: é o documento que vai para a marca.']}]},
   {id:'monitoring',nome:'Solar Monitoring',link:'/solar-monitoring/',intro:'Mostra num só painel a situação e a geração das usinas dos clientes (APsystems e SolarEdge). Só lê: nunca comanda equipamentos. Em teste; só aparece para quem foi liberado.',grupos:[
    {titulo:'As abas',passos:[
     ['Situação','As usinas com problema vêm primeiro. Para mudar a ordem, use "Ordenar por" (gravidade, sem internet, com falha, maior perda, desde quando, nome) ou clique no título da coluna. Clique numa usina para ver a ficha, o que fazer e a mensagem pronta para o cliente.'],
     ['Geração','A geração dos últimos dias de cada usina, comparada com o esperado para o tamanho dela na mesma cidade.'],
     ['Avisos','Só para o administrador: quem recebe por e-mail o resumo do que mudou (todo dia às 11h30) e o aviso das usinas prioritárias.']]},
    {titulo:'Bom saber',dicas:[
+    'Na ficha da usina, cada chamado tem o botão "Abrir no Replacement" (visitas, fotos, backup e troca), e "Abrir garantia/troca no Replacement" começa um chamado novo para ela.',
     'Usina sem internet mostra zero por falta de dados, não por geração zero.',
     'O "esperado" é uma estimativa: a mediana das usinas normais da mesma cidade, pelo tamanho.',
     'Usina prioritária (recém-instalada, por exemplo): na ficha, "Marcar como prioritária". Quando ela muda, chega um e-mail 20 minutos depois da leitura (8h, 11h, 14h e 17h).',

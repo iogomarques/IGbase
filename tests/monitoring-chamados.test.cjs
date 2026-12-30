@@ -123,3 +123,12 @@ test('1.10.120: só conta como alterado o que está diferente do que foi carrega
   assert.equal(mudou(opcoes(0)), false);
   assert.equal(digitados({ elements: [opcoes(1), { name: '', value: 'x', defaultValue: '' }] }).length, 1, 'botões não contam');
 });
+
+test('1.10.122: a ficha leva ao Solar Replacement, sem perder o que foi digitado', () => {
+  const d = montar([chamado(1, 1), chamado(2, 1)]);
+  const { chamadosDaFicha } = tela(d);
+  const html = chamadosDaFicha(d.usinas[0]);
+  for (const id of [1, 2]) assert.ok(html.includes(`<a class="botao" href="/solar-replacement/#chamado-${id}">Abrir no Replacement</a>`));
+  for (const u of d.usinas.slice(0, 2)) assert.ok(chamadosDaFicha(u).includes(`<a href="/solar-replacement/#nova-usina-${u.id}">Abrir garantia/troca no Replacement</a>`));
+  assert.match(app, /a\[data-ig-href\^="\/solar-replacement\/"\]'\)\) \{ if \(!podeSairDaFicha\(\)\) e\.preventDefault\(\); \}/);
+});

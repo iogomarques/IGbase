@@ -92,3 +92,29 @@
 /* 1.10.105: etiquetas e importação */
 .g-etiqueta{align-items:flex-end;flex-wrap:wrap}.g-pos{display:flex;flex-direction:column;gap:4px;font-size:13px;max-width:180px}.g-pos input{width:90px}
 .g-import{margin-top:12px;padding:12px 14px;border:1px solid var(--ig-border,#dde5da);border-radius:12px;background:#f7faf6}.g-import ul{margin:6px 0 0 18px;font-size:13px}
+/* 1.10.122: base da equipe (chamados e usinas do Solar Monitoring), fabricante, visitas e sugestão de serial. */
+.replacement-page .link{border:0;background:none;padding:0;min-height:0;color:var(--green);font:inherit;font-weight:600;text-decoration:underline;cursor:pointer;text-align:left}
+#recarregar{font-size:12px}
+#recado p{margin:0 0 12px}#recado p:last-of-type:has(+[hidden]){margin:0}
+.g-page textarea{width:100%;font:inherit;padding:9px 10px;border:1px solid var(--border);border-radius:10px;resize:vertical;background:#fff}
+.g-page .panel{overflow-wrap:anywhere}
+.g-page a.button{text-decoration:none;border:1px solid var(--border);background:#fff}
+.replacement-page .section-title>div{display:block}.replacement-page .section-title>div .hint{margin:4px 0 0}
+.g-problema{border:1px solid #e0a39a;background:#fdf3f1;border-radius:12px}
+div.g-problema:not(.panel){padding:10px 14px;margin:10px 0}
+.g-problema p{margin:0 0 8px}
+.g-sugestoes{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.g-sugestoes .hint{flex-basis:100%;max-width:none;margin:0}
+.g-sugestoes button{display:grid;gap:2px;text-align:left;min-height:44px;max-width:100%;padding:6px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
+.g-sugestoes button:hover{border-color:var(--green)}
+.g-fixo{display:grid;gap:6px;align-content:start;font-size:13px}.g-fixo span{color:var(--muted)}.g-fixo strong{font-size:14px}
+.g-resumo{white-space:pre-line;max-height:220px;overflow:auto;margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#f7faf6}
+.g-page details>summary{cursor:pointer;color:var(--green);font-weight:600;padding:10px 0}
+.g-page details.g-form[open]{padding:0 14px 14px;border:1px solid #9cc7a1;border-radius:12px;background:#f3f9f1}
+.g-emails,.g-visitas,.g-lista{list-style:none;margin:0;padding:0}
+.g-emails li,.g-visitas li,.g-lista li{padding:10px 0;border-top:1px solid var(--border)}
+.g-emails li:first-child,.g-visitas li:first-child,.g-lista li:first-child{border-top:0}
+.g-emails .tiny{display:block}.g-emails p,.g-visitas p{margin:4px 0 0;white-space:pre-line}
+.g-visitas li{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.g-visitas li>div{min-width:0}.g-visitas li>button{flex:none}
+.g-busca{display:block;max-width:420px;margin:0 0 12px}
+@media(max-width:600px){.g-page textarea{font-size:16px}}

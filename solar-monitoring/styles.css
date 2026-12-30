@@ -180,7 +180,7 @@ td small{display:block;font-size:13px;color:var(--suave)}
 .vincular form{display:flex;gap:8px;flex-wrap:wrap}.vincular select{flex:1 1 200px;width:auto}
 .vincular .erro,.chamados .erro{color:var(--falha);font-weight:600;grid-column:1/-1}
 .chamados .atraso{margin:10px 0 0}.chamados li{display:grid;gap:6px;padding:14px 0;border-bottom:1px solid var(--borda)}.chamados li p{overflow-wrap:anywhere}.chamados .resumo{white-space:pre-line;max-height:180px;overflow-y:auto}
-.acoes-chamado{display:flex;gap:8px;flex-wrap:wrap}.chamados details>summary{cursor:pointer;color:var(--verde);font-weight:600;padding:10px 0}.chamados form{display:grid;gap:12px;justify-items:start;padding-bottom:8px}.chamados .campo{width:100%}
+.acoes-chamado{display:flex;gap:8px;flex-wrap:wrap}.garantia{margin:6px 0 0}.garantia a{display:inline-block;padding:8px 0;color:var(--verde);font-weight:600}.chamados details>summary{cursor:pointer;color:var(--verde);font-weight:600;padding:10px 0}.chamados form{display:grid;gap:12px;justify-items:start;padding-bottom:8px}.chamados .campo{width:100%}
 .chamados textarea{font:inherit;width:100%;border:1px solid #c9d5c5;border-radius:10px;padding:10px;resize:vertical;background:#fff}
 .chamados details[open]{margin-top:6px;padding:0 16px 14px;border:1px solid #9cc7a1;border-radius:14px;background:#f3f9f1}.chamados input,.chamados select{background:#fff}.chamados form[inert]{opacity:.6}
 .mensagem{border:1px solid var(--borda);border-radius:14px;padding:16px;margin-top:10px;display:grid;gap:14px;justify-items:start;background:#fafcf9}

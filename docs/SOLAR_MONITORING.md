@@ -15,6 +15,7 @@ Painel só de leitura com a situação e a geração das usinas dos clientes (AP
   - **Vincular à usina:** aparece só quando chega chamado sem dar para saber a usina (o robô não chuta).
   - **Entrada automática:** e-mails da Ecori, SolarEdge, APsystems e WM Trading são encaminhados ao endereço de recebimento (fica só no MONITORAMENTO, que é privado) e a função `monit-receber` cria ou atualiza. Resposta do fabricante reabre chamado encerrado. O e-mail nunca troca a usina já ligada.
   - **Encerrar é sempre de uma pessoa:** a usina voltar ao normal não encerra nada. Registrar de novo o número de um chamado encerrado reabre o mesmo.
+  - **Solar Replacement (1.10.122):** cada chamado tem "Abrir no Replacement", e a ficha da usina tem "Abrir garantia/troca no Replacement". É o mesmo registro: mudança em um aparece no outro, e concluir a troca lá encerra o chamado aqui.
   - **Número da Ecori:** o prefixo muda com o painel (ST-, TG-, LR-) e os dígitos não; o banco compara pelos dígitos.
   - **Texto de fora** (assunto e corpo de e-mail) sempre passa por `esc()`.
 - **Alertas da SolarEdge (`alertas.js`):** título e o que fazer resumidos da lista oficial "Alert Types" (conferidos item a item em 19/12/2026), sem acréscimos. Tipo fora da lista: nome original e "ver no portal". O robô usa uma cópia (`resumo/alertas.js` no MONITORAMENTO): **ao mudar, copiar para lá e publicar `monit-resumo`** (o teste de lá avisa).

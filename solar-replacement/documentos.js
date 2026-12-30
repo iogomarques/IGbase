@@ -16,7 +16,7 @@ function dossie({ch,us,testes,etapa,fotos,quando}){
  const titulo=t=>{quebra(12);doc.setFont('helvetica','bold');doc.setFontSize(11.5);doc.setTextColor(...VERDE);doc.text(texto(t),M,y+5);y+=8;doc.setDrawColor(...LINHA);doc.line(M,y,W-M,y);y+=4;};
  const linha=(k,v)=>{const val=doc.splitTextToSize(texto(v||'-'),W-2*M-58);quebra(5.5*val.length+1);doc.setFont('helvetica','normal');doc.setFontSize(9.5);doc.setTextColor(...CINZA);doc.text(texto(k),M,y+4);doc.setTextColor(...TINTA);doc.text(val,M+58,y+4);y+=5.5*val.length+0.5;};
  doc.setFont('helvetica','bold');doc.setFontSize(17);doc.setTextColor(...TINTA);doc.text(texto('Dossiê de garantia'),M,y+7);
- doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...CINZA);doc.text(texto('Chamado nº '+ch.numero+' · gerado em '+new Date(quando||Date.now()).toLocaleDateString('pt-BR')),M,y+13);
+ doc.setFont('helvetica','normal');doc.setFontSize(10);doc.setTextColor(...CINZA);doc.text(texto('Chamado '+ch.codigo+' · gerado em '+new Date(quando||Date.now()).toLocaleDateString('pt-BR')),M,y+13);
  doc.setFont('helvetica','bold');doc.setFontSize(10);doc.setTextColor(...VERDE);doc.text(texto(etapa||''),W-M,y+7,{align:'right'});y+=22;
  titulo('Equipamento com defeito');
  linha('Serial',ch.serialDefeito);linha('Marca / modelo',[ch.marca,ch.modelo].filter(Boolean).join(' '));
@@ -40,7 +40,7 @@ function dossie({ch,us,testes,etapa,fotos,quando}){
    alt=Math.max(alt,h+7);if(x===1){y+=alt;x=0;}else x=1;}
   if(x===1)y+=alt;}
  else{titulo('Fotos');linha('','Nenhuma foto no chamado.');}
- const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...CINZA);doc.text(texto('Chamado nº '+ch.numero+' · serial '+ch.serialDefeito+' · página '+i+' de '+n),W/2,H-8,{align:'center'});}
+ const n=doc.getNumberOfPages();for(let i=1;i<=n;i++){doc.setPage(i);doc.setFont('helvetica','normal');doc.setFontSize(8);doc.setTextColor(...CINZA);doc.text(texto('Chamado '+ch.codigo+(ch.serialDefeito.length>40?'':' · serial '+ch.serialDefeito)+' · página '+i+' de '+n),W/2,H-8,{align:'center'});}
  return doc;}
 
 /* QR desenhado em quadrados (nítido em qualquer impressora). */

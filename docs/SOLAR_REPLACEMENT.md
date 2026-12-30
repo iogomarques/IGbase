@@ -6,11 +6,30 @@ Storage, API de OCR); aqui ela foi adaptada à estrutura do IG Base. Nome defini
 (troca solar). Além dos chamados de garantia, o subsite cobre rastreabilidade dos seriais por usina, estoque de backup,
 logística reversa/depósito, conferência pelo monitoramento, ressarcimento e documentos.
 
+## Base compartilhada (1.10.122, 30/12/2026)
+
+O Replacement usa os mesmos chamados e usinas do Solar Monitoring. Onde este bloco e o resto do arquivo divergirem, vale este bloco.
+
+- **Quem usa:** a mesma equipe do Monitoring (`igbase_ve_monitoramento()`). Conta sem acesso vê um aviso e não carrega nada.
+- **Banco:** `sql/16-replacement-unificado.sql` do MONITORAMENTO. Tabelas `rep_modelos`, `rep_config`, `rep_usinas`, `rep_chamados` (um para um com `monit_chamados`), `rep_visitas` e `rep_equipamentos`. A tela só lê; gravação só pelas funções `rep_*`.
+- **Um registro só:** todo chamado de `monit_chamados` aparece aqui, e chamado criado aqui nasce lá. Usina, origem, número, serial e status ficam em `monit_chamados`; o resto, em `rep_chamados`, criado na primeira edição.
+- **Gravação por campo, sozinha:** cada campo vai com o valor que a pessoa via. Se outra pessoa mudou o mesmo campo, nada é sobrescrito e a tela pergunta qual fica. Sem internet, o que foi digitado continua na tela e é enviado depois.
+- **Usinas:** as do Monitoring têm id `m<número>`; as de fora dele, `x…`. Uma usina pode ter vários chamados abertos.
+- **Visitas:** várias por chamado ou direto na usina, com linha do tempo. Não mudam as datas do chamado nem o ressarcimento.
+- **Troca concluída encerra o chamado no Monitoring**, devolve o backup ao estoque e ativa os seriais novos, tudo junto ou nada. Encerrado no Monitoring sem troca aparece como "Encerrado no Monitoring" e o ressarcimento para nessa data.
+- **Excluir apaga também do Monitoring.** O que veio do fabricante pede uma segunda confirmação; o normal é encerrar.
+- **Fabricante:** a tela mostra o status e o texto do e-mail como vieram, sem interpretar. Observações são internas e não vão para o dossiê.
+- **Sugestão de serial:** micros apontados pela APsystems (`monit_aps_diagnostico`), só para clicar e preencher.
+- **Fotos:** `equipe/<chamado>/<foto>.jpg` no mesmo bucket privado.
+- **Links:** `/solar-replacement/#chamado-<id>`, `#nova-usina-<id>` e `/solar-monitoring/#usina-<id>`.
+- **Dados antigos:** a área `solarReplacement` da conta não é lida nem alterada; fica como reserva.
+- **Importar garantias:** cria os chamados na base compartilhada, depois do resumo e da confirmação.
+
 ## Onde está
 
 - Pasta `solar-replacement/` (`index.html`, `engine.js`, `store.js`, `app.js`, `styles.css`), no modelo do Solar Distribution.
 - Publicada em `/solar-replacement/`. Desde a 1.10.50 (22/11/2026) aparece no Hub (cartão "Em teste") e no menu Sistemas, a pedido do usuário, para os testes. A página segue com `meta robots noindex` até o lançamento oficial.
-- Dados na linha da conta (`configuracoes_documento`), área própria `solarReplacement`. A gravação relê a linha e preserva
+- Até a 1.10.121: dados na linha da conta (`configuracoes_documento`), área própria `solarReplacement`. A gravação relê a linha e preserva
   as demais áreas (empresas, Budget, Distribution etc.), como no `solar-distribution/store.js`. Grava sozinho ~1 s após cada mudança.
 - Testes: `tests/replacement.test.cjs`.
 
