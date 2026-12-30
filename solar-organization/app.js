@@ -898,7 +898,7 @@ function clientRowsHtml(){
       (local ? '<span class="uc">Local: ' + textoExibicao(local) + '</span> ' : '') +
       (c.arquivado ? '' : (function(st){return '<span class="mes-linha"><span class="mes-status mes-' + st + '" title="' + escapeHtml(mesFechamento()) + '">' + TEXTO_SITUACAO_MES[st] + '</span></span>';})(mapaMes[c.id] || 'falta')) + '</span>' +
       '<button class="edit-btn" data-action="edit-client" data-id="' + escapeHtml(c.id) + '" title="Editar cliente" aria-label="Editar cliente">' +
-      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.123#editar"/></svg></button></div>';
+      '<svg class="igi" width="17" height="17" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.124#editar"/></svg></button></div>';
   }).join('');
 }
 function buscaClienteInputHtml(){
@@ -1354,7 +1354,7 @@ function renderNovoOrcamento(){
         '<div class="btn-row"><button class="btn btn-primary" data-action="calcular">Calcular orçamento</button></div>' +
       '</div>' +
       '<div class="quote-preview-col" id="preview-col">' +
-        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.123#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
+        '<div class="panel preview-empty"><span class="preview-symbol" aria-hidden="true"><svg class="igi" width="44" height="44" aria-hidden="true"><use href="/assets/icons/sprite.svg?v=1.10.124#fatura"/></svg></span><h2>Sua fatura aparece aqui</h2><p>Preencha os dados e clique em <b>Calcular orçamento</b>. Depois, confira a prévia, salve no histórico e baixe o PDF.</p></div>' +
       '</div>' +
     '</div>';
 
@@ -5364,9 +5364,10 @@ async function onSignOut(){
    O aviso aparece uma vez por versão por navegador (localStorage compartilhado
    entre o site principal e os subsites, pois ficam no mesmo domínio).
    ============================================================ */
-var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.123';
-var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.123-2026-10-30';
+var IG_BASE_VERSION = window.IGBaseRelease?.version || '1.10.124';
+var IG_BASE_RELEASE_ID = window.IGBaseRelease?.releaseId || '1.10.124-2026-10-30';
 var IG_BASE_CHANGELOG = [
+  "1.10.124: No Solar Replacement, os alertas abertos da SolarEdge aparecem em qualquer chamado de usina SolarEdge, inclusive nos internos, e o serial digitado no cadastro de backup não se perde mais quando a tela se atualiza ou você troca de aba.",
   "1.10.123: O Solar Monitoring e o Solar Replacement mostram tudo o que os fabricantes informam: avisos da APsystems também nas usinas normais e sem internet, peça, número de série, erros e última ocorrência dos alertas da SolarEdge, e o defeito de cada equipamento dentro do chamado. As duas telas se atualizam sozinhas a cada 5 minutos, sem apagar o que você está digitando.",
   "1.10.122: O Solar Replacement passa a usar as mesmas usinas e os mesmos chamados do Solar Monitoring, para a equipe toda: status e e-mails do fabricante dentro do chamado, várias visitas por chamado e por usina, serial sugerido pela APsystems, e a troca final encerra o chamado nos dois. Quem pode ver o Solar Monitoring já pode usar.",
   "1.10.121: O Solar Monitoring mostra o motivo das falhas da APsystems, tirado do e-mail diário dela: na lista, o motivo e quantos microinversores; na ficha, o número de cada um, os canais e o que a APsystems indica fazer.",

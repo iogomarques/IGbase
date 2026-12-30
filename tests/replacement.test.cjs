@@ -159,3 +159,10 @@ test('atualização automática: a tela espera rascunho, fotos, conflito e janel
  assert.equal(ocupado({}),false);
  for(const x of [{store:{pendente:true,problemas:new Map()}},{store:{pendente:false,problemas:new Map([['1',{}]])}},{enviandoFotos:true},{novo:{}},{importacao:{}},{ras:{a:'x'}},{digitando:()=>true},{usoEm:Date.now()},{document:{hidden:true,querySelector:()=>null}},{document:{hidden:false,querySelector:()=>({})}}])assert.equal(ocupado(x),true);
 });
+
+test('1.10.124: cadastro de backup guarda o que foi digitado, e o modelo sozinho não segura a atualização',()=>{
+ const i=app.indexOf('function ocupado()'),codigo=app.slice(i,app.indexOf('\n',i));
+ const ocupado=ras=>new Function('store','enviandoFotos','novo','importacao','ras','digitando','usoEm','document',codigo+'return ocupado();')({pendente:false,problemas:new Map()},false,null,null,ras,()=>false,0,{hidden:false,querySelector:()=>null});
+ assert.deepEqual([ocupado({'eq-serial':'7060'}),ocupado({'eq-modelo':'ds3'}),ocupado({})],[true,false,false]);
+ assert.match(app,/data-ras="eq-serial"',ras\['eq-serial'\]/);assert.match(app,/us\?\.fonte==='solaredge'\?alertasHtml/);
+});
