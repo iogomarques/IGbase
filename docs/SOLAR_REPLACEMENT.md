@@ -19,7 +19,9 @@ O Replacement usa os mesmos chamados e usinas do Solar Monitoring. Onde este blo
 - **Troca concluída encerra o chamado no Monitoring**, devolve o backup ao estoque e ativa os seriais novos, tudo junto ou nada. Encerrado no Monitoring sem troca aparece como "Encerrado no Monitoring" e o ressarcimento para nessa data.
 - **Excluir apaga também do Monitoring.** O que veio do fabricante pede uma segunda confirmação; o normal é encerrar.
 - **Fabricante:** a tela mostra o status e o texto do e-mail como vieram, sem interpretar. Observações são internas e não vão para o dossiê.
-- **Sugestão de serial:** micros apontados pela APsystems (`monit_aps_diagnostico`), só para clicar e preencher.
+- **Sugestão de serial:** micros apontados pela APsystems (`monit_aps_diagnostico`), só para clicar e preencher. Serial já preenchido mostra o defeito que ela aponta, com a data do e-mail. Motivos em português pelo dicionário do Monitoring (`/solar-monitoring/alertas.js` e `dados.js`); sem ele, o texto original.
+- **Alertas da SolarEdge (1.10.123):** o chamado de origem SolarEdge mostra os alertas abertos da usina (`monit_alertas`), com peça, série, erros e o que fazer.
+- **Atualização automática (1.10.123):** a cada 5 minutos (`atualizarSozinho`; `store.atualizar` descarta a resposta se algo mudou durante a carga). Espera com gravação pendente, conflito aberto, fotos em envio, chamado novo, importação, rascunho, janela aberta ou uso nos últimos 15 segundos.
 - **Fotos:** `equipe/<chamado>/<foto>.jpg` no mesmo bucket privado.
 - **Links:** `/solar-replacement/#chamado-<id>`, `#nova-usina-<id>` e `/solar-monitoring/#usina-<id>`.
 - **Dados antigos:** a área `solarReplacement` da conta não é lida nem alterada; fica como reserva.

@@ -19,7 +19,7 @@ function poe(o,c,v){const [a,b]=c.split('.');if(b)o[a]={...o[a],[b]:v};else o[a]
 const paraBanco=v=>v===''||v===undefined?null:v;
 
 function chamado(c,r){const abertura=dia(c.aberto_em);return {id:String(c.id),numero:r?.numero_interno??null,usinaId:c.usina_id?'m'+c.usina_id:r?.usina_extra_id||null,
- origem:c.origem,casoFabricante:c.numero||'',painel:c.painel||'',status:c.status||'',aberto:c.aberto!==false,encerradoEm:dia(c.encerrado_em),assunto:c.assunto||'',resumo:c.resumo||'',serialDefeito:c.serial||'',ecu:c.ecu||'',
+ origem:c.origem,casoFabricante:c.numero||'',painel:c.painel||'',status:c.status||'',aberto:c.aberto!==false,encerradoEm:dia(c.encerrado_em),assunto:c.assunto||'',resumo:c.resumo||'',ultimoEmailEm:dia(c.ultimo_email_em),serialDefeito:c.serial||'',ecu:c.ecu||'',
  atualizadoEm:r&&Date.parse(r.atualizado_em)>Date.parse(c.atualizado_em)?r.atualizado_em:c.atualizado_em,atualizadoPor:(r&&Date.parse(r.atualizado_em)>Date.parse(c.atualizado_em)?r.atualizado_por:c.atualizado_por)||'',
  modeloId:r?.modelo_id||null,marca:r?.marca||'',modelo:r?.modelo||'',tipo:r?.tipo||'MICROINVERSOR',potenciaKw:num(r?.potencia_kw),potenciaAfetadaKw:num(r?.potencia_afetada_kw),
  testes:{t01:false,t02:false,t03:false,t04:false,...r?.testes},perdaGeracao:!!r?.perda_geracao,fotos:r?.fotos||[],backupId:r?.backup_id||null,serialBackup:r?.serial_backup||'',serialNovo:r?.serial_novo||'',destino:r?.destino||'GARANTIA',
@@ -34,19 +34,24 @@ const visita=v=>({id:v.id,usinaId:v.usina_id?'m'+v.usina_id:v.usina_extra_id||nu
 const config=c=>({carenciaDias:c?.carencia_dias??30,contarAte:c?.contar_ate||'backup',fatorPadrao:num(c?.fator_padrao)??4.8});
 /* Microinversores que o e-mail diário da APsystems aponta (foto de até 7 dias), por usina, com o texto dela. */
 function sugestoes(linhas,hoje){const limite=dia(Date.parse(hoje+'T12:00:00Z')-7*86400000),por={};for(const l of linhas||[]){if(!l.inversor||l.data_relatorio<limite)continue;const u=por['m'+l.usina_id]??=[],s=u.find(x=>x.serial===l.inversor);if(!s)u.push({serial:l.inversor,motivos:[l.motivo],data:l.data_relatorio});else if(!s.motivos.includes(l.motivo))s.motivos.push(l.motivo);}return por;}
+/* Alertas abertos da SolarEdge, por usina, como vêm do banco (1.10.123). A tradução é a do Solar Monitoring. */
+function porUsina(linhas){const por={};for(const a of linhas||[])(por['m'+a.usina_id]??=[]).push(a);return por;}
 function montar(b,hoje=dia(Date.now())){const rep=new Map((b.rep_usinas||[]).map(r=>[r.id,r])),rc=new Map((b.rep_chamados||[]).map(r=>[r.chamado_id,r]));
  return {config:config((b.rep_config||[])[0]),usinas:[...(b.monit_usinas||[]).map(u=>deMonit(u,rep.get('m'+u.id))),...(b.rep_usinas||[]).filter(r=>!r.monit_usina_id).map(extra)].sort((x,y)=>x.nome.localeCompare(y.nome,'pt-BR')),
-  modelos:(b.rep_modelos||[]).map(modelo),equipamentos:(b.rep_equipamentos||[]).map(equipamento),chamados:(b.monit_chamados||[]).map(c=>chamado(c,rc.get(c.id))),visitas:(b.rep_visitas||[]).map(visita),sugestoes:sugestoes(b.monit_aps_diagnostico,hoje)};}
+  modelos:(b.rep_modelos||[]).map(modelo),equipamentos:(b.rep_equipamentos||[]).map(equipamento),chamados:(b.monit_chamados||[]).map(c=>chamado(c,rc.get(c.id))),visitas:(b.rep_visitas||[]).map(visita),sugestoes:sugestoes(b.monit_aps_diagnostico,hoje),alertas:porUsina(b.monit_alertas)};}
 
-function service(db){let data=null,voo=null;const fila=new Map(),problemas=new Map();
+function service(db){let data=null,voo=null,revisao=0;const fila=new Map(),problemas=new Map();
  const erroDe=e=>Object.assign(Error(e.code==='42501'?'sua conta não tem permissão para gravar.':/fetch|network|load failed/i.test(e.message||'')||!e.message?'sem conexão com a internet':e.message),{code:e.code||'',details:e.details,hint:e.hint});
- async function rpc(f,args){let r;try{r=await db.rpc(f,args);}catch(e){throw erroDe(e);}if(r.error)throw erroDe(r.error);return r.data;}
- async function todas(tabela,colunas,ordem){const out=[];for(let n=0;;n++){const r=await db.from(tabela).select(colunas).order(ordem).range(n*1000,n*1000+999);if(r.error)throw erroDe(r.error);out.push(...r.data);if(r.data.length<1000)return out;}} /* o Supabase entrega no máximo 1.000 linhas por vez */
- async function load(){const t=[['monit_usinas','id,fonte,codigo,nome,cidade,potencia_kw,ecus','id'],['monit_chamados','*','id'],['monit_aps_diagnostico','id,usina_id,inversor,motivo,data_relatorio','id'],['rep_chamados','*','chamado_id'],['rep_visitas','*','id'],['rep_usinas','*','id'],['rep_equipamentos','*','id'],['rep_modelos','*','id'],['rep_config','*','id']];
-  const r=await Promise.all(t.map(x=>todas(...x)));data=montar(Object.fromEntries(t.map(([n],i)=>[n,r[i]])));problemas.clear();return data;}
+ async function rpc(f,args){let r;revisao++;try{r=await db.rpc(f,args);}catch(e){throw erroDe(e);}finally{revisao++;}if(r.error)throw erroDe(r.error);return r.data;}
+ async function todas(tabela,colunas,ordem,filtro=q=>q){const out=[];for(let n=0;;n++){const r=await filtro(db.from(tabela).select(colunas)).order(ordem).range(n*1000,n*1000+999);if(r.error)throw erroDe(r.error);out.push(...r.data);if(r.data.length<1000)return out;}} /* o Supabase entrega no máximo 1.000 linhas por vez */
+ async function ler(){const t=[['monit_usinas','id,fonte,codigo,nome,cidade,potencia_kw,ecus','id'],['monit_chamados','*','id'],['monit_aps_diagnostico','id,usina_id,inversor,motivo,data_relatorio','id'],['monit_alertas','id,usina_id,tipo,impacto,componente,serial,erros,aberto_em,ultima_em','id',q=>q.is('fechado_em',null)],['rep_chamados','*','chamado_id'],['rep_visitas','*','id'],['rep_usinas','*','id'],['rep_equipamentos','*','id'],['rep_modelos','*','id'],['rep_config','*','id']];
+  const r=await Promise.all(t.map(x=>todas(...x)));return montar(Object.fromEntries(t.map(([n],i)=>[n,r[i]])));}
+ async function load(){data=await ler();problemas.clear();return data;}
+ /* Atualização automática: só troca os dados se ninguém mudou nada enquanto carregava e a tela deixar (pode). */
+ async function atualizar(pode=()=>true){const antes=revisao,novos=await ler();if(antes!==revisao||fila.size||voo||problemas.size||!pode())return null;data=novos;return data;}
 
  const lista={chamado:()=>data.chamados,usina:()=>data.usinas,modelo:()=>data.modelos},acha=(tipo,id)=>tipo==='config'?data.config:lista[tipo]().find(x=>x.id===id);
- function mudar(tipo,obj,campo,valor){const id=tipo==='config'?'1':obj.id,chave=tipo+'|'+id,antes=pega(obj,campo);if(paraBanco(antes)===paraBanco(valor))return;
+ function mudar(tipo,obj,campo,valor){const id=tipo==='config'?'1':obj.id,chave=tipo+'|'+id,antes=pega(obj,campo);if(paraBanco(antes)===paraBanco(valor))return;revisao++;
   const it=fila.get(chave)||{tipo,id,campos:{}};fila.set(chave,it);
   it.campos[campo]={valor,antes:it.campos[campo]?it.campos[campo].antes:antes};poe(obj,campo,valor);if(tipo==='chamado')problemas.delete(id);}
  /* A usina são duas colunas (do monitoramento ou cadastrada à mão); o banco esvazia a outra sozinho. */
@@ -74,7 +79,7 @@ function service(db){let data=null,voo=null;const fila=new Map(),problemas=new M
  const pacote=async(f,args,id)=>{const r=await acao(f,args);aplicar('chamado',id,r);return r;};
  async function equipamentos(){data.equipamentos=(await todas('rep_equipamentos','*','id')).map(equipamento);}
  async function visitas(){data.visitas=(await todas('rep_visitas','*','id')).map(visita);}
- const api={load,mudar,gravar,acao,problemas,
+ const api={load,atualizar,mudar,gravar,acao,problemas,
   get data(){return data;},get pendente(){return fila.size>0||!!voo;},
   async recarregar(){await gravar();return load();},
   async novoChamado(d){const dados={};for(const [k,v] of Object.entries(d)){if(k==='usinaId'){if(v)dados[v[0]==='m'?'usina_id':'usina_extra_id']=v[0]==='m'?Number(v.slice(1)):v;}else if(paraBanco(v)!==null)dados[COLUNAS.chamado[k]]=v;}

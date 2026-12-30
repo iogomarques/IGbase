@@ -89,7 +89,7 @@ test('todas as usinas e chamados do Monitoring aparecem prontos',()=>{
 
 /* Banco de mentira: guarda as chamadas e responde como as funções do sql/16. */
 async function aberto(responder){const b=bruto(),chamadas=[];globalThis.SolarReplacement=G;
- const db={rpc:async(f,a)=>{chamadas.push([f,JSON.parse(JSON.stringify(a))]);return responder(f,a,b);},from:t=>{let um=null;const p={select:()=>p,order:()=>p,limit:()=>p,eq:(k,v)=>{um=[k,v];return p;},range:async()=>({data:b[t]||[],error:null}),maybeSingle:async()=>({data:(b[t]||[]).find(x=>x[um[0]]===um[1])||null,error:null})};return p;}};
+ const db={rpc:async(f,a)=>{chamadas.push([f,JSON.parse(JSON.stringify(a))]);return responder(f,a,b);},from:t=>{let um=null;const p={select:()=>p,is:()=>p,order:()=>p,limit:()=>p,eq:(k,v)=>{um=[k,v];return p;},range:async()=>({data:b[t]||[],error:null}),maybeSingle:async()=>({data:(b[t]||[]).find(x=>x[um[0]]===um[1])||null,error:null})};return p;}};
  const s=B.service(db);const d=await s.load();return {s,d,chamadas,b};}
 const ok=(b,a)=>{const c=b.monit_chamados.find(x=>x.id===a.p_id);let r=b.rep_chamados.find(x=>x.chamado_id===a.p_id);if(!r){r={chamado_id:a.p_id,datas:{abertura:'2026-07-31',caso:'2026-07-31'},testes:{},fotos:[],atualizado_em:'2026-12-30T00:00:00Z',atualizado_por:'ana'};b.rep_chamados.push(r);}
  for(const [k,v] of Object.entries(a.p_dados)){if(['numero','serial','status','usina_id'].includes(k))c[k]=v;else if(k.includes('.')){const [x,y]=k.split('.');r[x]={...r[x],[y]:v};}else r[k]=v;}return {data:{chamado:{...c},rep:{...r}},error:null};};
@@ -129,7 +129,33 @@ test('tela: links do Monitoring, volta depois do login, pasta da equipe e texto 
  assert.match(app,/encodeURIComponent\('\/solar-replacement\/'\+location\.hash\)/);
  assert.match(app,/path='equipe\/'\+ch\.id/);assert.doesNotMatch(app,/configuracoes_documento/);
  const mau='"><img src=x onerror=alert(1)>',parte=(de,ate)=>{const i=app.indexOf(de),f=app.indexOf(ate,i);assert.ok(i>=0&&f>i,de);return app.slice(i,f);};
- const f=new Function('G','data','chamadoById','ORIGENS',['const '+parte('esc=x=>','\n'),parte('const dataBr','\n'),parte('const field=','\n'),'const ras={},emails=new Map([["1",[{assunto:data.mau,remetente:data.mau,resumo:data.mau,recebido_em:"2026-12-01T00:00:00Z"}]]]);',parte('const campoRas','\n'),parte('const pillEtapa','\n'),'const nomeUs=G.nomeUsina,'+parte('serialCurto=','\n'),parte('function sugestoesHtml','function renderNovo'),parte('function visitasHtml','async function carregarEmails'),parte('const STATUS=','\n'),parte('function campoStatus','function renderChamado')].join('\n')+'\nreturn [sugestoesHtml("m1",""),avisoSerial(data.mau),visitasHtml([{id:1,data:"2026-12-01",tecnico:data.mau,resumo:data.mau,chamadoId:"1"}],"u"+data.mau,"T","B"),emailsHtml({id:"1"}),campoStatus({status:data.mau}),linhaChamado(data.ch)];');
+ const f=new Function('G','data','chamadoById','ORIGENS',['const '+parte('esc=x=>','\n'),parte('const dataBr','\n'),parte('const field=','\n'),'const ras={},emails=new Map([["1",[{assunto:data.mau,remetente:data.mau,resumo:data.mau,recebido_em:"2026-12-01T00:00:00Z"}]]]);',parte('const campoRas','\n'),parte('const pillEtapa','\n'),'const nomeUs=G.nomeUsina,'+parte('serialCurto=','\n'),parte('const motivosAps','function renderNovo'),parte('function visitasHtml','async function carregarEmails'),parte('const STATUS=','\n'),parte('function campoStatus','function renderChamado')].join('\n')+'\nreturn [sugestoesHtml("m1",""),avisoSerial(data.mau),visitasHtml([{id:1,data:"2026-12-01",tecnico:data.mau,resumo:data.mau,chamadoId:"1"}],"u"+data.mau,"T","B"),emailsHtml({id:"1"}),campoStatus({status:data.mau}),linhaChamado(data.ch)];');
  const ch=G.chamado({id:mau,casoFabricante:mau,status:mau,serialDefeito:mau});
  for(const html of f(G,{mau,ch,sugestoes:{m1:[{serial:mau,motivos:[mau],data:'2026-12-29'}]}},()=>ch,{ecori:'Ecori'})){assert.ok(html.length>20);assert.ok(!html.includes('<img'),html);}
+});
+
+/* ---------- 1.10.123: o que os fabricantes dizem, dentro do chamado ---------- */
+test('defeito de cada serial em português e alertas da SolarEdge da usina, sempre escapados',()=>{
+ const S=require('../solar-monitoring/alertas.js'),M=require('../solar-monitoring/dados.js'),mau='<img src=x>';
+ const parte=(de,ate)=>{const i=app.indexOf(de),f=app.indexOf(ate,i);assert.ok(i>=0&&f>i,de);return app.slice(i,f);};
+ const data={sugestoes:{m1:[{serial:'706000000005',motivos:['channel 1 Low power alarms','channel 2 Low power alarms',mau],data:'2026-12-29'}]},
+  alertas:{m1:[{usina_id:1,tipo:'PANEL_COMMUNICATION_FAULT',impacto:3,componente:'Optimizer 2.0.10',serial:mau,erros:[],aberto_em:'2026-12-01T12:00:00Z',ultima_em:'2026-12-29T12:00:00Z'}]}};
+ const f=mundo=>new Function('G','data','globalThis','SolarAlertas','SolarMonitoring','const '+parte('esc=x=>','\n')+parte('const dataBr','\n')+'\n'+parte('const motivosAps','const campoSerial')+'return [defeitosHtml("m1","706000000005"),sugestoesHtml("m1",""),alertasHtml("m1"),defeitosHtml("m1","1"),alertasHtml("m9")];')(G,data,mundo,S,M);
+ const [defeito,sugestao,alerta,...nada]=f({SolarAlertas:S,SolarMonitoring:M});
+ assert.match(defeito,/e-mail de 29\/12\/2026/);for(const h of [defeito,sugestao])assert.match(h,/Baixa potência nos canais 1 e 2; &lt;img/);
+ assert.match(alerta,/Otimizador sem comunicação<\/b>, desde 01\/12\/2026/);assert.match(alerta,/Otimizador 2\.0\.10 · Série &lt;img src=x&gt; · Gravidade baixa · Última ocorrência em 29\/12\/2026/);
+ assert.deepEqual(nada,['','']);assert.match(f({})[0],/channel 1 Low power alarms/,'sem o dicionário, o texto original');assert.match(f({})[2],/PANEL_COMMUNICATION_FAULT/);
+});
+test('atualização automática: nunca troca os dados se alguém mudou algo enquanto carregava',async()=>{
+ const {s,d,b}=await aberto((f,a,x)=>ok(x,a));b.monit_chamados[0].status='Equipamento enviado';
+ let carga=s.atualizar();s.mudar('chamado',d.chamados[0],'tarifa',1.2);assert.equal(await carga,null);assert.equal(s.data,d);
+ carga=s.atualizar();await s.gravar();assert.equal(await carga,null,'gravou no meio: a resposta pode ser velha');
+ assert.equal(await s.atualizar(()=>false),null);assert.equal(s.data,d);
+ const novo=await s.atualizar();assert.equal(s.data,novo);assert.deepEqual([novo.chamados[0].status,novo.chamados[0].tarifa],['Equipamento enviado',1.2]);
+});
+test('atualização automática: a tela espera rascunho, fotos, conflito e janela aberta',()=>{
+ const i=app.indexOf('function ocupado()'),codigo=app.slice(i,app.indexOf('\n',i));
+ const ocupado=x=>{const e={store:{pendente:false,problemas:new Map()},enviandoFotos:false,novo:null,importacao:null,ras:{},digitando:()=>false,usoEm:0,document:{hidden:false,querySelector:()=>null},...x};return new Function(...Object.keys(e),codigo+'return ocupado();')(...Object.values(e));};
+ assert.equal(ocupado({}),false);
+ for(const x of [{store:{pendente:true,problemas:new Map()}},{store:{pendente:false,problemas:new Map([['1',{}]])}},{enviandoFotos:true},{novo:{}},{importacao:{}},{ras:{a:'x'}},{digitando:()=>true},{usoEm:Date.now()},{document:{hidden:true,querySelector:()=>null}},{document:{hidden:false,querySelector:()=>({})}}])assert.equal(ocupado(x),true);
 });

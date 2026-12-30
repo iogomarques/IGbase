@@ -130,5 +130,5 @@ test('1.10.122: a ficha leva ao Solar Replacement, sem perder o que foi digitado
   const html = chamadosDaFicha(d.usinas[0]);
   for (const id of [1, 2]) assert.ok(html.includes(`<a class="botao" href="/solar-replacement/#chamado-${id}">Abrir no Replacement</a>`));
   for (const u of d.usinas.slice(0, 2)) assert.ok(chamadosDaFicha(u).includes(`<a href="/solar-replacement/#nova-usina-${u.id}">Abrir garantia/troca no Replacement</a>`));
-  assert.match(app, /a\[data-ig-href\^="\/solar-replacement\/"\]'\)\) \{ if \(!podeSairDaFicha\(\)\) e\.preventDefault\(\); \}/);
+  assert.match(app, /a\[data-ig-href\^="\/solar-replacement\/"\]'\)\) \{ if \(!e\.ctrlKey && !e\.metaKey && !e\.shiftKey && !podeSairDaFicha\(\)\) e\.preventDefault\(\); \}/);
 });

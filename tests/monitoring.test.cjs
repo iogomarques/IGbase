@@ -190,3 +190,17 @@ test('1.10.113: o painel mostra só as abas que dá para usar agora (Créditos e
   assert.deepEqual(abas, ['situacao', 'geracao', 'avisos']);
   assert.doesNotMatch(html, /creditos\.js|historico\.js/);
 });
+
+/* 1.10.123: tudo o que a SolarEdge informa, à vista na ficha */
+test('alertas da SolarEdge: peça, série, erros e última ocorrência; só a ocorrência principal sai da lista', () => {
+  const alerta = (tipo, extra) => ({ usina_id: 1, tipo, impacto: 3, componente: null, serial: null, erros: [], aberto_em: '2026-12-10T12:00:00Z', ultima_em: '2026-12-16T01:00:00Z', ...extra });
+  const u = montar({ usinas: [usina(1, { fonte: 'solaredge', situacao: 'alarme' })], alertas: [alerta('INVERTER_BELOW_THRESHOLD_ERROR', { impacto: 9, componente: 'Inverter 1', serial: 'ABC-1' }),
+    alerta('VOLTAGE_MISMATCH'), alerta('VOLTAGE_MISMATCH'), alerta('INVERTER_BELOW_THRESHOLD_ERROR', { componente: 'Inverter 2', erros: ['9', '8'] })] }).usinas[0];
+  assert.deepEqual([u.problema.curto, u.problema.detalhes, u.problema.ultima], ['Inversor 1', 'Inversor 1 · Série ABC-1 · Gravidade alta', '2026-12-15']);
+  assert.deepEqual(u.avisos.map((a) => a.detalhes), ['Gravidade baixa', 'Gravidade baixa', 'Inversor 2 · Erros 8 e 9 · Gravidade baixa'], 'os de mesmo título continuam');
+  assert.ok(u.avisos.every((a) => a.fazer));
+});
+test('sem internet: o alerta da SolarEdge continua na ficha, com o que ela indica', () => {
+  const u = montar({ usinas: [usina(1, { fonte: 'solaredge', situacao: 'sem_rede' })], alertas: [{ usina_id: 1, tipo: 'SITE_COMMUNICATION_FAULT', impacto: 0, componente: null, erros: null, aberto_em: '2026-12-10T12:00:00Z' }] }).usinas[0];
+  assert.deepEqual([u.problema.titulo, u.avisos.length, u.avisos[0].ultima], ['Sem internet', 1, null]);
+});

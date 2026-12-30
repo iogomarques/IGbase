@@ -116,7 +116,7 @@
     'Quem pode usar é quem pode ver o Solar Monitoring: o administrador libera em Configurações → Acessos da IG Solar.',
     'O chamado anda sozinho pelas etapas conforme você preenche: visita e testes, aguardando o fabricante, backup instalado, peça no depósito e troca concluída.',
     'Ressarcimento: perda por dia (potência afetada × fator) × dias parados além da carência (30 dias por padrão) × tarifa. Os dias contam da abertura até o backup; sem backup, até a troca. Registrar visitas não muda essa conta.',
-    'Tudo grava sozinho cerca de 1 segundo depois de cada mudança. Se outra pessoa mudar o mesmo campo ao mesmo tempo, o site mostra os dois valores e você escolhe. "Recarregar" busca o que a equipe mudou.',
+    'Tudo grava sozinho cerca de 1 segundo depois de cada mudança. Se outra pessoa mudar o mesmo campo ao mesmo tempo, o site mostra os dois valores e você escolhe. A tela busca sozinha, a cada 5 minutos, o que a equipe mudou, e espera se você estiver digitando; "Recarregar" busca na hora.',
     'As anotações internas só aparecem no Replacement. O dossiê não leva anotações, visitas nem o ressarcimento: é o documento que vai para a marca.']}]},
   {id:'monitoring',nome:'Solar Monitoring',link:'/solar-monitoring/',intro:'Mostra num só painel a situação e a geração das usinas dos clientes (APsystems e SolarEdge). Só lê: nunca comanda equipamentos. Em teste; só aparece para quem foi liberado.',grupos:[
    {titulo:'As abas',passos:[
@@ -126,6 +126,8 @@
    {titulo:'Bom saber',dicas:[
     'Na ficha da usina, cada chamado tem o botão "Abrir no Replacement" (visitas, fotos, backup e troca), e "Abrir garantia/troca no Replacement" começa um chamado novo para ela.',
     'Usina sem internet mostra zero por falta de dados, não por geração zero.',
+    'Usina normal com uma observação em cinza: o e-mail diário da APsystems trouxe um aviso, mas a última leitura não tem alarme. A data do e-mail aparece junto; clique na usina para ver os equipamentos.',
+    'O painel se atualiza sozinho a cada 5 minutos enquanto está aberto e sem uso. Com a ficha aberta ele espera você fechar.',
     'O "esperado" é uma estimativa: a mediana das usinas normais da mesma cidade, pelo tamanho.',
     'Usina prioritária (recém-instalada, por exemplo): na ficha, "Marcar como prioritária". Quando ela muda, chega um e-mail 20 minutos depois da leitura (8h, 11h, 14h e 17h).',
     'A anotação da equipe, na ficha, vai junto no e-mail.',

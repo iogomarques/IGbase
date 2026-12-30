@@ -108,6 +108,7 @@ div.g-problema:not(.panel){padding:10px 14px;margin:10px 0}
 .g-sugestoes button{display:grid;gap:2px;text-align:left;min-height:44px;max-width:100%;padding:6px 12px;border:1px solid var(--border);border-radius:10px;background:#fff;color:var(--ink);cursor:pointer}
 .g-sugestoes button:hover{border-color:var(--green)}
 .g-fixo{display:grid;gap:6px;align-content:start;font-size:13px}.g-fixo span{color:var(--muted)}.g-fixo strong{font-size:14px}
+.g-defeitos{margin:10px 0}.g-defeitos ul{margin:4px 0 0;padding-left:20px}.g-defeitos li{overflow-wrap:anywhere}.g-defeitos li+li{margin-top:8px}.g-defeitos .tiny{display:block;font-size:13px}
 .g-resumo{white-space:pre-line;max-height:220px;overflow:auto;margin:0 0 8px;padding:10px 12px;border-radius:10px;background:#f7faf6}
 .g-page details>summary{cursor:pointer;color:var(--green);font-weight:600;padding:10px 0}
 .g-page details.g-form[open]{padding:0 14px 14px;border:1px solid #9cc7a1;border-radius:12px;background:#f3f9f1}

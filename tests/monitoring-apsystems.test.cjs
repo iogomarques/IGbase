@@ -49,12 +49,38 @@ test('em alarme: motivo, quantidade e data; o "Desde" continua sendo o da leitur
   assert.ok(u.problema.aps, 'a data aparece também na lista do celular');
 });
 
-test('o e-mail nunca muda a situação: normal continua normal, sem internet ganha só o último contato', () => {
-  const [normal, rede] = montar([usina(1, 'normal'), usina(2, 'sem_rede')], [linha(1, 'Inverter off grid'), contato(2)]);
-  assert.deepEqual([normal.problema, normal.diagnostico], [null, null]);
-  assert.equal(rede.problema.titulo, 'Sem internet');
+test('o e-mail nunca muda a situação: normal continua normal, com o aviso datado (1.10.123); sem internet ganha o último contato', () => {
+  const [normal, rede] = montar([usina(1, 'normal'), usina(2, 'sem_rede')], [linha(1, 'Inverter off grid'), linha(1, 'AC voltage overvoltage'), contato(2)]);
+  assert.deepEqual([normal.problema, normal.perda, normal.ha], [null, null, null]);
+  assert.equal(normal.avisoAps, 'E-mail da APsystems de 28/12: Microinversor fora da rede (1 micro) + 1 outro aviso');
+  assert.match(ficha(normal), /O que a APsystems indica: Conferir se a ligação CA/, 'o que fazer também no primeiro motivo');
+  assert.deepEqual([rede.problema.titulo, rede.avisoAps], ['Sem internet', null]);
   assert.match(ficha(rede), /Último contato no e-mail da APsystems de 28\/12: <b class="num">11\/12\/2026</);
-  assert.equal(ficha(normal), '');
+});
+
+test('1.10.123: sem internet mostra o último contato e as falhas dos micros, sem repetir "ECU sem comunicação"', () => {
+  const [u] = montar([usina(2, 'sem_rede')], [contato(2), linha(2, 'channel 1 Low power alarms')]), html = ficha(u);
+  assert.match(html, /Último contato no e-mail/);
+  assert.match(html, /<li>700000000001 \(canal 1\)<\/li>/);
+  assert.ok(!html.includes('ECU sem comunicação'));
+  assert.equal(u.problema.titulo, 'Sem internet');
+});
+
+test('1.10.123: usina normal com aviso continua valendo como referência do esperado', () => {
+  const usinas = [usina(1, 'normal'), usina(2, 'normal'), usina(3, 'normal'), usina(4)];
+  const geracao = [1, 2, 3, 4].map((id) => ({ usina_id: id, dia: '2026-12-28', kwh: 40 }));
+  const esperado = (aps) => montar(usinas, aps, { geracao }).map((u) => u.esperado.at(-1));
+  assert.deepEqual(esperado([linha(1, 'Inverter off grid')]), esperado([]));
+  assert.equal(esperado([])[3], 40);
+});
+
+test('1.10.123: avisa quando o e-mail diário atrasa e diz se o último não foi lido', () => {
+  const atraso = (apsData, apsUltimo) => M.montar({ usinas: [usina(1)], geracao: [], alertas: [], mudancas: [], execucoes: [], aps: [], apsData, apsUltimo }, AGORA).atrasoAps;
+  assert.equal(atraso('2026-12-28'), null, '1 dia é o normal');
+  assert.match(atraso('2026-12-27'), /lido é de 27\/12\. Os motivos/);
+  assert.match(atraso('2026-12-27', { situacao: 'erro', recebido_em: '2026-12-28T23:24:00Z' }), /O de 28\/12 chegou, mas não pôde ser lido/);
+  assert.match(atraso('2026-12-27', { situacao: 'ignorado', recebido_em: '2026-12-28T23:24:00Z' }), /foi ignorado/);
+  assert.equal(atraso(null), null);
 });
 
 test('sem motivo: diz que não constava; foto velha, ausente ou sem tabela volta ao texto de antes', () => {

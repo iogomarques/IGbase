@@ -119,7 +119,7 @@
     if (!fila.length) return '';
     return `<details class="vincular quadro" ${tela.vincular ? 'open' : ''}><summary>Chamados para vincular à usina <span class="num">${fila.length}</span></summary>${tela.vincular ? `<ul>${fila.map((c) => `<li data-caixa>
       <div>${tituloChamado(c)}<p>${esc(c.status)}${c.assunto ? `. ${esc(c.assunto)}` : ''}</p>${c.ecu || c.serial ? `<p class="suave">${esc([c.ecu && `ECU ${c.ecu}`, c.serial && `Série ${c.serial}`].filter(Boolean).join('. '))}</p>` : ''}</div>
-      <form data-vincular="${c.id}"><select name="usina" required aria-label="Usina do ${esc(M.rotuloChamado(c))}"><option value="">Escolha a usina</option>${opcoesUsina()}</select>
+      <form data-vincular="${c.id}"><select name="usina" required aria-label="Usina do ${esc(M.rotuloChamado(c))}"><option value="" selected>Escolha a usina</option>${opcoesUsina()}</select>
         <button type="submit" class="botao cheio">Vincular</button>${botaoEncerrar(c)}</form></li>`).join('')}</ul>` : ''}</details>`;
   }
 
@@ -138,7 +138,7 @@
       <label class="campo"><span>Resumo</span><textarea name="resumo" rows="3" maxlength="1000">${esc(c?.resumo ?? '')}</textarea></label>`;
     const itens = u.chamados.map((c) => `<li data-caixa>${tituloChamado(c)}
       <p><b>${esc(c.status)}</b> <span class="suave">Aberto em ${dma(M.diaLocal(c.aberto_em))}. Atualizado ${quando(c.atualizado_em).toLowerCase()}${c.atualizado_por ? ` por ${esc(c.atualizado_por)}` : ''}.</span></p>
-      ${c.resumo || c.assunto ? `<p class="resumo">${esc(c.resumo || c.assunto)}</p>` : ''}${c.serial ? `<p class="suave">Série ${esc(c.serial)}</p>` : ''}
+      ${c.ultimo_email_em ? `<p class="suave">Última mensagem do fabricante em ${dma(M.diaLocal(c.ultimo_email_em))}.</p>` : ''}${c.resumo || c.assunto ? `<p class="resumo">${esc(c.resumo || c.assunto)}</p>` : ''}${c.serial ? `<p class="suave">Série ${esc(c.serial)}</p>` : ''}
       <div class="acoes-chamado">${c.origem === 'ecori' ? '<a class="botao" href="https://chat.mousemate.app/ecori-chamados" target="_blank" rel="noopener noreferrer">Abrir portal da Ecori</a>' : ''}<a class="botao" href="/solar-replacement/#chamado-${c.id}">Abrir no Replacement</a>${botaoEncerrar(c)}</div>
       <details><summary>Atualizar</summary><form data-chamado="${c.id}"><label class="campo"><span>Número</span><input name="numero" maxlength="40" autocomplete="off" value="${esc(c.numero ?? '')}"${c.numero ? ' required' : ''}></label>${campos(c)}<label class="campo"><span>Usina</span><select name="usina">${opcoesUsina(u.id)}</select></label>
         <div class="acoes-chamado"><button type="submit" class="botao cheio">Salvar chamado</button>${cancelar}</div></form></details></li>`);
@@ -191,6 +191,7 @@
 
   async function gravarChamado(funcao, parametros, botao) {
     const form = botao.closest('form');
+    salvos += 1;
     const minha = vez, caixa = botao.closest('[data-caixa]'), naFicha = botao.closest('.chamados')?.dataset.usina;
     botao.disabled = true;
     if (form) form.inert = true; // nada é digitado no que já está sendo salvo
@@ -211,6 +212,7 @@
       return;
     }
     const salvo = Array.isArray(data) ? data[0] : data;
+    salvos += 1;
     M.ligarChamados(dados, [...dados.chamados.filter((c) => c.id !== salvo.id), salvo]);
     desenhar();
     // a pessoa pode ter fechado a ficha ou passado para outra usina enquanto salvava
@@ -234,18 +236,20 @@
 
   // Dado do fabricante, sem dizer que é falha
   const textoZerada = (z) => `0 kWh nas últimas ${z.leituras} leituras de geração (${dm(z.de)} a ${dm(z.ate)})`;
-  const tituloEstado = (u) => (u.problema ? u.problema.titulo : u.zerada ? `Normal no portal da ${FABRICANTES[u.fonte]}` : 'Funcionando normalmente');
+  // Normal no portal, mas com um dado que merece ser visto (geração em zero ou aviso no e-mail da APsystems). Não é falha.
+  const comObservacao = (u) => !u.problema && !!(u.zerada || u.avisoAps);
+  const tituloEstado = (u) => (u.problema ? u.problema.titulo : comObservacao(u) ? `Normal no portal da ${FABRICANTES[u.fonte]}` : 'Funcionando normalmente');
 
   function linhaSituacao(u) {
     const p = u.problema;
     const maior = Math.max(...u.dias, 1);
     const mini = u.dias.map((v, d) => (v === null ? '<i class="sem"></i>' : `<i class="${eRuim(u, d) ? 'ruim' : ''}" style="height:${(v / maior) * 100}%"></i>`));
     const textoPerda = u.perda !== null ? (u.perda >= 0.5 ? `<div>${n(u.perda, 1)} kWh <small>por dia</small></div>` : '<span class="suave">Quase nada</span>')
-      : `<span class="suave">${!p ? (u.zerada ? 'Não calculada' : 'Nenhuma') : tipo(u) === 'rede' ? 'Sem como saber' : 'Ainda sem dados'}</span>`;
+      : `<span class="suave">${!p ? (comObservacao(u) ? 'Não calculada' : 'Nenhuma') : tipo(u) === 'rede' ? 'Sem como saber' : 'Ainda sem dados'}</span>`;
     const desde = !p ? '<span class="suave">Sem falhas</span>' : u.ha === null ? '<span class="suave">Início não informado</span>'
       : `<div>${haTexto(u.ha)} <small class="num">${desdeData(u)}</small></div>`;
     return `<tr data-id="${u.id}">${celulaUsina(u)}
-      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${esc(tituloEstado(u))}</b>${p ? `<small${p.aps ? ' class="aps"' : ''}>${esc(p.curto)}</small>` : u.zerada ? `<small class="zerada">${textoZerada(u.zerada)}</small>` : ''}${seloChamado(u)}</div></div></td>
+      <td><div class="prob"><span class="selo ${tipo(u)}">${icone(tipo(u))}</span><div><b>${esc(tituloEstado(u))}</b>${p ? `<small${p.aps ? ' class="aps"' : ''}>${esc(p.curto)}</small>` : u.zerada ? `<small class="zerada">${textoZerada(u.zerada)}</small>` : ''}${u.avisoAps ? `<small class="zerada">${esc(u.avisoAps)}</small>` : ''}${seloChamado(u)}</div></div></td>
       <td data-l="Desde">${desde}</td>
       <td data-l="Geração"><div class="mini" aria-hidden="true">${mini.join('')}</div></td>
       <td class="dir num" data-l="Perda estimada">${textoPerda}</td><td class="seta">${icone('seta')}</td></tr>`;
@@ -265,8 +269,9 @@
 
   /* Ordenar a lista de situação (pedidos do Iogo, 19 e 29/12/2026): pela caixa "Ordenar por" ou clicando no cabeçalho.
      Cada clique passa para a próxima ordem da coluna; depois da última, volta ao padrão, por gravidade. */
-  const porPrioridade = (a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0) || !!b.zerada - !!a.zerada
+  const porPrioridade = (a, b) => (b.problema?.peso ?? 0) - (a.problema?.peso ?? 0) || observada(b) - observada(a)
     || (b.perda ?? -1) - (a.perda ?? -1) || (b.ha ?? -1) - (a.ha ?? -1) || a.nome.localeCompare(b.nome);
+  const observada = (u) => !u.problema && !!(u.zerada || u.avisoAps); // as normais com observação vêm antes das outras normais
   const inicioFalha = (u) => (u.problema && u.ha !== null ? u.ha : null); // dias desde o início; null = sem falha ou sem data
   const porDesde = (recente) => (a, b) => {
     const x = inicioFalha(a), y = inicioFalha(b);
@@ -389,18 +394,21 @@
   }
 
   /* ---------- Ficha da usina ---------- */
-  /* 1.10.121: o que veio no último e-mail diário da APsystems (portal EMA). Texto dela traduzido, sem causa deduzida. */
+  /* 1.10.121: o que veio no último e-mail diário da APsystems (portal EMA). Texto dela traduzido, sem causa deduzida.
+     1.10.123: também para usina normal ou sem internet. O "o que fazer" do 1º motivo só fica de fora quando já está no quadro da falha. */
   function diagnosticoAps(u) {
     const d = u.diagnostico;
     if (!d) return '';
-    if (!d.grupos.length) {
-      return `<p class="contato-aps">${d.contatos.map((c) => `Último contato${d.contatos.length > 1 ? ` da ECU ${esc(c.ecu)}` : ''} no e-mail da APsystems de ${dm(d.data)}: <b class="num">${dma(c.dia)}</b>.`).join('<br>')}</p>`;
-    }
-    return `<section class="diagnostico"><h3>Diagnóstico da APsystems (e-mail de ${dm(d.data)})</h3>
+    const contato = d.contatos.length ? `<p class="contato-aps">${d.contatos.map((c) => `Último contato${d.contatos.length > 1 ? ` da ECU ${esc(c.ecu)}` : ''} no e-mail da APsystems de ${dm(d.data)}: <b class="num">${dma(c.dia)}</b>.`).join('<br>')}</p>` : '';
+    if (!d.grupos.length) return contato;
+    return `${contato}<section class="diagnostico"><h3>Diagnóstico da APsystems (e-mail de ${dm(d.data)})</h3>
       <ul>${d.grupos.map((g, i) => `<li><b>${esc(g.titulo)}</b> <span class="suave">${esc(g.quantos)}</span>
-        <ul class="micros num">${g.itens.map((item) => `<li>${esc(M.textoItemAps(item))}</li>`).join('')}</ul>${i ? `<p>O que a APsystems indica: ${esc(g.fazer)}</p>` : ''}</li>`).join('')}</ul>
+        <ul class="micros num">${g.itens.map((item) => `<li>${esc(M.textoItemAps(item))}</li>`).join('')}</ul>${i || !u.problema?.aps ? `<p>O que a APsystems indica: ${esc(g.fazer)}</p>` : ''}</li>`).join('')}</ul>
       <p class="suave">É a foto do fim daquele dia, enviada pela APsystems. A situação da usina vem da última leitura e pode já ter mudado.</p></section>`;
   }
+
+  // Alerta da SolarEdge: peça, número de série, erros e quando aconteceu pela última vez
+  const detalhesAlerta = (a) => `<span class="detalhes-alerta">${esc(a.detalhes)}${a.ultima ? ` · Última ocorrência em ${dma(a.ultima)}` : ''}</span>`;
 
   function mensagemCliente(u) {
     const p = u.problema;
@@ -423,14 +431,14 @@
     const fila = tela.fila.includes(u.id) ? tela.fila : dados.usinas.map((x) => x.id);
     const pos = fila.indexOf(u.id);
     const vizinha = (passo, nome, desenho) => `<button type="button" class="quadrado" data-vai="${fila[pos + passo] ?? ''}" aria-label="${nome}" title="${nome}" ${fila[pos + passo] === undefined ? 'disabled' : ''}>${icone(desenho)}</button>`;
-    const outros = u.avisos.filter((a) => a.titulo !== p?.titulo);
+    const outros = u.avisos; // sem a ocorrência principal, que já é o título do quadro
     const perda = u.perda !== null ? (u.perda >= 0.5 ? [`${n(u.perda, 1)} kWh`, 'por dia'] : ['Quase nada', 'por dia'])
-      : !p ? (u.zerada ? ['Não calculada', 'normal no portal'] : ['Nenhuma', 'tudo certo']) : ['Sem dados', tipo(u) === 'rede' ? 'sem internet' : 'aguardando leitura'];
+      : !p ? (comObservacao(u) ? ['Não calculada', 'normal no portal'] : ['Nenhuma', 'tudo certo']) : ['Sem dados', tipo(u) === 'rede' ? 'sem internet' : 'aguardando leitura'];
     $('#ficha').innerHTML = `<div class="barra-ficha"><p><b title="${esc(u.nome)}">${esc(u.nome)}</b><span class="suave num">${pos + 1} de ${fila.length}</span></p>${vizinha(-1, 'Usina anterior', 'volta')}${vizinha(1, 'Próxima usina', 'seta')}
         <button type="button" class="quadrado" aria-label="Fechar" title="Fechar" data-fechar>${icone('fechar')}</button></div>
       <h2 id="ficha-nome" tabindex="-1" autofocus>${esc(u.nome)}</h2><p class="suave">${esc(u.cidade)}. ${FABRICANTES[u.fonte]}, ${n(u.kwp, 1)} kWp${u.ecus.length ? `. ECU ${esc(u.ecus.join(', '))}` : ''}.</p>
-      <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${esc(tituloEstado(u))}</b>${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : `Nenhuma falha aberta na última leitura.${u.zerada ? ` ${textoZerada(u.zerada)}.` : ''}`}
-        ${outros.length ? `<ul>${outros.map((a) => `<li>${esc(a.titulo)} (${esc(a.curto.toLowerCase())}), desde ${dma(a.desde)}</li>`).join('')}</ul>` : ''}</div></div>
+      <div class="estado ${tipo(u)}">${icone(tipo(u))}<div><b>${esc(tituloEstado(u))}</b>${p?.detalhes ? detalhesAlerta(p) : ''}${p ? `${desdeFrase(u)} ${esc(p.fazer)}` : `Nenhuma falha aberta na última leitura.${u.zerada ? ` ${textoZerada(u.zerada)}.` : ''}${u.avisoAps ? ' O último e-mail da APsystems trouxe os avisos abaixo.' : ''}`}
+        ${outros.length ? `<p class="outros-alertas">${p?.detalhes ? 'Outros alertas abertos na SolarEdge' : 'Alertas abertos na SolarEdge'}:</p><ul>${outros.map((a) => `<li><b>${esc(a.titulo)}</b>, desde ${dma(a.desde)}${detalhesAlerta(a)}${esc(a.fazer)}</li>`).join('')}</ul>` : ''}</div></div>
       ${diagnosticoAps(u)}
       ${u.pistas.length ? `<section class="pistas"><h3>O que os dados mostram</h3><ul>${u.pistas.map((t) => `<li>${esc(t)}</li>`).join('')}</ul>
         <p class="suave">Contas feitas com os dados da APsystems e da SolarEdge. O esperado vem das usinas normais da mesma cidade no mesmo dia.</p></section>` : ''}
@@ -464,6 +472,7 @@
   }
 
   async function gravar(funcao, parametros, u, mudar, form) {
+    salvos += 1;
     if (form) form.inert = true;
     let error;
     try {
@@ -484,7 +493,8 @@
       caixa.insertAdjacentHTML('beforeend', `<p class="erro" role="alert">${texto}</p>`);
       return;
     }
-    Object.assign(u, mudar);
+    salvos += 1;
+    Object.assign(dados.usinas.find((x) => x.id === u.id) ?? u, mudar);
     desenhar(); // revisão M1: a estrela aparece nas abas Situação e Geração
     if (mesma) redesenharFicha(u.id, form);
     IGJanela.aviso('Salvo ✓');
@@ -522,8 +532,9 @@
       ${FABRICANTES[fonte]}<span class="num">${dados.usinas.filter((u) => u.fonte === fonte).length}</span></label>`).join('')}`;
     $('#leituras').innerHTML = `<b>Última leitura</b><dl>${dados.leituras.map((l) => `<dt>${FABRICANTES[l.fonte]}</dt><dd class="num">${l.quando ? quando(l.quando) : 'Nenhuma'}</dd>`).join('')}</dl>`;
     const atrasadas = dados.leituras.filter((l) => l.atrasada).map((l) => FABRICANTES[l.fonte]);
-    $('#atraso').hidden = !atrasadas.length;
-    $('#atraso').textContent = atrasadas.length ? `A leitura da ${atrasadas.join(' e da ')} está atrasada. A situação abaixo pode estar desatualizada.` : '';
+    const recados = [atrasadas.length && `A leitura da ${atrasadas.join(' e da ')} está atrasada. A situação abaixo pode estar desatualizada.`, dados.atrasoAps].filter(Boolean);
+    $('#atraso').hidden = !recados.length;
+    $('#atraso').textContent = recados.join(' ');
   }
 
   const semFiltro = (aba) => aba.id === 't-avisos'; // 1.10.113: Créditos e Histórico saíram (dependem das faturas, parte do plano pago)
@@ -610,7 +621,7 @@
       desenharSituacao(visiveis());
       $('.vincular>summary').focus();
     } else if (perto('[role=tab]')) trocarAba(perto('[role=tab]'));
-    else if (perto('#ficha a[data-ig-href^="/solar-replacement/"]')) { if (!podeSairDaFicha()) e.preventDefault(); } // 1.10.122: sai da página (shared/navegacao.js guarda o endereço em data-ig-href)
+    else if (perto('#ficha a[data-ig-href^="/solar-replacement/"]')) { if (!e.ctrlKey && !e.metaKey && !e.shiftKey && !podeSairDaFicha()) e.preventDefault(); } // 1.10.122: sai da página (shared/navegacao.js guarda o endereço em data-ig-href)
     else if (perto('[data-fechar]')) { if (podeSairDaFicha()) $('#ficha').close(); }
     else if (perto('[data-limpar]')) {
       $('#busca').value = '';
@@ -656,7 +667,7 @@
   let db = null;
   let pessoa = null;
   let vez = 0; // descarta respostas de uma sessão ou carga antiga
-  let carregadoEm = 0;
+  let carregadoEm = 0, salvos = 0; // salvos: muda a cada gravação
 
   function mostrar(parte, texto = '') { // carregando | entrar | recado | painel
     for (const id of ['carregando', 'entrar', 'recado', 'painel']) $(`#${id}`).hidden = id !== parte;
@@ -674,11 +685,14 @@
   }
   window.addEventListener('hashchange', abrirDoLink);
 
-  async function carregarPainel() {
-    const minha = vez;
+  // sozinho: atualização automática. Se a pessoa começou a mexer ou salvou algo enquanto carregava, o que chegou é descartado.
+  async function carregarPainel(sozinho = false) {
+    const minha = vez, antes = salvos;
     try {
       const novos = await M.carregar(db);
-      if (minha !== vez) return;
+      if (minha !== vez || (sozinho && (antes !== salvos || ocupado()))) return;
+      const linha = sozinho && document.activeElement?.matches('#painel .nome') ? document.activeElement.closest('[data-id]') : null;
+      const secao = linha?.closest('[role=tabpanel]')?.id, cidades = sozinho && !!$('.mais-cidades')?.open;
       dados = novos;
       carregadoEm = Date.now();
       if (!dados.usinas.length) { // revisão M4: a aba Avisos continua aberta
@@ -690,6 +704,8 @@
       prepararFiltros();
       mostrar('painel');
       desenhar();
+      if (cidades && $('.mais-cidades')) $('.mais-cidades').open = true;
+      if (secao) $(`#${secao} tr[data-id="${linha.dataset.id}"] .nome`)?.focus({ preventScroll: true });
       abrirDoLink();
     } catch (erro) {
       if (minha !== vez || dados) return; // numa atualização que falhou, mantém o que já está na tela
@@ -771,10 +787,24 @@
   }
 
   $('#tentar').onclick = iniciar;
-  // Painel que ficou aberto: atualiza ao voltar para ele depois de 15 minutos
-  document.addEventListener('visibilitychange', () => {
-    if (!document.hidden && dados && !$('#ficha').open && Date.now() - carregadoEm > 15 * 60000) carregarPainel();
-  });
+  /* 1.10.123: o painel aberto se atualiza sozinho a cada 5 minutos, só lendo o banco (nenhuma consulta às APIs dos fabricantes).
+     Nunca com a aba escondida, com uma janela aberta (ficha), com uma usina escolhida para vincular ou enquanto a pessoa mexe na tela. */
+  const ESPERA = 5 * 60000;
+  let atualizando = false, tentadoEm = 0, usoEm = 0;
+  for (const evento of ['pointerdown', 'keydown']) document.addEventListener(evento, () => { usoEm = Date.now(); }, true);
+  function ocupado() {
+    return document.hidden || !!document.querySelector('dialog[open]') || Date.now() - usoEm < 15000
+      || [...document.querySelectorAll('#painel form')].some((f) => f.inert || digitados(f).length);
+  }
+  async function atualizarSozinho() {
+    if (atualizando || !dados || Date.now() - Math.max(carregadoEm, tentadoEm) < ESPERA || ocupado()) return;
+    atualizando = true;
+    const antes = carregadoEm;
+    try { await carregarPainel(true); } finally { atualizando = false; }
+    if (carregadoEm === antes) tentadoEm = Date.now() - ESPERA + 60000; // não deu: tenta de novo em 1 minuto
+  }
+  document.addEventListener('visibilitychange', atualizarSozinho);
+  setInterval(atualizarSozinho, 30000);
   if (matchMedia('(max-width:1010px)').matches) $('#mais').open = false;
   iniciar();
 })();

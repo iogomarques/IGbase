@@ -41,8 +41,10 @@
     const erros = a.erros?.length ? `${a.erros.length > 1 ? 'Erros' : 'Erro'} ${[...a.erros].sort((x, y) => x - y).join(' e ')}` : '';
     const [geral, fazer] = ALERTAS.explicar(a.tipo);
     const titulo = onde && a.tipo === 'INVERTER_BELOW_THRESHOLD_GENERAL' ? `${onde} com problema de geração` : geral; // diz qual inversor
-    const curto = erros || (a.tipo === 'PANEL_COMMUNICATION_FAULT' && onde) || gravidade(a.impacto ?? 0);
-    return { titulo, curto, fazer, impacto: a.impacto ?? 0, desde: diaLocal(a.aberto_em) };
+    const curto = [titulo.startsWith(onde) ? '' : onde, erros].filter(Boolean).join(' · ') || gravidade(a.impacto ?? 0);
+    // 1.10.123: na ficha, tudo o que a SolarEdge manda: peça, número de série, códigos de erro e gravidade
+    const detalhes = [onde, a.serial && `Série ${a.serial}`, erros, gravidade(a.impacto ?? 0)].filter(Boolean).join(' · ');
+    return { titulo, curto, detalhes, fazer, impacto: a.impacto ?? 0, desde: diaLocal(a.aberto_em), ultima: a.ultima_em ? diaLocal(a.ultima_em) : null };
   }
 
   /* 1.10.121: motivo das falhas da APsystems, do e-mail diário do portal dela (tabela monit_aps_diagnostico; nenhuma consulta às APIs).
@@ -77,7 +79,7 @@
       const aviso = alertas.filter((a) => a.tipo !== 'SITE_COMMUNICATION_FAULT').sort((a, b) => (b.impacto ?? 0) - (a.impacto ?? 0))[0];
       if (aviso) {
         const t = traduzirAlerta(aviso);
-        return { tipo: 'falha', peso: t.impacto >= 5 ? 6 : 3, ...t };
+        return { tipo: 'falha', peso: t.impacto >= 5 ? 6 : 3, ...t, alerta: aviso };
       }
       if (u.fonte === 'apsystems') return problemaAps(u, aps, desdeLeitura);
       return { tipo: 'falha', peso: 5, titulo: 'Alarme no equipamento', curto: 'Motivo só no portal do fabricante', desde: desdeLeitura,
@@ -111,15 +113,30 @@
   // O portal da Ecori mostra só os dígitos: LR-123456 vira #123456
   const rotuloChamado = (c) => (c.numero ? `Chamado #${c.origem === 'ecori' ? c.numero.replace(/^[A-Z]+-/, '') : c.numero}` : 'Chamado interno');
 
-  // O que a ficha mostra do e-mail da APsystems: os motivos de quem está em alarme e o último contato de quem está sem internet
+  /* O que a ficha mostra do e-mail da APsystems, em qualquer situação (1.10.123): os motivos e o último contato da ECU.
+     Nunca muda a situação. Sem internet, a "ECU sem comunicação" já está dita: fica só a data do último contato. */
   function diagnosticoDaFicha(u, aps) {
     if (!aps.vale || !aps.linhas.length) return null;
-    if (u.situacao === 'alarme') return { data: aps.data, grupos: ALERTAS.agruparAps(aps.linhas), contatos: [] };
-    const contatos = u.situacao === 'sem_rede' ? aps.linhas.filter((l) => l.aba === 'ecu' && l.ultimo_contato).map((l) => ({ ecu: l.ecu, dia: l.ultimo_contato })) : [];
-    return contatos.length ? { data: aps.data, grupos: [], contatos } : null;
+    const semRede = u.situacao === 'sem_rede';
+    const grupos = ALERTAS.agruparAps(semRede ? aps.linhas.filter((l) => l.aba !== 'ecu') : aps.linhas);
+    const contatos = u.situacao === 'alarme' ? [] : aps.linhas.filter((l) => l.aba === 'ecu' && l.ultimo_contato).map((l) => ({ ecu: l.ecu, dia: l.ultimo_contato }));
+    return grupos.length || contatos.length ? { data: aps.data, grupos, contatos } : null;
+  }
+  // Observação na lista para quem não está em alarme: o motivo principal do último e-mail, com a data
+  function avisoDoEmail(u, d) {
+    if (!d?.grupos.length || !['normal', 'sem_rede'].includes(u.situacao)) return null;
+    const [g, ...outros] = d.grupos;
+    return `E-mail da APsystems de ${dm(d.data)}: ${g.titulo} (${g.quantos})${outros.length ? ` + ${outros.length} ${outros.length === 1 ? 'outro aviso' : 'outros avisos'}` : ''}`;
+  }
+  // O e-mail diário chega à noite: no dia seguinte a foto tem 1 dia. Com 2 ou mais, algum não chegou ou não foi lido.
+  function atrasoDoEmail(data, ultimo, hoje) {
+    if (!data || diasEntre(data, hoje) < 2) return null;
+    const falhou = ['erro', 'ignorado'].includes(ultimo?.situacao)
+      ? ` O de ${dm(diaLocal(ultimo.recebido_em))} chegou, mas ${ultimo.situacao === 'erro' ? 'não pôde ser lido' : 'foi ignorado'}.` : '';
+    return `O último e-mail diário da APsystems lido é de ${dm(data)}.${falhou} Os motivos das falhas dela podem estar desatualizados.`;
   }
 
-  // bruto: { usinas, geracao, alertas, mudancas, execucoes, chamados, aps, apsData } como vêm do banco
+  // bruto: { usinas, geracao, alertas, mudancas, execucoes, chamados, aps, apsData, apsUltimo } como vêm do banco
   function montar(bruto, agora = new Date()) {
     const hoje = diaLocal(agora);
     const ontem = somaDias(hoje, -1);
@@ -153,9 +170,10 @@
       const avisos = alertas.get(u.id) ?? [];
       const aps = { vale: u.fonte === 'apsystems' && apsVale, data: apsData, linhas: (apsPorUsina.get(u.id) ?? []).filter((l) => l.data_relatorio === apsData) };
       const problema = acharProblema(u, avisos, primeiraLeitura[u.fonte], aps);
+      const diagnostico = diagnosticoDaFicha(u, aps);
       return { id: u.id, nome: u.nome || `Usina ${u.codigo}`, cidade: cidade(u.cidade), fonte: u.fonte, ecus: u.ecus ?? [], kwp: Number(u.potencia_kw) || 0, dias, problema, zerada: acharZerada(u, dias, datas),
         prioritaria: !!u.prioritaria, nota: u.nota || null, notaPor: u.nota_por || null, notaEm: u.nota_em || null,
-        avisos: avisos.map(traduzirAlerta), diagnostico: diagnosticoDaFicha(u, aps), ha: problema?.desde ? Math.max(diasEntre(problema.desde, hoje), 0) : null };
+        avisos: avisos.filter((a) => a !== problema?.alerta).map(traduzirAlerta), diagnostico, avisoAps: avisoDoEmail(u, diagnostico), ha: problema?.desde ? Math.max(diasEntre(problema.desde, hoje), 0) : null };
     });
 
     /* Esperado do dia: quanto renderam, por kWp, as usinas normais da mesma cidade (pelo menos 3) ou, se forem poucas, de todas (pelo menos 5). */
@@ -176,7 +194,8 @@
 
     const nomes = new Map(usinas.map((u) => [u.id, u.nome]));
     const mudancas = bruto.mudancas.filter((m) => nomes.has(m.usina_id)).map((m) => ({ ...m, nome: nomes.get(m.usina_id) }));
-    return ligarChamados({ hoje, datas, usinas, mudancas, leituras: ultimasLeituras(bruto.execucoes, usinas, agora) }, bruto.chamados ?? null);
+    return ligarChamados({ hoje, datas, usinas, mudancas, leituras: ultimasLeituras(bruto.execucoes, usinas, agora),
+      atrasoAps: usinas.some((u) => u.fonte === 'apsystems') ? atrasoDoEmail(apsData, bruto.apsUltimo, hoje) : null }, bruto.chamados ?? null);
   }
 
   /* 1.10.111 (Iogo, 19/12/2026): "O que os dados mostram". Só fatos tirados dos dados dos fabricantes e contas sobre eles,
@@ -229,7 +248,7 @@
     return h ? `às ${h}h` : 'amanhã às 8h';
   }
 
-  const CAMPOS_CHAMADO = 'id,usina_id,origem,numero,painel,status,aberto,assunto,resumo,ecu,serial,aberto_em,atualizado_por,atualizado_em';
+  const CAMPOS_CHAMADO = 'id,usina_id,origem,numero,painel,status,aberto,assunto,resumo,ecu,serial,aberto_em,atualizado_por,atualizado_em,ultimo_email_em';
   const semTabela = (erro) => ['42P01', 'PGRST205'].includes(erro?.code); // o SQL dos chamados (14) ou do diagnóstico da APsystems (15) não foi aplicado
 
   async function carregar(db, agora = new Date()) {
@@ -239,15 +258,16 @@
       .order('usina_id').order('dia').range(n * 1000, n * 1000 + 999); // o Supabase entrega no máximo 1.000 linhas por vez
     const paginaAps = (n) => db.from('monit_aps_diagnostico').select('usina_id,data_relatorio,aba,ecu,inversor,motivo,ultimo_contato', n ? undefined : { count: 'exact' })
       .order('id').range(n * 1000, n * 1000 + 999);
-    const [usinas, alertas, mudancas, execucoes, primeira, chamados, aps, apsEmail] = (await Promise.all([
+    const [usinas, alertas, mudancas, execucoes, primeira, chamados, aps, apsEmail, apsUltimo] = (await Promise.all([
       db.from('monit_usinas').select('id,fonte,codigo,nome,cidade,potencia_kw,ecus,situacao,situacao_desde,prioritaria,nota,nota_por,nota_em').order('id').limit(1000),
-      db.from('monit_alertas').select('usina_id,tipo,impacto,componente,erros,aberto_em').is('fechado_em', null).order('id').limit(1000),
+      db.from('monit_alertas').select('usina_id,tipo,impacto,componente,serial,erros,aberto_em,ultima_em').is('fechado_em', null).order('id').limit(1000),
       db.from('monit_mudancas').select('usina_id,de,para,detectada_em').gte('detectada_em', `${somaDias(diaLocal(agora), -7)}T00:00:00-03:00`).order('detectada_em', { ascending: false }).limit(1000), // 1.10.111: a conta das pistas precisa dos 7 dias inteiros
       db.from('monit_execucoes').select('fonte,tarefa,inicio,ok').eq('tarefa', 'situacao').order('inicio', { ascending: false }).limit(60),
       pagina(0),
       db.from('monit_chamados').select(CAMPOS_CHAMADO).eq('aberto', true).order('atualizado_em', { ascending: false }).limit(1000),
       paginaAps(0),
       db.from('monit_aps_emails').select('data_relatorio').eq('situacao', 'lido').order('data_relatorio', { ascending: false }).limit(1),
+      db.from('monit_aps_emails').select('situacao,recebido_em').order('recebido_em', { ascending: false }).limit(1),
     ])).map((r, i) => (i >= 5 && semTabela(r.error) ? { data: null } : conferir(r)));
     const restante = async (r, buscar) => { // as outras páginas, quando passa de 1.000 linhas
       const faltam = Math.ceil((r.count ?? 0) / 1000) - 1;
@@ -255,11 +275,11 @@
     };
     const [resto, restoAps] = await Promise.all([restante(primeira, pagina), restante(aps, paginaAps)]);
     return montar({ usinas: usinas.data, alertas: alertas.data, mudancas: mudancas.data, execucoes: execucoes.data, chamados: chamados.data,
-      aps: [aps, ...restoAps].flatMap((r) => r.data ?? []), apsData: apsEmail.data?.[0]?.data_relatorio ?? null,
+      aps: [aps, ...restoAps].flatMap((r) => r.data ?? []), apsData: apsEmail.data?.[0]?.data_relatorio ?? null, apsUltimo: apsUltimo.data?.[0] ?? null,
       geracao: [primeira, ...resto].flatMap((r) => r.data) }, agora);
   }
 
-  const api = { FABRICANTES, textoItemAps: ALERTAS.textoItem, montar, carregar, ligarChamados, rotuloChamado, proximaLeitura, diaLocal, horaLocal, semAcento, soma, mediana };
+  const api = { FABRICANTES, textoItemAps: ALERTAS.textoItem, montar, carregar, traduzirAlerta, ligarChamados, rotuloChamado, proximaLeitura, diaLocal, horaLocal, semAcento, soma, mediana };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else raiz.SolarMonitoring = api;
 })(globalThis);

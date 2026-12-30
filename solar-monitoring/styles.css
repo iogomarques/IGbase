@@ -155,7 +155,8 @@ td small{display:block;font-size:13px;color:var(--suave)}
 #ficha h2{font-size:24px;overflow-wrap:anywhere}
 .estado{display:flex;gap:12px;border-radius:14px;padding:16px 18px;margin:18px 0 22px}
 .estado.falha{background:var(--falha-claro)}.estado.rede{background:var(--rede-claro)}.estado.ok{background:var(--verde-claro)}
-.estado div{color:var(--tinta)}.estado b{display:block;font-size:15px}.estado ul{margin:8px 0 0;padding-left:18px}
+.estado div{color:var(--tinta)}.estado b{display:block;font-size:15px}.estado ul{margin:8px 0 0;padding-left:18px}.estado li+li{margin-top:10px}.estado li b{display:inline}
+.detalhes-alerta{display:block;margin:2px 0;font-size:14px;overflow-wrap:anywhere}.outros-alertas{margin:14px 0 0;font-weight:600}
 .medidas{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin:0;border-block:1px solid var(--borda)}
 .medidas div{padding:13px 12px;border-left:1px solid var(--borda)}.medidas div:first-child{border-left:0;padding-left:0}
 .medidas dt{font-size:13px;color:var(--suave)}.medidas dd{margin:2px 0 0;font:600 17px var(--titulo)}.medidas small{display:block;font:13px "Segoe UI",sans-serif;color:var(--suave)}
